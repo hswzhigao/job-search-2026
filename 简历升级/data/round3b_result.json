@@ -1,0 +1,349 @@
+{
+ "last90d": {
+  "users": 13,
+  "userTop": [
+   {
+    "id": "11",
+    "count": 484156
+   },
+   {
+    "id": "135",
+    "count": 359969
+   },
+   {
+    "id": "134",
+    "count": 339211
+   },
+   {
+    "id": "30",
+    "count": 101137
+   },
+   {
+    "id": "46",
+    "count": 15158
+   },
+   {
+    "id": "29",
+    "count": 7769
+   },
+   {
+    "id": "15",
+    "count": 3210
+   },
+   {
+    "id": "16",
+    "count": 2459
+   },
+   {
+    "id": "22",
+    "count": 631
+   },
+   {
+    "id": "17",
+    "count": 215
+   },
+   {
+    "id": "13",
+    "count": 44
+   },
+   {
+    "id": "37",
+    "count": 9
+   }
+  ],
+  "models": [
+   {
+    "model": "arcships-asr",
+    "count": 542638
+   },
+   {
+    "model": "vokie-flash",
+    "count": 226519
+   },
+   {
+    "model": "Qwen3.6-35B-A3B-NVFP4",
+    "count": 146865
+   },
+   {
+    "model": "Qwen3.8-27B",
+    "count": 140269
+   },
+   {
+    "model": "qwen3.8-27b",
+    "count": 66402
+   },
+   {
+    "model": "vokie-asr",
+    "count": 65540
+   },
+   {
+    "model": "deepseek-v4-flash",
+    "count": 39700
+   },
+   {
+    "model": "Qwen3.6-27B-NVFP4",
+    "count": 27123
+   },
+   {
+    "model": "Qwen3.6-27B",
+    "count": 26410
+   },
+   {
+    "model": "vokie-dp-v4-flash",
+    "count": 20275
+   },
+   {
+    "model": "vokie-asr-diarize",
+    "count": 3779
+   },
+   {
+    "model": "vokie-file-transcribe",
+    "count": 2415
+   },
+   {
+    "model": "arcships-asr-diarize",
+    "count": 2409
+   },
+   {
+    "model": "bge-reranker-large",
+    "count": 1565
+   },
+   {
+    "model": "bge-m3",
+    "count": 1051
+   }
+  ],
+  "promptTokens": 6635186744,
+  "completionTokens": 316631899,
+  "quotaSum": 1425561,
+  "quotaStats": {
+   "count": 1313974,
+   "min": 0,
+   "max": 2092,
+   "avg": 1.0849232937638036,
+   "sum": 1425561
+  }
+ },
+ "last30d": {
+  "users": 11,
+  "userTop": [
+   {
+    "id": "11",
+    "count": 220296
+   },
+   {
+    "id": "30",
+    "count": 100661
+   },
+   {
+    "id": "134",
+    "count": 74352
+   },
+   {
+    "id": "135",
+    "count": 19605
+   },
+   {
+    "id": "46",
+    "count": 12356
+   },
+   {
+    "id": "16",
+    "count": 1159
+   },
+   {
+    "id": "29",
+    "count": 773
+   },
+   {
+    "id": "15",
+    "count": 658
+   },
+   {
+    "id": "17",
+    "count": 19
+   },
+   {
+    "id": "22",
+    "count": 5
+   },
+   {
+    "id": "13",
+    "count": 2
+   }
+  ],
+  "models": [
+   {
+    "model": "arcships-asr",
+    "count": 319540
+   },
+   {
+    "model": "Qwen3.6-35B-A3B-NVFP4",
+    "count": 48422
+   },
+   {
+    "model": "Qwen3.8-27B",
+    "count": 28315
+   },
+   {
+    "model": "qwen3.8-27b",
+    "count": 20168
+   },
+   {
+    "model": "Qwen3.6-27B",
+    "count": 10530
+   },
+   {
+    "model": "deepseek-v4-flash",
+    "count": 1757
+   },
+   {
+    "model": "bge-reranker-large",
+    "count": 528
+   },
+   {
+    "model": "vokie-dp-v4-flash",
+    "count": 373
+   },
+   {
+    "model": "vokie-asr",
+    "count": 83
+   },
+   {
+    "model": "vokie-flash",
+    "count": 80
+   },
+   {
+    "model": "vokie-file-transcribe",
+    "count": 51
+   },
+   {
+    "model": "glm-4.6v-flash",
+    "count": 9
+   },
+   {
+    "model": "arcships-asr-diarize",
+    "count": 8
+   },
+   {
+    "model": "dotsocr-model",
+    "count": 8
+   },
+   {
+    "model": "vokie-asr-diarize",
+    "count": 6
+   }
+  ],
+  "promptTokens": 1298701918,
+  "completionTokens": 67759330,
+  "quotaSum": 442008,
+  "quotaStats": {
+   "count": 429886,
+   "min": 0,
+   "max": 1542,
+   "avg": 1.0281981734692454,
+   "sum": 442008
+  }
+ },
+ "last7d": {
+  "users": 10,
+  "userTop": [
+   {
+    "id": "30",
+    "count": 93299
+   },
+   {
+    "id": "11",
+    "count": 59563
+   },
+   {
+    "id": "134",
+    "count": 8874
+   },
+   {
+    "id": "46",
+    "count": 5333
+   },
+   {
+    "id": "135",
+    "count": 2810
+   },
+   {
+    "id": "29",
+    "count": 543
+   },
+   {
+    "id": "15",
+    "count": 132
+   },
+   {
+    "id": "16",
+    "count": 31
+   },
+   {
+    "id": "17",
+    "count": 19
+   },
+   {
+    "id": "13",
+    "count": 1
+   }
+  ],
+  "models": [
+   {
+    "model": "arcships-asr",
+    "count": 153352
+   },
+   {
+    "model": "Qwen3.6-35B-A3B-NVFP4",
+    "count": 8874
+   },
+   {
+    "model": "Qwen3.6-27B",
+    "count": 4514
+   },
+   {
+    "model": "qwen3.8-27b",
+    "count": 2822
+   },
+   {
+    "model": "Qwen3.8-27B",
+    "count": 461
+   },
+   {
+    "model": "deepseek-v4-flash",
+    "count": 432
+   },
+   {
+    "model": "bge-reranker-large",
+    "count": 130
+   },
+   {
+    "model": "vokie-dp-v4-flash",
+    "count": 15
+   },
+   {
+    "model": "vokie-file-transcribe",
+    "count": 3
+   },
+   {
+    "model": "glm-4.6v-flash",
+    "count": 1
+   },
+   {
+    "model": "vokie-asr-diarize",
+    "count": 1
+   }
+  ],
+  "promptTokens": 133023334,
+  "completionTokens": 25678488,
+  "quotaSum": 111817,
+  "quotaStats": {
+   "count": 170605,
+   "min": 0,
+   "max": 1045,
+   "avg": 0.655414554086926,
+   "sum": 111817
+  }
+ }
+}

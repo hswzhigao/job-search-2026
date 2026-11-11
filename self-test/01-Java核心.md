@@ -52,6 +52,39 @@
 - [ ] 14. Java 17 / 21 有哪些你用过的新特性？虚拟线程适合什么场景？
 <details><summary>要点</summary>record、sealed、switch 模式匹配、文本块；虚拟线程适合大量阻塞 IO 的场景，比如调用 LLM API 并发等待。</details>
 
+## Java 进阶
+
+- [ ] 15. ArrayList 和 LinkedList 的区别？实际开发中为什么几乎都用 ArrayList？
+<details><summary>要点</summary>数组 vs 双向链表；ArrayList 随机访问 O(1)、内存连续、CPU 缓存友好；LinkedList 中间插入理论上快，但要先遍历定位，实际往往更慢。</details>
+- [ ] 16. equals 和 hashCode 为什么要一起重写？
+<details><summary>要点</summary>HashMap 先用 hashCode 定位桶，再用 equals 比较；只重写 equals 会导致相等的对象落在不同桶里，查不到。</details>
+- [ ] 17. String、StringBuilder、StringBuffer 的区别？
+<details><summary>要点</summary>String 不可变；StringBuilder 可变、线程不安全、性能高；StringBuffer 方法加了 synchronized，线程安全；循环拼接用 StringBuilder。</details>
+- [ ] 18. Java 的四种引用（强、软、弱、虚）分别用在什么场景？
+<details><summary>要点</summary>强引用不回收；软引用内存不足时回收，适合缓存；弱引用下次 GC 就回收，用于 ThreadLocalMap 的 key、WeakHashMap；虚引用用于跟踪对象回收，如管理堆外内存。</details>
+- [ ] 19. 类加载过程和双亲委派机制？为什么要双亲委派？
+<details><summary>要点</summary>加载 → 验证 → 准备 → 解析 → 初始化；先委托父加载器加载，父加载器加载不了才自己加载；防止核心类被篡改、避免重复加载。</details>
+- [ ] 20. synchronized 修饰静态方法和普通方法，锁的是什么？
+<details><summary>要点</summary>静态方法锁的是 Class 对象，普通方法锁的是当前实例 this；两者不互斥。</details>
+- [ ] 21. 什么是死锁？怎么排查和避免？
+<details><summary>要点</summary>互斥、占有且等待、不可抢占、循环等待四个条件同时满足；jstack 能直接显示死锁信息；避免：固定加锁顺序、tryLock 加超时、缩小锁范围。</details>
+- [ ] 22. CAS 是什么？ABA 问题怎么解决？
+<details><summary>要点</summary>比较并交换，CPU 原子指令实现的无锁更新；ABA：值从 A 改成 B 又改回 A，CAS 察觉不到；用版本号解决，如 AtomicStampedReference。</details>
+- [ ] 23. Spring Bean 的生命周期？
+<details><summary>要点</summary>实例化 → 属性注入 → Aware 回调 → BeanPostProcessor 前置处理 → 初始化方法（@PostConstruct、afterPropertiesSet）→ 后置处理（AOP 代理在这里生成）→ 使用 → 销毁。</details>
+- [ ] 24. Spring 怎么解决循环依赖？为什么构造器注入解决不了？
+<details><summary>要点</summary>三级缓存：一级放完整 Bean，二级放早期引用，三级放对象工厂（用于生成 AOP 代理）；构造器注入时对象还没实例化，拿不到早期引用；Spring Boot 2.6 起默认禁止循环依赖。</details>
+- [ ] 25. Spring AOP 的实现原理？JDK 动态代理和 CGLIB 的区别？
+<details><summary>要点</summary>运行时生成代理对象；JDK 代理要求目标实现接口，CGLIB 通过生成子类实现，不能代理 final 方法；Spring Boot 2.x 起默认用 CGLIB。</details>
+- [ ] 26. @Transactional 加在 private 方法上，或者同一个类里方法互相调用，为什么不生效？
+<details><summary>要点</summary>事务靠代理实现，private 方法代理不到；同类内部调用走的是 this，不经过代理；解决：拆到另一个 Bean，或注入自己再调用。</details>
+- [ ] 27. Java 8 的 Stream 用过哪些操作？并行流要注意什么？
+<details><summary>要点</summary>map、filter、flatMap、collect（groupingBy、toMap）等；并行流默认用公共 ForkJoinPool，里面有阻塞 IO 会拖慢整个应用；toMap 遇到重复 key 会抛异常。</details>
+- [ ] 28. Java 的 SPI 机制是什么？Dubbo 的 SPI 有什么增强？
+<details><summary>要点</summary>通过 META-INF/services 下的配置文件加载接口实现；Dubbo 的 SPI 支持按名字加载、依赖注入、自适应扩展（运行时按参数选实现）。</details>
+- [ ] 29. OOM 有哪几种？分别怎么定位？
+<details><summary>要点</summary>堆溢出（Java heap space）用 dump 文件加 MAT 分析；元空间溢出（Metaspace）一般是动态生成类太多；栈溢出（StackOverflowError）一般是递归太深；直接内存溢出（Direct buffer memory）多见于 Netty；无法创建新线程（unable to create native thread）通常是线程数过多。</details>
+
 ## 结果
 
-能讲清 __ / 14，模糊 __，不会 __ → 自评分：__
+能讲清 __ / 29，模糊 __，不会 __ → 自评分：__

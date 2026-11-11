@@ -91,6 +91,7 @@
   table.summary th, table.summary td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
   table.summary th { color: var(--muted); font-weight: 600; }
   table.summary td.num { font-variant-numeric: tabular-nums; }
+  table.summary a { color: var(--accent); font-weight: 600; text-decoration: none; }
   table.summary tr:last-child td { border-bottom: 0; }
   .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin: 8px 0 18px; flex-wrap: wrap; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
@@ -292,7 +293,7 @@ function renderOverview() {
     <h2 class="section">换算成自评分</h2>
     <p class="note">能讲清 ≥ 80% → 自评 4 - 5；50% - 80% → 3；&lt; 50% → 1 - 2。把结果填进仓库里的 assessment/技能自评矩阵.md。</p>
     <h2 class="section">听题模式</h2>
-    <p class="note">进入任意题库，点「连续朗读」就能把整套题（可含要点）读一遍，适合通勤时听。AI 应用题库每题都带详细讲解，也可以单独朗读。</p>`;
+    <p class="note">进入任意题库，点「连续朗读」就能把整套题（可含要点）读一遍，适合通勤时听。AI 应用题库的前 15 题带详细讲解，也可以单独朗读。「项目深挖」最重要，建议优先做。</p>`;
 }
 
 function renderSet(set) {

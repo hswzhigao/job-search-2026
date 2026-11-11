@@ -26,6 +26,8 @@ SETS = [
     ("03-系统设计.md", "design"),
     ("04-AI应用.md", "ai"),
     ("05-Go与全栈.md", "go"),
+    ("06-项目深挖.md", "projects"),
+    ("07-线上排查与场景题.md", "scenarios"),
 ]
 GUIDES = {"ai": "04-AI应用-讲解.md"}
 
