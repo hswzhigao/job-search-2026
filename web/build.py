@@ -30,6 +30,13 @@ SETS = [
     ("07-线上排查与场景题.md", "scenarios"),
 ]
 GUIDES = {"ai": "04-AI应用-讲解.md"}
+# 面试准备类文档：网页 id、导航名称、仓库内路径
+DOCS = [
+    ("prep", "面试准备清单", "interview/面试准备清单.md"),
+    ("stories", "项目讲述稿", "interview/项目讲述.md"),
+    ("behavior", "行为面与自我介绍", "interview/行为面.md"),
+    ("schedule", "8 周求职计划", "plan/求职计划.md"),
+]
 
 QUESTION_RE = re.compile(r"^- \[[ xX]\] (\d+)\.\s*(.+)$")
 DETAILS_RE = re.compile(r"<details><summary>.*?</summary>(.*?)</details>", re.S)
@@ -103,12 +110,36 @@ def parse_guide(path: Path) -> dict:
     return {"intro": md(intro), "items": items, "extras": groups}
 
 
+def parse_doc(doc_id: str, path: Path) -> str:
+    text = path.read_text(encoding="utf-8")
+    text = re.sub(r"^# .*\n", "", text, count=1)
+    html = md(text)
+    # 仓库内相对链接在网页里打不开，转成普通文字
+    html = re.sub(r'<a href="(?!https?://)[^"]*">(.*?)</a>', r"<span class=\"ref\">\1</span>", html)
+    counter = [0]
+
+    def task(m):
+        counter[0] += 1
+        checked = "checked" if m.group(1).lower() == "x" else ""
+        return (f'<li class="task"><label><input type="checkbox" data-task="{doc_id}-{counter[0]}" {checked}>'
+                f"<span>{m.group(2)}")
+
+    html = re.sub(r"<li>\s*(?:<p>)?\[([ xX])\]\s*(.*?)(?=</p>|</li>|<ul>|<ol>)", task, html, flags=re.S)
+    html = re.sub(r'(<li class="task"><label>.*?<span>.*?)(</p>|</li>|<ul>|<ol>)',
+                  lambda m: m.group(1) + "</span></label>" + m.group(2), html, flags=re.S)
+    return html
+
+
 def main() -> None:
-    data = {"sets": [], "guides": {}}
+    data = {"sets": [], "guides": {}, "docs": []}
     for filename, set_id in SETS:
         data["sets"].append(parse_set(SELF_TEST / filename, set_id))
     for set_id, filename in GUIDES.items():
         data["guides"][set_id] = parse_guide(SELF_TEST / filename)
+    for doc_id, title, rel in DOCS:
+        path = ROOT / rel
+        if path.exists():
+            data["docs"].append({"id": doc_id, "title": title, "html": parse_doc(doc_id, path)})
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/null", payload)
     OUTPUT.write_text(html, encoding="utf-8")

@@ -85,6 +85,24 @@
   .guide code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
   .guide a { color: var(--accent); }
   .hidden { display: none !important; }
+  .nav-group { font-size: 12px; color: var(--muted); margin: 16px 10px 6px; letter-spacing: .04em; }
+  .doc { font-size: 15px; }
+  .doc h2 { font-size: 18px; margin: 28px 0 8px; padding-top: 4px; }
+  .doc h3 { font-size: 16px; margin: 20px 0 6px; }
+  .doc p { margin: 8px 0; }
+  .doc ul, .doc ol { padding-left: 22px; margin: 6px 0; }
+  .doc blockquote { margin: 10px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+  .doc code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+  .doc table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; background: var(--panel); }
+  .doc th, .doc td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .doc hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+  .doc .ref { color: var(--accent); }
+  .doc li.task { list-style: none; margin-left: -22px; padding: 3px 0; }
+  .doc li.task label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .doc li.task input { margin-top: 6px; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+  .doc li.task input:checked + span { color: var(--muted); text-decoration: line-through; }
+  .doc-section.reading { background: var(--reading); border-radius: 8px; }
+  @media (max-width: 760px) { .nav-group { display: none; } }
   .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; display: flex; }
   .progress span { display: block; height: 100%; }
   table.summary { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
@@ -134,6 +152,9 @@ try { marks = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch
 function saveMarks() { try { localStorage.setItem(STORE_KEY, JSON.stringify(marks)); } catch (e) {} }
 let prefs = { rate: 1.1, withPoints: true, onlyWeak: false, voice: "" };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(STORE_KEY + ":prefs") || "{}")); } catch (e) {}
+let tasks = {};
+try { tasks = JSON.parse(localStorage.getItem(STORE_KEY + ":tasks") || "{}") || {}; } catch (e) { tasks = {}; }
+function saveTasks() { try { localStorage.setItem(STORE_KEY + ":tasks", JSON.stringify(tasks)); } catch (e) {} }
 function savePrefs() { try { localStorage.setItem(STORE_KEY + ":prefs", JSON.stringify(prefs)); } catch (e) {} }
 
 const STATUS = { ok: "能讲清", fuzzy: "模糊", no: "不会" };
@@ -239,13 +260,18 @@ function guideSpeech(g) { return `第${g.n}题讲解。${g.title}。${plain(g.ht
 /* ---------- 页面渲染 ---------- */
 function route() {
   const id = (location.hash || "").slice(1);
-  return DATA.sets.some(s => s.id === id) || id === "guide-ai" ? id : "overview";
+  return DATA.sets.some(s => s.id === id) || id === "guide-ai" || (DATA.docs || []).some(d => d.id === id) ? id : "overview";
 }
 function renderNav(active) {
   const items = [`<div class="brand">面试自测题库</div><div class="brand-sub">廖志高 · 2026 求职</div>`,
+    `<div class="nav-group">自测题库</div>`,
     navBtn("overview", "总览", "", active)];
   for (const s of DATA.sets) { const c = counts(s); items.push(navBtn(s.id, s.title, `${c.ok}/${c.total}`, active)); }
   if (DATA.guides.ai) items.push(navBtn("guide-ai", "AI 应用讲解", "", active));
+  if ((DATA.docs || []).length) {
+    items.push(`<div class="nav-group">面试准备</div>`);
+    for (const d of DATA.docs) { const c = docCount(d); items.push(navBtn(d.id, d.title, c.total ? `${c.done}/${c.total}` : "", active)); }
+  }
   document.getElementById("nav").innerHTML = items.join("");
 }
 function navBtn(id, label, count, active) {
@@ -357,12 +383,51 @@ function renderGuidePage() {
   return html;
 }
 
+function docCount(d) {
+  const ids = [...d.html.matchAll(/data-task="([^"]+)"/g)].map(m => m[1]);
+  return { total: ids.length, done: ids.filter(id => tasks[id]).length };
+}
+function renderDoc(d) {
+  const c = docCount(d);
+  return `<h1>${esc(d.title)}</h1>
+    ${c.total ? `<p class="lead" id="doc-lead">已完成 ${c.done} / ${c.total} 项，勾选状态保存在当前浏览器里。</p>` : ""}
+    <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-doc">🔊 朗读本页</button>`)}</div>
+    <div class="doc" id="doc-body">${d.html}</div>`;
+}
+function bindDoc(d) {
+  const body = document.getElementById("doc-body");
+  body.querySelectorAll("input[data-task]").forEach(cb => {
+    cb.checked = !!tasks[cb.dataset.task];
+    cb.onchange = () => {
+      if (cb.checked) tasks[cb.dataset.task] = 1; else delete tasks[cb.dataset.task];
+      saveTasks();
+      const c = docCount(d), lead = document.getElementById("doc-lead");
+      if (lead) lead.textContent = `已完成 ${c.done} / ${c.total} 项，勾选状态保存在当前浏览器里。`;
+      renderNav(d.id);
+    };
+  });
+  // 按二级标题切成段落块，供朗读时高亮
+  const blocks = []; let cur = null, n = 0;
+  for (const el of [...body.children]) {
+    if (el.tagName === "H2" || !cur) {
+      cur = document.createElement("div"); cur.className = "doc-section"; cur.id = "doc-sec-" + (n++);
+      body.insertBefore(cur, el); blocks.push(cur);
+    }
+    cur.appendChild(el);
+  }
+  document.getElementById("read-doc").onclick = () =>
+    speakQueue(blocks.map(b => ({ text: plain(b.innerHTML), cardId: b.id, label: (b.querySelector("h2") || {}).textContent || d.title })));
+  bindTtsControls();
+}
+
 function render() {
   stopSpeaking();
   const id = route();
   renderNav(id);
   const main = document.getElementById("main");
-  if (id === "overview") main.innerHTML = renderOverview();
+  const doc = (DATA.docs || []).find(d => d.id === id);
+  if (doc) { main.innerHTML = renderDoc(doc); bindDoc(doc); }
+  else if (id === "overview") main.innerHTML = renderOverview();
   else if (id === "guide-ai") {
     main.innerHTML = renderGuidePage();
     document.getElementById("read-guide-all").onclick = () => {
