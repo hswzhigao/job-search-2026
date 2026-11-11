@@ -15,7 +15,7 @@
 | [01-Java核心.md](01-Java核心.md) | 集合、并发、JVM、Spring | Java 后端 ●、AI 应用 ● |
 | [02-中间件与数据库.md](02-中间件与数据库.md) | MySQL、Redis、Kafka、Dubbo | Java 后端 ●、AI 应用 ● |
 | [03-系统设计.md](03-系统设计.md) | 限流、幂等、计费、IM、网关 | 都要 |
-| [04-AI应用.md](04-AI应用.md) | LLM、Prompt、RAG、Agent、评测、成本 | AI 应用 ●、FDE ● |
+| [04-AI应用.md](04-AI应用.md)（讲解：[04-AI应用-讲解.md](04-AI应用-讲解.md)） | LLM、Prompt、RAG、Agent、评测、成本 | AI 应用 ●、FDE ● |
 | [05-Go与全栈.md](05-Go与全栈.md) | Go 基础、React、部署 | AI 应用 ◐、FDE ● |
 
 题目都是常见高频题，答案要点只是提纲，细节要自己查资料补全。面试中遇到的新题，随时加到对应文件里。
