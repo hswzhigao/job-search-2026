@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>面试自测题库</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1f2328; --muted: #6b6f76; --line: #e4e2dc;
+    --accent: #2f5d50; --accent-soft: #e3eee9;
+    --ok: #2e7d4f; --ok-soft: #e2f2e8; --fuzzy: #a86b00; --fuzzy-soft: #fbf0d9; --no: #b3402f; --no-soft: #f8e4e0;
+    --reading: #fff6d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17191c; --panel: #202327; --ink: #e8e6e1; --muted: #9a9ea5; --line: #33373c;
+      --accent: #8cc4b1; --accent-soft: #23342e;
+      --ok: #7fcf9d; --ok-soft: #1f3327; --fuzzy: #e2b45c; --fuzzy-soft: #3a3020; --no: #ec8b7a; --no-soft: #3d2622;
+      --reading: #3a3520;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 16px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  nav.side {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    border-right: 1px solid var(--line); padding: 20px 14px; background: var(--panel);
+  }
+  .brand { font-weight: 700; font-size: 17px; margin: 0 6px 4px; }
+  .brand-sub { color: var(--muted); font-size: 13px; margin: 0 6px 18px; }
+  .nav-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    width: 100%; text-align: left; border: 0; background: none; padding: 9px 10px; border-radius: 8px; margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--accent-soft); }
+  .nav-item.active { background: var(--accent); color: var(--bg); }
+  .nav-count { font-size: 12px; opacity: .8; font-variant-numeric: tabular-nums; }
+  main { padding: 28px clamp(16px, 4vw, 48px) 120px; max-width: 920px; width: 100%; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  h2.section { font-size: 15px; color: var(--muted); font-weight: 600; margin: 28px 0 10px; letter-spacing: .02em; }
+  .toolbar {
+    position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+    background: var(--bg); padding: 10px 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px;
+  }
+  .btn {
+    border: 1px solid var(--line); background: var(--panel); padding: 6px 12px; border-radius: 8px; font-size: 14px; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .btn.small { padding: 3px 10px; font-size: 13px; }
+  .toolbar label { font-size: 14px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .toolbar select, .toolbar input[type=range] { accent-color: var(--accent); }
+  select { font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); max-width: 180px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px;
+    transition: background .2s;
+  }
+  .card.reading { background: var(--reading); }
+  .card[data-status=ok] { border-left: 4px solid var(--ok); }
+  .card[data-status=fuzzy] { border-left: 4px solid var(--fuzzy); }
+  .card[data-status=no] { border-left: 4px solid var(--no); }
+  .q { display: flex; gap: 10px; font-weight: 600; }
+  .q-num { color: var(--accent); font-variant-numeric: tabular-nums; flex: none; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .status-group { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .status-group button { border: 0; background: none; padding: 4px 10px; font-size: 13px; border-right: 1px solid var(--line); }
+  .status-group button:last-child { border-right: 0; }
+  .status-group button.on[data-v=ok] { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+  .status-group button.on[data-v=fuzzy] { background: var(--fuzzy-soft); color: var(--fuzzy); font-weight: 600; }
+  .status-group button.on[data-v=no] { background: var(--no-soft); color: var(--no); font-weight: 600; }
+  .spacer { flex: 1; }
+  .panel-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 15px; }
+  .panel-body .tag { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .guide { font-size: 15px; }
+  .guide h4 { margin: 14px 0 4px; }
+  .guide p { margin: 8px 0; }
+  .guide ul, .guide ol { padding-left: 22px; margin: 6px 0; }
+  .guide blockquote { margin: 10px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+  .guide code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+  .guide a { color: var(--accent); }
+  .hidden { display: none !important; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress span { display: block; height: 100%; }
+  table.summary { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+  table.summary th, table.summary td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
+  table.summary th { color: var(--muted); font-weight: 600; }
+  table.summary td.num { font-variant-numeric: tabular-nums; }
+  table.summary tr:last-child td { border-bottom: 0; }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin: 8px 0 18px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .note { font-size: 13px; color: var(--muted); }
+  .player {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 20;
+    background: var(--ink); color: var(--bg); border-radius: 999px; padding: 8px 10px 8px 18px;
+    display: flex; gap: 10px; align-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.25); max-width: calc(100vw - 24px);
+  }
+  .player .now { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+  .player button { background: transparent; border: 1px solid rgba(255,255,255,.3); color: inherit; border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  @media (prefers-color-scheme: dark) { .player button { border-color: rgba(0,0,0,.3); } }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.side { position: sticky; height: auto; display: flex; gap: 6px; overflow-x: auto; padding: 10px; border-right: 0; border-bottom: 1px solid var(--line); z-index: 10; }
+    .brand, .brand-sub { display: none; }
+    .nav-item { width: auto; flex: none; margin: 0; }
+    .toolbar { top: 58px; }
+    main { padding-top: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="side" id="nav"></nav>
+  <main id="main"></main>
+</div>
+<div class="player hidden" id="player">
+  <span class="now" id="player-now">朗读中</span>
+  <button id="player-pause">暂停</button>
+  <button id="player-stop">停止</button>
+</div>
+<script>
+const DATA = {"sets": [{"id": "java", "title": "Java 核心", "sections": [{"name": "集合", "questions": [{"n": 1, "q": "HashMap 的底层结构、扩容机制，JDK 8 为什么引入红黑树？", "points": "数组 + 链表 / 红黑树；默认容量 16、负载因子 0.75，扩容翻倍并重新分布（高位判断）；链表长度 ≥ 8 且容量 ≥ 64 时转红黑树，把最坏查找从 O(n) 降到 O(log n)。"}, {"n": 2, "q": "ConcurrentHashMap 在 JDK 7 和 8 的实现区别？", "points": "7：分段锁 Segment；8：CAS + synchronized 锁桶头节点，粒度更细；size 用 baseCount + CounterCell 统计。"}]}, {"name": "并发", "questions": [{"n": 3, "q": "synchronized 和 ReentrantLock 的区别？锁升级过程？", "points": "关键字 vs API；后者可中断、可超时、可公平、支持多个 Condition；锁升级：无锁 → 偏向锁 → 轻量级锁（自旋） → 重量级锁（注意 JDK 15 起默认禁用偏向锁）。"}, {"n": 4, "q": "线程池的核心参数和任务提交流程？拒绝策略有哪些？你项目里线程池怎么配？", "points": "core、max、keepAlive、队列、线程工厂、拒绝策略；流程：核心线程 → 入队 → 扩到 max → 拒绝；四种拒绝策略；IO 密集和 CPU 密集配置不同；要能结合一选的异步 AI 初评讲。"}, {"n": 5, "q": "volatile 能保证什么、不能保证什么？", "points": "可见性和有序性（内存屏障），不保证原子性；典型用法：状态标志、DCL 单例。"}, {"n": 6, "q": "AQS 的原理？CountDownLatch、Semaphore 怎么基于它实现？", "points": "state + CLH 双向队列；独占 / 共享两种模式；CountDownLatch 是共享模式下 state 递减到 0 时唤醒。"}, {"n": 7, "q": "CompletableFuture 怎么编排多个异步任务？异常怎么处理？", "points": "thenApply / thenCompose / thenCombine / allOf；exceptionally / handle；记得指定自定义线程池，别用公共 ForkJoinPool。"}, {"n": 8, "q": "ThreadLocal 的原理和内存泄漏问题？多租户上下文怎么透传到异步线程？", "points": "ThreadLocalMap 的 key 是弱引用、value 是强引用，用完要 remove；线程池场景用 TransmittableThreadLocal 或手动包装 Runnable；<strong>能结合一选的租户上下文透传讲，是加分题<\/strong>。"}]}, {"name": "JVM", "questions": [{"n": 9, "q": "JVM 内存区域划分？哪些区域会 OOM？", "points": "堆、方法区 / 元空间、虚拟机栈、本地方法栈、程序计数器；除程序计数器外都可能 OOM。"}, {"n": 10, "q": "常见垃圾回收器（CMS、G1、ZGC）的区别？怎么选？", "points": "CMS 低停顿但有碎片（已移除）；G1 分 Region、可预测停顿，是 JDK 9+ 默认；ZGC 超低停顿，适合大堆。"}, {"n": 11, "q": "线上 CPU 飙高 / 频繁 Full GC，你怎么排查？", "points": "top → top -Hp 找线程 → jstack 看栈；jstat 看 GC；jmap / MAT 分析堆转储；Arthas。<strong>最好准备一个自己的真实排查故事<\/strong>。"}]}, {"name": "Spring", "questions": [{"n": 12, "q": "Spring 事务的传播行为？哪些情况事务会失效？", "points": "REQUIRED、REQUIRES_NEW、NESTED 等；失效：同类内部调用、非 public 方法、异常被吞、抛出受检异常未配 rollbackFor、多线程。"}, {"n": 13, "q": "Spring Boot 自动配置的原理？", "points": "@EnableAutoConfiguration → 读取 AutoConfiguration.imports（老版本是 spring.factories）→ @Conditional 系列注解按条件装配。"}, {"n": 14, "q": "Java 17 / 21 有哪些你用过的新特性？虚拟线程适合什么场景？", "points": "record、sealed、switch 模式匹配、文本块；虚拟线程适合大量阻塞 IO 的场景，比如调用 LLM API 并发等待。"}]}]}, {"id": "middleware", "title": "中间件与数据库", "sections": [{"name": "MySQL", "questions": [{"n": 1, "q": "B+ 树索引的结构？为什么不用 B 树或哈希？", "points": "非叶子节点只存键，叶子节点存数据并用链表相连；树矮、IO 少、支持范围查询。"}, {"n": 2, "q": "联合索引的最左前缀原则？哪些写法会让索引失效？", "points": "函数或计算、隐式类型转换、前缀模糊 like '%x'、OR 混用、不满足最左前缀；会用 explain 看 type、key、rows、Extra。"}, {"n": 3, "q": "事务隔离级别，以及 MVCC 怎么实现可重复读？", "points": "四个隔离级别；undo log 版本链 + ReadView；RR 下还用间隙锁防幻读。"}, {"n": 4, "q": "一条慢 SQL 你怎么优化？举一个真实例子。", "points": "慢日志 → explain → 加索引、改写、分页优化（延迟关联）、拆查询；<strong>准备一个一选或房产的真实案例<\/strong>。"}, {"n": 5, "q": "余额 / 额度扣减怎么防止超扣？", "points": "<code>update ... set balance = balance - x where id = ? and balance &gt;= x<\/code> 条件更新；乐观锁版本号；Redis 预扣 + 异步落库；<strong>可以结合开放平台讲<\/strong>。"}]}, {"name": "Redis", "questions": [{"n": 6, "q": "缓存穿透、击穿、雪崩分别是什么？怎么解决？", "points": "穿透：缓存空值或布隆过滤器；击穿：互斥锁或逻辑过期；雪崩：随机过期时间、多级缓存、熔断。"}, {"n": 7, "q": "缓存和数据库的一致性怎么保证？", "points": "先更新库再删缓存；延迟双删；订阅 binlog 删缓存；能接受短暂不一致。"}, {"n": 8, "q": "Redisson 分布式锁的原理？看门狗机制？", "points": "Lua 脚本保证原子性，hash 结构支持可重入；看门狗每 10 秒续期到 30 秒；RedLock 的争议。"}, {"n": 9, "q": "Redis 持久化 RDB 和 AOF 的区别？", "points": "RDB 快照，恢复快但可能丢数据；AOF 日志，三种刷盘策略；混合持久化。"}]}, {"name": "Kafka", "questions": [{"n": 10, "q": "Kafka 怎么保证消息不丢？", "points": "生产者 acks=all + 重试；broker 副本数 ≥ 2、min.insync.replicas；消费者处理完再手动提交 offset。"}, {"n": 11, "q": "消息重复消费和顺序消费怎么处理？", "points": "消费端幂等（唯一键、去重表）；同一业务键发到同一分区，单分区单线程消费。"}, {"n": 12, "q": "outbox 模式解决什么问题？你在开放平台里怎么用的？", "points": "业务写库和发消息的一致性：在同一事务里写业务表和 outbox 表，再由后台任务投递并重试。<strong>这是你的项目亮点，一定要能讲清楚<\/strong>。"}]}, {"name": "Dubbo / 微服务", "questions": [{"n": 13, "q": "Dubbo 的调用过程？和 HTTP / Feign 怎么选？", "points": "注册中心发现 → 负载均衡 → 序列化 → 网络传输；Dubbo 性能好、适合内部服务调用；HTTP 通用、跨语言。"}, {"n": 14, "q": "服务限流、熔断、降级怎么做？", "points": "令牌桶、漏桶、滑动窗口；Sentinel；熔断器状态机：关闭 → 打开 → 半开。"}]}]}, {"id": "design", "title": "系统设计", "sections": [{"name": "", "questions": [{"n": 1, "q": "<strong>设计一个 LLM API 网关<\/strong>（你的主场题，必须满分）", "points": "鉴权（API Key）→ 限流（按 Key、按租户）→ 模型路由（按权重、按健康状态切换渠道）→ 请求转发（SSE 流式透传）→ usage 统计与计费（流式结束后按实际 Token 计费，预扣 + 结算）→ 日志与对账；高可用：渠道熔断、重试、降级到备用模型。"}, {"n": 2, "q": "<strong>设计一个 AI 简历筛选系统<\/strong>", "points": "简历解析（多格式 + OCR）→ 结构化抽取 → JD 匹配评分（结构化输出 + 分维度）→ 异步队列 → 结果缓存 → 人工反馈闭环 → 评测集持续校准。直接用一选的三层评估来讲。"}, {"n": 3, "q": "<strong>设计一个计费 / 钱包系统<\/strong>", "points": "账户、流水、订单分离；金额用整数（厘或分）；扣减幂等（业务唯一号）；对账；充值回调幂等；退款。"}, {"n": 4, "q": "<strong>设计一个分布式限流器<\/strong>", "points": "令牌桶 / 滑动窗口；Redis + Lua；本地限流 + 全局限流两级；按 Key、IP、租户多维度。"}, {"n": 5, "q": "<strong>设计一个 IM 消息推送系统<\/strong>", "points": "长连接网关、在线状态、消息存储（写扩散 / 读扩散）、离线推送、消息有序与去重、多端同步。可以结合 NextIM。"}, {"n": 6, "q": "<strong>设计一个秒杀系统<\/strong>", "points": "前端限流、网关限流、Redis 预扣库存、MQ 异步下单、防超卖、防刷。"}, {"n": 7, "q": "<strong>设计一个多租户 SaaS 的数据隔离方案<\/strong>", "points": "独立库 / 独立 schema / 共享表 + tenant_id 三种方式的取舍；租户上下文透传；按租户配置路由。用一选来讲。"}, {"n": 8, "q": "<strong>设计一个短链服务<\/strong>", "points": "发号器（自增 / 雪花）+ Base62；缓存热点；301 和 302 的区别。"}]}]}, {"id": "ai", "title": "AI 应用", "sections": [{"name": "LLM 基础", "questions": [{"n": 1, "q": "Token 是什么？上下文窗口、输入和输出价格怎么影响你的设计？", "points": "子词单位，中英文比例不同；长上下文贵且慢；输出通常比输入贵；缓存命中更便宜。可以举你每次调用约 14 万 Token 的例子，讲上下文管理。"}, {"n": 2, "q": "temperature、top_p 是什么？做评分类任务该怎么设？", "points": "控制随机性；评分、抽取这类任务用低温度保证稳定；生成类任务适当调高。"}, {"n": 3, "q": "怎么让模型稳定输出 JSON 等结构化结果？", "points": "JSON Schema / 函数调用 / structured output；示例 few-shot；输出校验 + 失败重试；字段给默认值。"}]}, {"name": "效果与评估（你的短板，重点）", "questions": [{"n": 4, "q": "你怎么知道 AI 简历评分准不准？", "points": "建评测集（如 50 份带 HR 结论的简历）→ 算一致率或相关系数 → 抽样人工复核 → 每次改 Prompt 都回归测一遍。<strong>现在要真去做一次，拿到数字<\/strong>。"}, {"n": 5, "q": "同一份简历两次评分结果不一样，怎么办？", "points": "降低温度；评分细化成分维度打分，再由代码加权求总分；缓存结果；多次采样取中位数。"}, {"n": 6, "q": "怎么减少幻觉？", "points": "给足上下文（RAG）；要求引用原文；限定「不知道就说不知道」；输出后校验；关键结论人工确认。"}]}, {"name": "RAG（你的短板，重点）", "questions": [{"n": 7, "q": "讲一下 RAG 的完整流程。", "points": "文档解析 → 切分（按长度 / 按语义，带重叠）→ 向量化 → 存向量库 → 查询改写 → 召回（向量 + 关键词混合）→ 重排 → 拼进 Prompt → 生成 → 引用来源。"}, {"n": 8, "q": "RAG 召回不准，你会从哪些方面排查？", "points": "切分粒度、Embedding 模型、混合检索、重排模型、查询改写、元数据过滤、评测召回率。"}]}, {"name": "Agent", "questions": [{"n": 9, "q": "Agent 和普通的 LLM 调用有什么区别？ReAct 是什么？", "points": "Agent 能循环地「思考 → 调用工具 → 观察结果」，直到完成目标；ReAct 就是把推理和行动交替进行。"}, {"n": 10, "q": "设计 Agent 工具时要注意什么？（结合 Hire CLI）", "points": "工具职责单一、参数清晰；读写分离，写操作收窄范围并支持 dry-run；输出过滤敏感数据；错误信息要让模型看得懂。<strong>这是你的真实经验，加分项<\/strong>。"}, {"n": 11, "q": "MCP 和 Skill 分别是什么？", "points": "MCP：让模型以统一协议连接外部工具和数据；Skill：把某类任务的说明、脚本打包，按需加载。你用 Skill 调用 Hire CLI。"}]}, {"name": "成本与工程", "questions": [{"n": 12, "q": "怎么控制大模型调用成本？", "points": "按任务难度选模型（贵模型做复杂推理、便宜模型做批量）；Prompt 缓存；压缩上下文；结果缓存；限额和告警。可以用你的 DimAgent 用量结构举例。"}, {"n": 13, "q": "流式输出（SSE）在网关里怎么转发和计费？", "points": "逐块透传，不缓冲整段；结束时从最后一块的 usage 统计 Token，没有就自己估算；客户端中途断开也要计已产生的费用。"}, {"n": 14, "q": "上游模型渠道不稳定，网关怎么保证可用性？", "points": "健康检查、熔断、按权重路由、失败重试到其他渠道、超时设置、降级到备用模型。"}, {"n": 15, "q": "你怎么用 AI Coding？怎么保证 AI 写的代码质量？", "points": "先写清需求和约束文档（如 CLAUDE.md、AGENTS.md）→ 拆小任务 → AI 实现 → 跑测试 → 人工 Review 关键路径（钱、权限、数据）→ 小步提交。开放平台有 65 次 test 提交可以佐证。"}]}]}, {"id": "go", "title": "Go 与全栈", "sections": [{"name": "Go", "questions": [{"n": 1, "q": "goroutine 和线程的区别？GMP 调度模型？", "points": "用户态轻量协程，初始栈很小；G 是协程、M 是系统线程、P 是逻辑处理器，P 持有本地队列，支持工作窃取。"}, {"n": 2, "q": "channel 的用法？有缓冲和无缓冲的区别？", "points": "无缓冲是同步交接；有缓冲在满之前不阻塞；配合 select 做超时和取消。"}, {"n": 3, "q": "context 有什么用？", "points": "在调用链上传递取消信号、超时和请求范围的值；网关转发上游请求时必须带上。"}, {"n": 4, "q": "Go 的错误处理和 Java 的异常有什么不同？", "points": "error 作为返回值显式处理；errors.Is / As 判断错误；panic 只用于不可恢复的情况。"}, {"n": 5, "q": "能不能不借助 AI，手写一个带超时的 HTTP 转发 handler？", "points": "http.Client 设 Timeout 或用 context.WithTimeout；复制请求头；io.Copy 回写响应；流式响应要调用 Flush。"}]}, {"name": "前端", "questions": [{"n": 6, "q": "React Hooks（useState、useEffect、useMemo）的用法和常见坑？", "points": "依赖数组写错导致死循环或拿到旧值；闭包陷阱；useMemo 只用来缓存昂贵计算。"}, {"n": 7, "q": "前端怎么对接 SSE 流式输出？", "points": "EventSource 或 fetch + ReadableStream 逐块读取，边收边渲染。"}]}, {"name": "部署", "questions": [{"n": 8, "q": "蓝绿发布和滚动发布的区别？你在开放平台怎么做的？", "points": "蓝绿是两套环境整体切换，回滚快；滚动是逐个替换实例。开放平台用 Docker Compose 做蓝绿切换。"}, {"n": 9, "q": "K8s 的 Deployment、Service、ConfigMap 分别是什么？", "points": "Deployment 管理副本和发布；Service 提供稳定的访问入口；ConfigMap 存配置，挂载进容器。"}]}]}], "guides": {"ai": {"intro": "<p>你的情况是「会用、讲不清」。面试官要听的不是定义，而是：<strong>原理一句话 + 你踩过的坑 + 你的取舍<\/strong>。每题按四段写：<\/p>\n<ul>\n<li><strong>一句话<\/strong>：先背下来，面试开口就说这句<\/li>\n<li><strong>展开<\/strong>：被追问时往下讲<\/li>\n<li><strong>你的项目<\/strong>：把原理和你做过的事挂上钩，这是加分的关键<\/li>\n<li><strong>参考回答<\/strong>：30 - 60 秒的口语版，自己改成顺口的说法<\/li>\n<\/ul>\n<p>建议学法：每天 5 题，先读、再合上文件自己讲一遍、录音听一遍。3 天过完一轮。<\/p>\n<hr />", "items": {"1": {"n": 1, "title": "Token 是什么？上下文、价格怎么影响设计？", "group": "一、LLM 基础", "html": "<p><strong>一句话<\/strong>：Token 是模型处理文本的最小单位，计费、速度、上下文上限都按 Token 算。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ul>\n<li>模型先用分词器把文本切成 Token。英文大约 1 个单词 1 - 2 个 Token；中文因模型而异，大致每个汉字 1 个 Token 上下。<\/li>\n<li><strong>上下文窗口<\/strong>：一次请求里输入加输出的 Token 上限。超了要么报错，要么被截断。<\/li>\n<li><strong>价格<\/strong>：输入和输出分开计价，输出通常比输入贵好几倍；很多厂商对重复的前缀（Prompt 缓存）收费更低。<\/li>\n<li><strong>对设计的影响<\/strong>：上下文越长，越贵越慢，模型也越容易忽略中间的信息。所以要控制塞进去的内容，比如只传和问题相关的片段。<\/li>\n<\/ul>\n<p><strong>你的项目<\/strong>：DimAgent 近 90 天平均每次调用约 14 万 Token。原因是 Agent 每一轮都要把之前的对话、读过的代码重新发给模型，上下文越滚越大。开放平台计费也是按输入、输出 Token 分开算的。<\/p>\n<p><strong>参考回答<\/strong><\/p>\n<blockquote>\n<p>Token 是模型的计费和处理单位。设计时我主要关注两点：一是成本，输出比输入贵，长上下文更贵；二是效果，上下文太长模型会抓不住重点。比如我做 AI 简历匹配时，不把整份简历原文都塞进去，而是先解析成结构化字段再传，既省 Token 又更稳定。<\/p>\n<\/blockquote>"}, "2": {"n": 2, "title": "temperature、top_p 是什么？评分类任务怎么设？", "group": "一、LLM 基础", "html": "<p><strong>一句话<\/strong>：两者都控制输出的随机性；评分、抽取这种要稳定的任务用低温度。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ul>\n<li>模型每一步都会给所有候选词打一个概率。<strong>temperature<\/strong> 调整概率分布的「尖锐程度」：越低越倾向选最高概率的词，越高越发散。<\/li>\n<li><strong>top_p<\/strong>：只在累计概率达到 p 的候选词里采样，把长尾的离谱选项切掉。<\/li>\n<li>一般只调其中一个。<\/li>\n<li>注意：temperature 设成 0 也<strong>不能保证每次结果完全一样<\/strong>（服务端的并行计算会带来微小差异），所以评分结果还需要别的手段保证稳定（见第 5 题）。<\/li>\n<\/ul>\n<p><strong>你的项目<\/strong>：AI 简历匹配是评分任务，应该用低温度；背调摘要是生成任务，可以稍高。<\/p>\n<p><strong>参考回答<\/strong><\/p>\n<blockquote>\n<p>temperature 控制随机性。我做简历评分时把它设得很低，因为同一份简历两次评分差太多，HR 就不信了。但低温度也不能完全保证一致，所以我还把评分拆成多个维度，由代码加权算总分，减少模型自由发挥的空间。<\/p>\n<\/blockquote>\n<p>（<strong>注意<\/strong>：说之前确认一下你项目里实际是怎么配的，按实际情况讲。）<\/p>"}, "3": {"n": 3, "title": "怎么让模型稳定输出 JSON？", "group": "一、LLM 基础", "html": "<p><strong>一句话<\/strong>：用厂商的结构化输出或函数调用功能，加上代码侧的校验和重试。<\/p>\n<p><strong>展开<\/strong>，由强到弱有四层：<\/p>\n<ol>\n<li><strong>结构化输出 / JSON Schema<\/strong>：把 Schema 传给 API，模型被约束只能输出符合格式的内容，最可靠。<\/li>\n<li><strong>函数调用（Function Calling）<\/strong>：把要的字段定义成一个函数的参数，让模型「调用」它。<\/li>\n<li><strong>Prompt 约束 + 示例<\/strong>：在 Prompt 里写清格式，给 1 - 2 个例子（few-shot）。<\/li>\n<li><strong>兜底<\/strong>：代码里解析和校验，失败就带着错误信息重试一次；字段缺了给默认值。<\/li>\n<\/ol>\n<p><strong>你的项目<\/strong>：AI 匹配要输出 <code>resumeMatchScore<\/code>、<code>resumeHighlights<\/code>、<code>resumeGaps<\/code>、<code>resumeRisks<\/code> 等字段，这就是结构化输出的场景。<\/p>\n<p><strong>参考回答<\/strong><\/p>\n<blockquote>\n<p>我会分层做：优先用模型自带的 JSON Schema 约束；Prompt 里写清楚字段含义并给一个示例；代码里一定做校验，解析失败就把错误信息带上重试一次，还失败就降级，返回「评估失败」而不是脏数据。简历匹配的高亮点、短板、风险这些字段就是这么拿到的。<\/p>\n<\/blockquote>"}, "4": {"n": 4, "title": "你怎么知道 AI 评分准不准？", "group": "二、效果与评估（重点补）", "html": "<p><strong>一句话<\/strong>：建一个带标准答案的评测集，每次改动都跑一遍，用指标说话。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ol>\n<li><strong>评测集<\/strong>：收集 30 - 100 个真实样本，每个配上「标准答案」。简历匹配的标准答案，可以是 HR 最终的结论：进面试 / 淘汰。<\/li>\n<li><strong>指标<\/strong>：<ul>\n<li><strong>一致率<\/strong>：AI 判断「通过 / 不通过」和 HR 一致的比例；<\/li>\n<li><strong>排序相关性<\/strong>：AI 给的分数高低，和 HR 的偏好是否同向；<\/li>\n<li><strong>召回<\/strong>：HR 认为好的人里，AI 漏掉了多少（招聘场景最怕漏掉好人）。<\/li>\n<\/ul>\n<\/li>\n<li><strong>回归<\/strong>：每次改 Prompt 或换模型都跑一遍评测集，分数不能往下掉。<\/li>\n<li><strong>线上<\/strong>：抽样人工复核，收集 HR 的「不同意」反馈，补进评测集。<\/li>\n<li>还有一种做法是用另一个模型来打分（LLM-as-judge），适合没有标准答案的生成类任务，但要人工抽查它判得准不准。<\/li>\n<\/ol>\n<p><strong>你的项目<\/strong>：<strong>这是你最该补的一块<\/strong>。建议现在就做：从一选里找 30 - 50 份已经有 HR 结论的简历，跑一遍 AI 评分，算一致率。哪怕结果只有 70%，你也能讲「怎么分析错的那 30%、怎么改进」，这比任何定义都有说服力。<\/p>\n<p><strong>参考回答（做完评测后）<\/strong><\/p>\n<blockquote>\n<p>我用 HR 已有结论的 50 份简历做评测集，AI 的通过 / 淘汰判断和 HR 的一致率是 XX%。分析不一致的样本，发现主要是 XX 类问题，比如把相关经验年限算错。针对这个我改了 XX，一致率提到了 XX%。之后每次改 Prompt 都先跑这个评测集。<\/p>\n<\/blockquote>"}, "5": {"n": 5, "title": "同一份简历两次评分不一样，怎么办？", "group": "二、效果与评估（重点补）", "html": "<p><strong>一句话<\/strong>：减少模型自由发挥的空间：低温度、拆维度打分、代码算总分、结果缓存。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ul>\n<li>低温度（见第 2 题），但它不能保证完全一致；<\/li>\n<li><strong>拆维度<\/strong>：不让模型直接给一个总分，而是每个维度按明确标准打分，比如「硬性门槛：满足 / 部分满足 / 不满足」，总分由代码加权计算；<\/li>\n<li><strong>给评分标准<\/strong>：在 Prompt 里写清每档分数的含义，例子越具体越稳；<\/li>\n<li><strong>缓存<\/strong>：同一份简历加同一个 JD，评过就直接复用结果，除非输入变了；<\/li>\n<li><strong>多次取中位数<\/strong>：重要场景可以跑 3 次取中位数，代价是成本翻 3 倍。<\/li>\n<\/ul>\n<p><strong>你的项目<\/strong>：你的五维评分（硬性门槛、核心能力、相关经验、成果影响力、风险扣分）就是拆维度的做法。你们还做过「多个风险扣分求和」「风险扣分归一化」（提交记录里有），可以讲成控制评分稳定性的措施。<\/p>\n<p><strong>参考回答<\/strong><\/p>\n<blockquote>\n<p>我们一开始也遇到过。解决思路是不让模型直接给总分，而是拆成五个维度，每个维度给明确的评分标准，最后由代码加权算总分。同一个输入的结果会缓存。另外我们做了三层拆分，面试信息不会改动简历初筛分，这也从结构上减少了分数漂移。<\/p>\n<\/blockquote>"}, "6": {"n": 6, "title": "怎么减少幻觉？", "group": "二、效果与评估（重点补）", "html": "<p><strong>一句话<\/strong>：给模型足够的事实依据，限制它只根据依据回答，再在输出后做校验。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ul>\n<li><strong>幻觉<\/strong>：模型一本正经地编造内容，因为它本质上是在预测「看起来合理」的下一个词，不是查事实。<\/li>\n<li><strong>办法<\/strong>：<ol>\n<li>给足上下文（RAG，见第 7 题）；<\/li>\n<li>Prompt 里要求「只根据给定材料回答，不知道就说不知道」；<\/li>\n<li>要求引用原文出处，方便核对；<\/li>\n<li>输出后校验：比如简历里提取出的公司名、年限，回到原文里检查一下是否真实存在；<\/li>\n<li>关键结论由人确认。<\/li>\n<\/ol>\n<\/li>\n<\/ul>\n<p><strong>你的项目<\/strong>：背调 AI 摘要、简历匹配的「亮点」都有幻觉风险，比如编造一段候选人没有的经历。可以讲：要求模型只基于简历原文，亮点必须能在原文里找到对应内容。<\/p>"}, "7": {"n": 7, "title": "讲一下 RAG 的完整流程", "group": "三、RAG（重点补）", "html": "<p><strong>一句话<\/strong>：先从知识库里检索出和问题相关的内容，再把它们和问题一起交给模型生成答案。<\/p>\n<p><strong>展开<\/strong>，分两个阶段：<\/p>\n<p><strong>离线建库<\/strong><\/p>\n<ol>\n<li><strong>解析<\/strong>：把 PDF、Word 等转成文本（你的简历解析就是这一步）；<\/li>\n<li><strong>切分（Chunking）<\/strong>：切成几百字一段，相邻段之间留一些重叠，避免一句话被切断；<\/li>\n<li><strong>向量化（Embedding）<\/strong>：用 Embedding 模型把每段文本变成一个向量，意思相近的文本，向量也相近；<\/li>\n<li><strong>存储<\/strong>：存进向量库，比如 Milvus、pgvector、Elasticsearch 的向量检索。<\/li>\n<\/ol>\n<p><strong>在线问答<\/strong><\/p>\n<ol>\n<li><strong>查询改写<\/strong>：把用户的口语问题改写成更适合检索的形式；<\/li>\n<li><strong>召回<\/strong>：向量检索（找语义相近的）+ 关键词检索（BM25，找精确匹配的），两路合并，叫混合检索；<\/li>\n<li><strong>重排（Rerank）<\/strong>：用专门的重排模型对召回的几十条重新打分，取前几条；<\/li>\n<li><strong>生成<\/strong>：把这几条和问题拼进 Prompt，让模型回答，并标注出处。<\/li>\n<\/ol>\n<p><strong>你的项目<\/strong>：你没做过完整的 RAG，但不要硬说做过。可以这样衔接：简历解析就是 RAG 的「解析」环节；如果要做「从人才库里找适合某个 JD 的人」，就是一个典型的 RAG 场景。<strong>最好花 1 - 2 天做个小 Demo<\/strong>（见下方建议）。<\/p>"}, "8": {"n": 8, "title": "RAG 召回不准，从哪些方面排查？", "group": "三、RAG（重点补）", "html": "<p><strong>一句话<\/strong>：先评估是「没召回到」还是「召回到了但没用好」，再逐个环节排查。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ul>\n<li><strong>先定位<\/strong>：拿 20 个问题，人工标出正确答案在哪一段，看它有没有出现在召回的前 K 条里（叫 Recall@K）。<ul>\n<li>没召回到 → 问题出在检索环节；<\/li>\n<li>召回到了，但答案还是错 → 问题出在 Prompt 或生成环节。<\/li>\n<\/ul>\n<\/li>\n<li><strong>检索环节可调的<\/strong>：<ul>\n<li>切分太碎（信息不全）或太长（噪音多）；<\/li>\n<li>Embedding 模型对中文或专业术语效果不好，换模型；<\/li>\n<li>加关键词检索做混合，解决专有名词、编号搜不到的问题；<\/li>\n<li>加重排模型；<\/li>\n<li>用元数据过滤，比如先按部门、时间筛选再检索。<\/li>\n<\/ul>\n<\/li>\n<\/ul>\n<hr />\n<p><strong>RAG 小 Demo 建议（1 - 2 天，强烈推荐）<\/strong>：用你开放平台的 API 加 pgvector，做一个「人才库语义检索」：输入 JD，从简历库里找出最匹配的 5 个人，再让模型解释理由。放到 GitHub，面试时就能说「我做过 RAG」，还能和一选的业务串起来。<\/p>"}, "9": {"n": 9, "title": "Agent 和普通 LLM 调用有什么区别？ReAct 是什么？", "group": "四、Agent", "html": "<p><strong>一句话<\/strong>：普通调用是一问一答；Agent 是让模型自己循环「想下一步 → 调用工具 → 看结果」，直到完成任务。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ul>\n<li><strong>普通调用<\/strong>：输入 → 输出，一次结束。<\/li>\n<li><strong>Agent<\/strong>：给模型一个目标和一组工具。模型输出「我要调用某个工具，参数是什么」→ 程序执行工具，把结果返回给模型 → 模型根据结果决定下一步 → 循环，直到它判断任务完成。<\/li>\n<li><strong>ReAct<\/strong> = Reasoning + Acting：每一步先推理（Thought），再行动（Action），再观察结果（Observation），交替进行。<\/li>\n<li><strong>工具调用的本质<\/strong>：模型自己并不能执行任何东西，它只是输出一段结构化的「调用请求」，真正执行的是你的程序。这一点面试官很爱问。<\/li>\n<\/ul>\n<p><strong>你的项目<\/strong>：你每天用 Claude、Codex、DimAgent，本身就是 Agent：它们读文件、跑命令、改代码，就是在循环调用工具。DimAgent 还是多 Agent 协作（研究、分析、审查分工）。<\/p>\n<p><strong>参考回答<\/strong><\/p>\n<blockquote>\n<p>普通调用是一问一答。Agent 是给模型目标和工具，让它循环决策：调用工具、看结果、决定下一步。模型本身不执行任何东西，它只输出调用请求，执行的是程序。我日常开发重度使用 Claude Code、Codex 这类编码 Agent，也为它们开发过工具，就是 Hire CLI。<\/p>\n<\/blockquote>"}, "10": {"n": 10, "title": "设计 Agent 工具要注意什么？（你的加分题）", "group": "四、Agent", "html": "<p><strong>一句话<\/strong>：工具要职责单一、说明清楚、默认安全，因为调用它的是一个会犯错的模型。<\/p>\n<p><strong>展开<\/strong>，结合 Hire CLI 讲：<\/p>\n<ol>\n<li><strong>职责单一、参数清晰<\/strong>：一个命令只做一件事，参数名和说明要让模型一看就懂；<\/li>\n<li><strong>读写分离、收窄写权限<\/strong>：查询随便用；写操作只开放必要的几个（你的 CLI 只允许上传简历、创建候选人、简历解析、评分、预约面试等），并支持 dry-run 预览；<\/li>\n<li><strong>敏感数据过滤<\/strong>：输出里自动去掉薪资、奖金、股权等字段。因为输出会进入模型的上下文，可能被带到别处；<\/li>\n<li><strong>环境隔离<\/strong>：默认测试环境，生产环境要显式指定；<\/li>\n<li><strong>错误信息友好<\/strong>：报错要说清原因和怎么改，模型才能自己修正；<\/li>\n<li><strong>版本控制<\/strong>：你的 CLI 要求版本不低于 1.0.7 才能查数据，确保敏感输出保护生效。<\/li>\n<\/ol>\n<p><strong>参考回答<\/strong><\/p>\n<blockquote>\n<p>我给招聘系统做过一个 CLI，供 Codex 和 DimCode 这类 Agent 通过 Skill 调用。设计时最关注安全：写操作只开放几个必要的，并支持 dry-run；所有输出自动过滤薪酬类敏感字段，因为输出会进入模型上下文；默认连测试环境。另外报错信息要写得让模型能看懂，它才能自己纠正参数。<\/p>\n<\/blockquote>"}, "11": {"n": 11, "title": "MCP 和 Skill 分别是什么？", "group": "四、Agent", "html": "<p><strong>一句话<\/strong>：MCP 是让模型连接外部工具和数据的统一协议；Skill 是把某类任务的说明和脚本打包，按需加载给 Agent。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ul>\n<li><strong>MCP（Model Context Protocol）<\/strong>：Anthropic 提出的开放协议。工具提供方写一个 MCP Server，暴露工具、资源、提示词；任何支持 MCP 的客户端（Claude、Cursor 等）都能直接用。好处是一次接入、到处可用，不用为每个 AI 产品单独适配。<\/li>\n<li><strong>Skill<\/strong>：一个文件夹，里面有 SKILL.md（什么时候用、怎么用）和配套的脚本。Agent 只在任务相关时才加载完整内容，节省上下文。<\/li>\n<li><strong>区别<\/strong>：MCP 解决「怎么连接」，Skill 解决「怎么做好某类事」。两者可以配合使用。<\/li>\n<\/ul>\n<p><strong>你的项目<\/strong>：你用 Skill 让 Agent 调用 Hire CLI，就是 Skill 的典型用法。<\/p>"}, "12": {"n": 12, "title": "怎么控制大模型调用成本？", "group": "五、成本与工程", "html": "<p><strong>一句话<\/strong>：按任务难度选模型，减少无效 Token，能缓存的就缓存，再加上限额和监控。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ol>\n<li><strong>模型分级<\/strong>：复杂推理用贵模型，批量和简单任务用便宜模型；<\/li>\n<li><strong>压缩输入<\/strong>：只传必要内容，长文档先摘要或结构化；<\/li>\n<li><strong>Prompt 缓存<\/strong>：把固定不变的内容（系统提示、JD）放在前面，利用厂商的前缀缓存降价；<\/li>\n<li><strong>结果缓存<\/strong>：同样的输入不重复调用；<\/li>\n<li><strong>限额与告警<\/strong>：按租户、按用户设额度，异常消耗及时告警；<\/li>\n<li><strong>监控<\/strong>：按功能、按模型统计花费，找出最贵的环节优化。<\/li>\n<\/ol>\n<p><strong>你的项目<\/strong>：你的 DimAgent 用量是现成的例子。claude-opus 只调用了 205 次，却占了约 20% 的消耗；glm-5.3 调用了约 2.1 万次、处理 47 亿 Token，只占约 24% 的消耗。说明贵模型要用在刀刃上。开放平台本身也有额度和计费模块。<\/p>\n<p><strong>参考回答<\/strong><\/p>\n<blockquote>\n<p>我的经验是按任务难度分配模型。看我自己 90 天的用量：最贵的模型调用次数不到 1%，却占了约 20% 的成本；大量的批量编码交给性价比高的模型。工程上，固定内容放在 Prompt 前面吃缓存，相同输入缓存结果，再按租户设额度和告警。<\/p>\n<\/blockquote>\n<p>（<strong>注意<\/strong>：你实际是不是有意这样分配模型，按你的真实习惯讲。）<\/p>"}, "13": {"n": 13, "title": "流式输出（SSE）在网关里怎么转发和计费？", "group": "五、成本与工程", "html": "<p><strong>一句话<\/strong>：网关边收边转、不缓冲；流结束时从最后的 usage 信息里拿 Token 数计费。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ul>\n<li><strong>SSE<\/strong>：服务端通过一个 HTTP 长连接，持续推送 <code>data: {...}<\/code> 格式的数据块，最后发 <code>data: [DONE]<\/code> 结束。<\/li>\n<li><strong>转发<\/strong>：网关收到上游的一块就立刻写给客户端并刷新缓冲（Flush），不能等全部收完，否则用户就看不到「打字机」效果了。<\/li>\n<li><strong>计费<\/strong>：OpenAI 协议下，请求带上 <code>stream_options: {\"include_usage\": true}<\/code>，最后一个数据块会包含 usage（输入和输出 Token 数）。上游不返回 usage 时，网关要自己用分词器估算。<\/li>\n<li><strong>边界情况<\/strong>：<ul>\n<li>客户端中途断开：上游可能已经生成了一部分，这部分仍要计费；<\/li>\n<li>预扣与结算：请求开始先按预估量冻结额度，结束后按实际用量多退少补，防止并发请求把额度用超。<\/li>\n<\/ul>\n<\/li>\n<\/ul>\n<p><strong>你的项目<\/strong>：开放平台就是这样的网关。<strong>面试前去 TokenHub 源码里看一下流式转发和 usage 统计的实现<\/strong>，能说出具体在哪个模块、怎么处理断开，会非常加分。<\/p>"}, "14": {"n": 14, "title": "上游渠道不稳定，网关怎么保证可用性？", "group": "五、成本与工程", "html": "<p><strong>一句话<\/strong>：健康检查加熔断，失败自动切换到其他渠道，必要时降级到备用模型。<\/p>\n<p><strong>展开<\/strong><\/p>\n<ul>\n<li><strong>多渠道<\/strong>：同一个模型配置多个上游渠道（比如官方 API 和火山方舟），按权重分流；<\/li>\n<li><strong>健康检查与熔断<\/strong>：某个渠道连续失败或超时，就暂时摘掉，过一段时间再试探性恢复；<\/li>\n<li><strong>重试<\/strong>：失败了切换到其他渠道重试。注意：流式响应一旦开始给客户端输出，就不能再换渠道重来了；<\/li>\n<li><strong>超时<\/strong>：首个 Token 的超时设短一些，总超时设长一些；<\/li>\n<li><strong>降级<\/strong>：所有渠道都不可用时，按配置切换到能力相近的备用模型，或者明确返回错误。<\/li>\n<\/ul>\n<p><strong>你的项目<\/strong>：开放平台接入了 DeepSeek、GLM、火山方舟等多个渠道。运行看板里还发现过「某租户的模型分组没有可用渠道，导致 82 次调用全部失败」，这说明渠道配置校验也很重要。<\/p>"}, "15": {"n": 15, "title": "你怎么用 AI Coding？怎么保证代码质量？", "group": "五、成本与工程", "html": "<p><strong>一句话<\/strong>：人负责定需求、定约束、审关键代码，AI 负责实现；用测试和小步提交兜底。<\/p>\n<p><strong>展开<\/strong>，讲你的真实流程：<\/p>\n<ol>\n<li><strong>先写约束文档<\/strong>：你的仓库里有 CLAUDE.md、AGENTS.md，写明项目结构、编码规范、禁止事项（比如开放平台规定不改上游核心文件、不引入 AGPL 代码）；<\/li>\n<li><strong>拆小任务<\/strong>：一次只让 AI 做一件事，做完就验证；<\/li>\n<li><strong>测试先行<\/strong>：让 AI 写测试并跑通（开放平台有 65 次 test 类提交）；<\/li>\n<li><strong>重点审查<\/strong>：涉及钱、权限、数据安全的代码必须自己逐行看；<\/li>\n<li><strong>小步提交<\/strong>：每个提交职责单一，出问题方便回滚；<\/li>\n<li><strong>多模型交叉检查<\/strong>：一个模型写，另一个模型审查。<\/li>\n<\/ol>\n<p><strong>参考回答<\/strong><\/p>\n<blockquote>\n<p>我把 AI 当成一个很快、但会犯错的初级工程师。我负责定需求和约束：仓库里有给 AI 看的规范文档，写明哪些文件不能改、哪些依赖不能引；任务拆小，每步都要求跑测试；涉及支付、额度、权限的代码我自己逐行审。这样开放平台 7 周提交了 650 多次，上线后没出过资金问题。<\/p>\n<\/blockquote>\n<p>（<strong>注意<\/strong>：最后一句「没出过资金问题」要按实际情况说，没把握就删掉。）<\/p>"}}, "extras": [{"name": "学完后自测", "html": "<p>合上这个文件，回到 <a href=\"04-AI应用.md\">04-AI应用.md<\/a>，每题重新讲一遍并更新勾选。目标：第一轮至少 10 / 15 能讲清。剩下讲不清的，告诉我是哪几题，我们再针对性地练。<\/p>"}]}}};
+
+/* ---------- 状态存储（只保存在本浏览器） ---------- */
+const STORE_KEY = "jobprep:v1";
+let marks = {};
+try { marks = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { marks = {}; }
+function saveMarks() { try { localStorage.setItem(STORE_KEY, JSON.stringify(marks)); } catch (e) {} }
+let prefs = { rate: 1.1, withPoints: true, onlyWeak: false, voice: "" };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(STORE_KEY + ":prefs") || "{}")); } catch (e) {}
+function savePrefs() { try { localStorage.setItem(STORE_KEY + ":prefs", JSON.stringify(prefs)); } catch (e) {} }
+
+const STATUS = { ok: "能讲清", fuzzy: "模糊", no: "不会" };
+const COLORS = { ok: "var(--ok)", fuzzy: "var(--fuzzy)", no: "var(--no)" };
+
+function allQuestions(set) { return set.sections.flatMap(s => s.questions); }
+function counts(set) {
+  const c = { ok: 0, fuzzy: 0, no: 0, todo: 0, total: 0 };
+  for (const q of allQuestions(set)) { c.total++; const m = marks[set.id + "-" + q.n]; c[m || "todo"]++; }
+  return c;
+}
+function plain(html) {
+  const d = document.createElement("div"); d.innerHTML = html;
+  return d.textContent.replace(/→/g, "，").replace(/[|｜]/g, "，").replace(/\s+/g, " ").trim();
+}
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+/* ---------- 语音朗读（浏览器自带 Web Speech API） ---------- */
+const synth = window.speechSynthesis;
+const ttsSupported = !!(synth && window.SpeechSynthesisUtterance);
+let voices = [];
+function loadVoices() {
+  if (!ttsSupported) return;
+  voices = synth.getVoices().filter(v => /^zh/i.test(v.lang));
+  const sel = document.getElementById("voice");
+  if (sel) fillVoices(sel);
+}
+if (ttsSupported) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+function fillVoices(sel) {
+  sel.innerHTML = voices.length
+    ? voices.map(v => `<option value="${esc(v.name)}" ${v.name === prefs.voice ? "selected" : ""}>${esc(v.name)}</option>`).join("")
+    : `<option value="">默认中文语音</option>`;
+}
+function pickVoice() {
+  return voices.find(v => v.name === prefs.voice) || voices.find(v => /zh[-_]CN/i.test(v.lang)) || voices[0] || null;
+}
+function chunks(text) {
+  const out = []; let buf = "";
+  for (const part of text.split(/(?<=[。！？；!?;])/)) {
+    if ((buf + part).length > 140 && buf) { out.push(buf); buf = ""; }
+    buf += part;
+    while (buf.length > 180) { out.push(buf.slice(0, 180)); buf = buf.slice(180); }
+  }
+  if (buf.trim()) out.push(buf);
+  return out;
+}
+
+const player = { queue: [], idx: 0, paused: false, active: false, current: null };
+function speakQueue(items) {
+  if (!ttsSupported) { showNotice(); return; }
+  stopSpeaking();
+  player.queue = items.flatMap(it => chunks(it.text).map(t => ({ text: t, cardId: it.cardId, label: it.label })));
+  player.idx = 0; player.active = true; player.paused = false;
+  document.getElementById("player").classList.remove("hidden");
+  document.getElementById("player-pause").textContent = "暂停";
+  next();
+}
+function next() {
+  if (!player.active) return;
+  if (player.idx >= player.queue.length) { stopSpeaking(); return; }
+  const item = player.queue[player.idx];
+  highlight(item.cardId);
+  document.getElementById("player-now").textContent = item.label || "朗读中";
+  const u = new SpeechSynthesisUtterance(item.text);
+  u.lang = "zh-CN"; u.rate = prefs.rate;
+  const v = pickVoice(); if (v) u.voice = v;
+  u.onend = () => { if (player.current === u) { player.idx++; next(); } };
+  u.onerror = () => { if (player.current === u && player.active) { player.idx++; next(); } };
+  player.current = u;
+  synth.speak(u);
+}
+function stopSpeaking() {
+  player.active = false; player.current = null;
+  if (ttsSupported) synth.cancel();
+  highlight(null);
+  document.getElementById("player").classList.add("hidden");
+}
+function togglePause() {
+  if (!player.active) return;
+  if (player.paused) { synth.resume(); player.paused = false; document.getElementById("player-pause").textContent = "暂停"; }
+  else { synth.pause(); player.paused = true; document.getElementById("player-pause").textContent = "继续"; }
+}
+let lastHi = null;
+function highlight(cardId) {
+  if (lastHi) lastHi.classList.remove("reading");
+  lastHi = cardId ? document.getElementById(cardId) : null;
+  if (lastHi) { lastHi.classList.add("reading"); lastHi.scrollIntoView({ behavior: "smooth", block: "center" }); }
+}
+document.getElementById("player-pause").onclick = togglePause;
+document.getElementById("player-stop").onclick = stopSpeaking;
+function showNotice() {
+  const n = document.getElementById("tts-note");
+  if (n) n.textContent = "当前浏览器不支持语音朗读，请换用 Chrome、Edge 或 Safari。";
+}
+
+function questionSpeech(set, q, withPoints) {
+  let t = `第${q.n}题。${plain(q.q)}`;
+  if (withPoints && q.points) t += `。要点：${plain(q.points)}`;
+  return t;
+}
+function guideSpeech(g) { return `第${g.n}题讲解。${g.title}。${plain(g.html)}`; }
+
+/* ---------- 页面渲染 ---------- */
+function route() {
+  const id = (location.hash || "").slice(1);
+  return DATA.sets.some(s => s.id === id) || id === "guide-ai" ? id : "overview";
+}
+function renderNav(active) {
+  const items = [`<div class="brand">面试自测题库</div><div class="brand-sub">廖志高 · 2026 求职</div>`,
+    navBtn("overview", "总览", "", active)];
+  for (const s of DATA.sets) { const c = counts(s); items.push(navBtn(s.id, s.title, `${c.ok}/${c.total}`, active)); }
+  if (DATA.guides.ai) items.push(navBtn("guide-ai", "AI 应用讲解", "", active));
+  document.getElementById("nav").innerHTML = items.join("");
+}
+function navBtn(id, label, count, active) {
+  return `<button class="nav-item ${id === active ? "active" : ""}" onclick="location.hash='${id}'"><span>${esc(label)}</span><span class="nav-count">${count}</span></button>`;
+}
+function progressBar(c) {
+  const seg = k => c[k] ? `<span style="width:${(c[k] / c.total) * 100}%;background:${COLORS[k]}"></span>` : "";
+  return `<div class="progress">${seg("ok")}${seg("fuzzy")}${seg("no")}</div>`;
+}
+function ttsControls(extra) {
+  return `
+    ${extra}
+    <label>语速 <input type="range" id="rate" min="0.7" max="1.8" step="0.1" value="${prefs.rate}"> <span id="rate-v">${prefs.rate.toFixed(1)}×</span></label>
+    <label>语音 <select id="voice"></select></label>
+    <span class="note" id="tts-note"></span>`;
+}
+function bindTtsControls() {
+  const r = document.getElementById("rate");
+  if (r) r.oninput = () => { prefs.rate = parseFloat(r.value); document.getElementById("rate-v").textContent = prefs.rate.toFixed(1) + "×"; savePrefs(); };
+  const v = document.getElementById("voice");
+  if (v) { fillVoices(v); v.onchange = () => { prefs.voice = v.value; savePrefs(); }; }
+  if (!ttsSupported) showNotice();
+}
+
+function renderOverview() {
+  const rows = DATA.sets.map(s => {
+    const c = counts(s);
+    const pct = c.total ? Math.round((c.ok / c.total) * 100) : 0;
+    return `<tr><td><a href="#${s.id}">${esc(s.title)}</a></td><td class="num">${c.total}</td><td class="num">${c.ok}</td><td class="num">${c.fuzzy}</td><td class="num">${c.no}</td><td class="num">${c.todo}</td><td style="width:28%">${progressBar(c)}<div class="note">${pct}% 能讲清</div></td></tr>`;
+  }).join("");
+  const all = DATA.sets.reduce((a, s) => { const c = counts(s); for (const k in c) a[k] = (a[k] || 0) + c[k]; return a; }, {});
+  return `
+    <h1>总览</h1>
+    <p class="lead">每道题先自己讲 1 - 2 分钟，再展开要点对照，标记「能讲清 / 模糊 / 不会」。标记只保存在当前浏览器里。</p>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--ok)"></i>能讲清 ${all.ok}</span>
+      <span><i class="dot" style="background:var(--fuzzy)"></i>模糊 ${all.fuzzy}</span>
+      <span><i class="dot" style="background:var(--no)"></i>不会 ${all.no}</span>
+      <span><i class="dot" style="background:var(--line)"></i>未做 ${all.todo}</span>
+    </div>
+    <table class="summary">
+      <thead><tr><th>题库</th><th>题数</th><th>能讲清</th><th>模糊</th><th>不会</th><th>未做</th><th>进度</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <h2 class="section">换算成自评分</h2>
+    <p class="note">能讲清 ≥ 80% → 自评 4 - 5；50% - 80% → 3；&lt; 50% → 1 - 2。把结果填进仓库里的 assessment/技能自评矩阵.md。</p>
+    <h2 class="section">听题模式</h2>
+    <p class="note">进入任意题库，点「连续朗读」就能把整套题（可含要点）读一遍，适合通勤时听。AI 应用题库每题都带详细讲解，也可以单独朗读。</p>`;
+}
+
+function renderSet(set) {
+  const guide = DATA.guides[set.id];
+  const c = counts(set);
+  let html = `
+    <h1>${esc(set.title)}</h1>
+    <p class="lead">${c.total} 题 · 能讲清 ${c.ok} · 模糊 ${c.fuzzy} · 不会 ${c.no} · 未做 ${c.todo}</p>
+    ${progressBar(c)}
+    <div class="toolbar">
+      ${ttsControls(`
+        <button class="btn primary" id="read-all">连续朗读</button>
+        <label><input type="checkbox" id="with-points" ${prefs.withPoints ? "checked" : ""}> 含要点</label>
+        <label><input type="checkbox" id="only-weak" ${prefs.onlyWeak ? "checked" : ""}> 只看没掌握的</label>`)}
+    </div>`;
+  for (const sec of set.sections) {
+    const qs = sec.questions.filter(q => !prefs.onlyWeak || marks[set.id + "-" + q.n] !== "ok");
+    if (!qs.length) continue;
+    if (sec.name) html += `<h2 class="section">${esc(sec.name)}</h2>`;
+    for (const q of qs) html += renderCard(set, q, guide && guide.items[q.n]);
+  }
+  if (prefs.onlyWeak && !set.sections.some(s => s.questions.some(q => marks[set.id + "-" + q.n] !== "ok")))
+    html += `<p class="lead">这套题已经全部标记为「能讲清」。</p>`;
+  return html;
+}
+function renderCard(set, q, g) {
+  const key = set.id + "-" + q.n, st = marks[key] || "";
+  const statusBtns = Object.entries(STATUS).map(([v, label]) =>
+    `<button data-v="${v}" class="${st === v ? "on" : ""}" onclick="mark('${key}','${v}')">${label}</button>`).join("");
+  return `
+  <div class="card" id="card-${key}" data-status="${st}">
+    <div class="q"><span class="q-num">${q.n}.</span><div>${q.q}</div></div>
+    <div class="actions">
+      <span class="status-group">${statusBtns}</span>
+      <span class="spacer"></span>
+      ${q.points ? `<button class="btn small" onclick="toggle('pts-${key}')">要点</button>` : ""}
+      ${g ? `<button class="btn small" onclick="toggle('gd-${key}')">讲解</button>` : ""}
+      <button class="btn small" onclick="readQuestion('${set.id}',${q.n})">🔊 读题</button>
+      ${g ? `<button class="btn small" onclick="readGuide('${set.id}',${q.n})">🔊 读讲解</button>` : ""}
+    </div>
+    ${q.points ? `<div class="panel-body hidden" id="pts-${key}"><div class="tag">要点</div>${q.points}</div>` : ""}
+    ${g ? `<div class="panel-body guide hidden" id="gd-${key}"><div class="tag">讲解 · ${esc(g.title)}</div>${g.html}</div>` : ""}
+  </div>`;
+}
+
+function renderGuidePage() {
+  const g = DATA.guides.ai;
+  const items = Object.values(g.items).sort((a, b) => a.n - b.n);
+  let html = `<h1>AI 应用 15 题讲解</h1>
+    <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-guide-all">连续朗读全部讲解</button>`)}</div>
+    <div class="guide">${g.intro}</div>`;
+  let group = null;
+  for (const it of items) {
+    if (it.group !== group) { group = it.group; html += `<h2 class="section">${esc(group)}</h2>`; }
+    html += `<div class="card guide" id="card-guide-${it.n}">
+      <div class="q"><span class="q-num">${it.n}.</span><div>${esc(it.title)}</div></div>
+      <div class="actions"><span class="spacer"></span><button class="btn small" onclick="readGuide('ai',${it.n},'card-guide-${it.n}')">🔊 朗读本题讲解</button></div>
+      <div class="panel-body">${it.html}</div></div>`;
+  }
+  for (const ex of g.extras) html += `<h2 class="section">${esc(ex.name)}</h2><div class="card guide">${ex.html}</div>`;
+  return html;
+}
+
+function render() {
+  stopSpeaking();
+  const id = route();
+  renderNav(id);
+  const main = document.getElementById("main");
+  if (id === "overview") main.innerHTML = renderOverview();
+  else if (id === "guide-ai") {
+    main.innerHTML = renderGuidePage();
+    document.getElementById("read-guide-all").onclick = () => {
+      const g = DATA.guides.ai;
+      speakQueue(Object.values(g.items).sort((a, b) => a.n - b.n)
+        .map(it => ({ text: guideSpeech(it), cardId: "card-guide-" + it.n, label: `讲解 ${it.n}. ${it.title}` })));
+    };
+    bindTtsControls();
+  } else {
+    const set = DATA.sets.find(s => s.id === id);
+    main.innerHTML = renderSet(set);
+    document.getElementById("read-all").onclick = () => {
+      const qs = set.sections.flatMap(s => s.questions).filter(q => !prefs.onlyWeak || marks[set.id + "-" + q.n] !== "ok");
+      speakQueue(qs.map(q => ({ text: questionSpeech(set, q, prefs.withPoints), cardId: `card-${set.id}-${q.n}`, label: `第 ${q.n} 题` })));
+    };
+    document.getElementById("with-points").onchange = e => { prefs.withPoints = e.target.checked; savePrefs(); };
+    document.getElementById("only-weak").onchange = e => { prefs.onlyWeak = e.target.checked; savePrefs(); render(); };
+    bindTtsControls();
+  }
+  window.scrollTo(0, 0);
+}
+
+/* ---------- 交互 ---------- */
+function toggle(id) { const el = document.getElementById(id); if (el) el.classList.toggle("hidden"); }
+function mark(key, v) {
+  marks[key] = marks[key] === v ? undefined : v;
+  if (!marks[key]) delete marks[key];
+  saveMarks();
+  const card = document.getElementById("card-" + key);
+  if (card) {
+    card.dataset.status = marks[key] || "";
+    card.querySelectorAll(".status-group button").forEach(b => b.classList.toggle("on", b.dataset.v === marks[key]));
+  }
+  const id = route(); renderNav(id);
+  const set = DATA.sets.find(s => s.id === id);
+  if (set) {
+    const c = counts(set);
+    const lead = document.querySelector("main .lead");
+    if (lead) lead.textContent = `${c.total} 题 · 能讲清 ${c.ok} · 模糊 ${c.fuzzy} · 不会 ${c.no} · 未做 ${c.todo}`;
+    const bar = document.querySelector("main > .progress");
+    if (bar) bar.outerHTML = progressBar(c);
+  }
+}
+function readQuestion(setId, n) {
+  const set = DATA.sets.find(s => s.id === setId);
+  const q = allQuestions(set).find(x => x.n === n);
+  speakQueue([{ text: questionSpeech(set, q, prefs.withPoints), cardId: `card-${setId}-${n}`, label: `第 ${n} 题` }]);
+}
+function readGuide(setId, n, cardId) {
+  const g = DATA.guides[setId].items[n];
+  const panel = document.getElementById(`gd-${setId}-${n}`);
+  if (panel) panel.classList.remove("hidden");
+  speakQueue([{ text: guideSpeech(g), cardId: cardId || `card-${setId}-${n}`, label: `讲解 ${n}. ${g.title}` }]);
+}
+
+window.addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>

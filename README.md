@@ -19,6 +19,7 @@ roles/        三个岗位方向：画像、考察重点、你的优势和缺口
 assessment/   技能自评矩阵（按代码仓库证据预填，等你补自评）
 self-test/    自测题（Java、中间件与数据库、系统设计、AI 应用、Go 与全栈）
 interview/    项目讲述稿、高频追问、行为面
+web/          网页版题库（自测标记 + 语音朗读），在线版：https://claude.ai/artifact/5oGHnLnNrmdfPe7gTRiwoD
 plan/         8 周计划、投递追踪、内推话术
 ```
 

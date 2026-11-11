@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>面试自测题库</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1f2328; --muted: #6b6f76; --line: #e4e2dc;
+    --accent: #2f5d50; --accent-soft: #e3eee9;
+    --ok: #2e7d4f; --ok-soft: #e2f2e8; --fuzzy: #a86b00; --fuzzy-soft: #fbf0d9; --no: #b3402f; --no-soft: #f8e4e0;
+    --reading: #fff6d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17191c; --panel: #202327; --ink: #e8e6e1; --muted: #9a9ea5; --line: #33373c;
+      --accent: #8cc4b1; --accent-soft: #23342e;
+      --ok: #7fcf9d; --ok-soft: #1f3327; --fuzzy: #e2b45c; --fuzzy-soft: #3a3020; --no: #ec8b7a; --no-soft: #3d2622;
+      --reading: #3a3520;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 16px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+  nav.side {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    border-right: 1px solid var(--line); padding: 20px 14px; background: var(--panel);
+  }
+  .brand { font-weight: 700; font-size: 17px; margin: 0 6px 4px; }
+  .brand-sub { color: var(--muted); font-size: 13px; margin: 0 6px 18px; }
+  .nav-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    width: 100%; text-align: left; border: 0; background: none; padding: 9px 10px; border-radius: 8px; margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--accent-soft); }
+  .nav-item.active { background: var(--accent); color: var(--bg); }
+  .nav-count { font-size: 12px; opacity: .8; font-variant-numeric: tabular-nums; }
+  main { padding: 28px clamp(16px, 4vw, 48px) 120px; max-width: 920px; width: 100%; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  h2.section { font-size: 15px; color: var(--muted); font-weight: 600; margin: 28px 0 10px; letter-spacing: .02em; }
+  .toolbar {
+    position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+    background: var(--bg); padding: 10px 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px;
+  }
+  .btn {
+    border: 1px solid var(--line); background: var(--panel); padding: 6px 12px; border-radius: 8px; font-size: 14px; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .btn.small { padding: 3px 10px; font-size: 13px; }
+  .toolbar label { font-size: 14px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .toolbar select, .toolbar input[type=range] { accent-color: var(--accent); }
+  select { font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); max-width: 180px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px;
+    transition: background .2s;
+  }
+  .card.reading { background: var(--reading); }
+  .card[data-status=ok] { border-left: 4px solid var(--ok); }
+  .card[data-status=fuzzy] { border-left: 4px solid var(--fuzzy); }
+  .card[data-status=no] { border-left: 4px solid var(--no); }
+  .q { display: flex; gap: 10px; font-weight: 600; }
+  .q-num { color: var(--accent); font-variant-numeric: tabular-nums; flex: none; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .status-group { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .status-group button { border: 0; background: none; padding: 4px 10px; font-size: 13px; border-right: 1px solid var(--line); }
+  .status-group button:last-child { border-right: 0; }
+  .status-group button.on[data-v=ok] { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+  .status-group button.on[data-v=fuzzy] { background: var(--fuzzy-soft); color: var(--fuzzy); font-weight: 600; }
+  .status-group button.on[data-v=no] { background: var(--no-soft); color: var(--no); font-weight: 600; }
+  .spacer { flex: 1; }
+  .panel-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 15px; }
+  .panel-body .tag { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .guide { font-size: 15px; }
+  .guide h4 { margin: 14px 0 4px; }
+  .guide p { margin: 8px 0; }
+  .guide ul, .guide ol { padding-left: 22px; margin: 6px 0; }
+  .guide blockquote { margin: 10px 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+  .guide code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+  .guide a { color: var(--accent); }
+  .hidden { display: none !important; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; display: flex; }
+  .progress span { display: block; height: 100%; }
+  table.summary { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+  table.summary th, table.summary td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
+  table.summary th { color: var(--muted); font-weight: 600; }
+  table.summary td.num { font-variant-numeric: tabular-nums; }
+  table.summary tr:last-child td { border-bottom: 0; }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin: 8px 0 18px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .note { font-size: 13px; color: var(--muted); }
+  .player {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 20;
+    background: var(--ink); color: var(--bg); border-radius: 999px; padding: 8px 10px 8px 18px;
+    display: flex; gap: 10px; align-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.25); max-width: calc(100vw - 24px);
+  }
+  .player .now { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+  .player button { background: transparent; border: 1px solid rgba(255,255,255,.3); color: inherit; border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  @media (prefers-color-scheme: dark) { .player button { border-color: rgba(0,0,0,.3); } }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.side { position: sticky; height: auto; display: flex; gap: 6px; overflow-x: auto; padding: 10px; border-right: 0; border-bottom: 1px solid var(--line); z-index: 10; }
+    .brand, .brand-sub { display: none; }
+    .nav-item { width: auto; flex: none; margin: 0; }
+    .toolbar { top: 58px; }
+    main { padding-top: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="side" id="nav"></nav>
+  <main id="main"></main>
+</div>
+<div class="player hidden" id="player">
+  <span class="now" id="player-now">朗读中</span>
+  <button id="player-pause">暂停</button>
+  <button id="player-stop">停止</button>
+</div>
+<script>
+const DATA = /*__DATA__*/null;
+
+/* ---------- 状态存储（只保存在本浏览器） ---------- */
+const STORE_KEY = "jobprep:v1";
+let marks = {};
+try { marks = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { marks = {}; }
+function saveMarks() { try { localStorage.setItem(STORE_KEY, JSON.stringify(marks)); } catch (e) {} }
+let prefs = { rate: 1.1, withPoints: true, onlyWeak: false, voice: "" };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(STORE_KEY + ":prefs") || "{}")); } catch (e) {}
+function savePrefs() { try { localStorage.setItem(STORE_KEY + ":prefs", JSON.stringify(prefs)); } catch (e) {} }
+
+const STATUS = { ok: "能讲清", fuzzy: "模糊", no: "不会" };
+const COLORS = { ok: "var(--ok)", fuzzy: "var(--fuzzy)", no: "var(--no)" };
+
+function allQuestions(set) { return set.sections.flatMap(s => s.questions); }
+function counts(set) {
+  const c = { ok: 0, fuzzy: 0, no: 0, todo: 0, total: 0 };
+  for (const q of allQuestions(set)) { c.total++; const m = marks[set.id + "-" + q.n]; c[m || "todo"]++; }
+  return c;
+}
+function plain(html) {
+  const d = document.createElement("div"); d.innerHTML = html;
+  return d.textContent.replace(/→/g, "，").replace(/[|｜]/g, "，").replace(/\s+/g, " ").trim();
+}
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+/* ---------- 语音朗读（浏览器自带 Web Speech API） ---------- */
+const synth = window.speechSynthesis;
+const ttsSupported = !!(synth && window.SpeechSynthesisUtterance);
+let voices = [];
+function loadVoices() {
+  if (!ttsSupported) return;
+  voices = synth.getVoices().filter(v => /^zh/i.test(v.lang));
+  const sel = document.getElementById("voice");
+  if (sel) fillVoices(sel);
+}
+if (ttsSupported) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+function fillVoices(sel) {
+  sel.innerHTML = voices.length
+    ? voices.map(v => `<option value="${esc(v.name)}" ${v.name === prefs.voice ? "selected" : ""}>${esc(v.name)}</option>`).join("")
+    : `<option value="">默认中文语音</option>`;
+}
+function pickVoice() {
+  return voices.find(v => v.name === prefs.voice) || voices.find(v => /zh[-_]CN/i.test(v.lang)) || voices[0] || null;
+}
+function chunks(text) {
+  const out = []; let buf = "";
+  for (const part of text.split(/(?<=[。！？；!?;])/)) {
+    if ((buf + part).length > 140 && buf) { out.push(buf); buf = ""; }
+    buf += part;
+    while (buf.length > 180) { out.push(buf.slice(0, 180)); buf = buf.slice(180); }
+  }
+  if (buf.trim()) out.push(buf);
+  return out;
+}
+
+const player = { queue: [], idx: 0, paused: false, active: false, current: null };
+function speakQueue(items) {
+  if (!ttsSupported) { showNotice(); return; }
+  stopSpeaking();
+  player.queue = items.flatMap(it => chunks(it.text).map(t => ({ text: t, cardId: it.cardId, label: it.label })));
+  player.idx = 0; player.active = true; player.paused = false;
+  document.getElementById("player").classList.remove("hidden");
+  document.getElementById("player-pause").textContent = "暂停";
+  next();
+}
+function next() {
+  if (!player.active) return;
+  if (player.idx >= player.queue.length) { stopSpeaking(); return; }
+  const item = player.queue[player.idx];
+  highlight(item.cardId);
+  document.getElementById("player-now").textContent = item.label || "朗读中";
+  const u = new SpeechSynthesisUtterance(item.text);
+  u.lang = "zh-CN"; u.rate = prefs.rate;
+  const v = pickVoice(); if (v) u.voice = v;
+  u.onend = () => { if (player.current === u) { player.idx++; next(); } };
+  u.onerror = () => { if (player.current === u && player.active) { player.idx++; next(); } };
+  player.current = u;
+  synth.speak(u);
+}
+function stopSpeaking() {
+  player.active = false; player.current = null;
+  if (ttsSupported) synth.cancel();
+  highlight(null);
+  document.getElementById("player").classList.add("hidden");
+}
+function togglePause() {
+  if (!player.active) return;
+  if (player.paused) { synth.resume(); player.paused = false; document.getElementById("player-pause").textContent = "暂停"; }
+  else { synth.pause(); player.paused = true; document.getElementById("player-pause").textContent = "继续"; }
+}
+let lastHi = null;
+function highlight(cardId) {
+  if (lastHi) lastHi.classList.remove("reading");
+  lastHi = cardId ? document.getElementById(cardId) : null;
+  if (lastHi) { lastHi.classList.add("reading"); lastHi.scrollIntoView({ behavior: "smooth", block: "center" }); }
+}
+document.getElementById("player-pause").onclick = togglePause;
+document.getElementById("player-stop").onclick = stopSpeaking;
+function showNotice() {
+  const n = document.getElementById("tts-note");
+  if (n) n.textContent = "当前浏览器不支持语音朗读，请换用 Chrome、Edge 或 Safari。";
+}
+
+function questionSpeech(set, q, withPoints) {
+  let t = `第${q.n}题。${plain(q.q)}`;
+  if (withPoints && q.points) t += `。要点：${plain(q.points)}`;
+  return t;
+}
+function guideSpeech(g) { return `第${g.n}题讲解。${g.title}。${plain(g.html)}`; }
+
+/* ---------- 页面渲染 ---------- */
+function route() {
+  const id = (location.hash || "").slice(1);
+  return DATA.sets.some(s => s.id === id) || id === "guide-ai" ? id : "overview";
+}
+function renderNav(active) {
+  const items = [`<div class="brand">面试自测题库</div><div class="brand-sub">廖志高 · 2026 求职</div>`,
+    navBtn("overview", "总览", "", active)];
+  for (const s of DATA.sets) { const c = counts(s); items.push(navBtn(s.id, s.title, `${c.ok}/${c.total}`, active)); }
+  if (DATA.guides.ai) items.push(navBtn("guide-ai", "AI 应用讲解", "", active));
+  document.getElementById("nav").innerHTML = items.join("");
+}
+function navBtn(id, label, count, active) {
+  return `<button class="nav-item ${id === active ? "active" : ""}" onclick="location.hash='${id}'"><span>${esc(label)}</span><span class="nav-count">${count}</span></button>`;
+}
+function progressBar(c) {
+  const seg = k => c[k] ? `<span style="width:${(c[k] / c.total) * 100}%;background:${COLORS[k]}"></span>` : "";
+  return `<div class="progress">${seg("ok")}${seg("fuzzy")}${seg("no")}</div>`;
+}
+function ttsControls(extra) {
+  return `
+    ${extra}
+    <label>语速 <input type="range" id="rate" min="0.7" max="1.8" step="0.1" value="${prefs.rate}"> <span id="rate-v">${prefs.rate.toFixed(1)}×</span></label>
+    <label>语音 <select id="voice"></select></label>
+    <span class="note" id="tts-note"></span>`;
+}
+function bindTtsControls() {
+  const r = document.getElementById("rate");
+  if (r) r.oninput = () => { prefs.rate = parseFloat(r.value); document.getElementById("rate-v").textContent = prefs.rate.toFixed(1) + "×"; savePrefs(); };
+  const v = document.getElementById("voice");
+  if (v) { fillVoices(v); v.onchange = () => { prefs.voice = v.value; savePrefs(); }; }
+  if (!ttsSupported) showNotice();
+}
+
+function renderOverview() {
+  const rows = DATA.sets.map(s => {
+    const c = counts(s);
+    const pct = c.total ? Math.round((c.ok / c.total) * 100) : 0;
+    return `<tr><td><a href="#${s.id}">${esc(s.title)}</a></td><td class="num">${c.total}</td><td class="num">${c.ok}</td><td class="num">${c.fuzzy}</td><td class="num">${c.no}</td><td class="num">${c.todo}</td><td style="width:28%">${progressBar(c)}<div class="note">${pct}% 能讲清</div></td></tr>`;
+  }).join("");
+  const all = DATA.sets.reduce((a, s) => { const c = counts(s); for (const k in c) a[k] = (a[k] || 0) + c[k]; return a; }, {});
+  return `
+    <h1>总览</h1>
+    <p class="lead">每道题先自己讲 1 - 2 分钟，再展开要点对照，标记「能讲清 / 模糊 / 不会」。标记只保存在当前浏览器里。</p>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--ok)"></i>能讲清 ${all.ok}</span>
+      <span><i class="dot" style="background:var(--fuzzy)"></i>模糊 ${all.fuzzy}</span>
+      <span><i class="dot" style="background:var(--no)"></i>不会 ${all.no}</span>
+      <span><i class="dot" style="background:var(--line)"></i>未做 ${all.todo}</span>
+    </div>
+    <table class="summary">
+      <thead><tr><th>题库</th><th>题数</th><th>能讲清</th><th>模糊</th><th>不会</th><th>未做</th><th>进度</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <h2 class="section">换算成自评分</h2>
+    <p class="note">能讲清 ≥ 80% → 自评 4 - 5；50% - 80% → 3；&lt; 50% → 1 - 2。把结果填进仓库里的 assessment/技能自评矩阵.md。</p>
+    <h2 class="section">听题模式</h2>
+    <p class="note">进入任意题库，点「连续朗读」就能把整套题（可含要点）读一遍，适合通勤时听。AI 应用题库每题都带详细讲解，也可以单独朗读。</p>`;
+}
+
+function renderSet(set) {
+  const guide = DATA.guides[set.id];
+  const c = counts(set);
+  let html = `
+    <h1>${esc(set.title)}</h1>
+    <p class="lead">${c.total} 题 · 能讲清 ${c.ok} · 模糊 ${c.fuzzy} · 不会 ${c.no} · 未做 ${c.todo}</p>
+    ${progressBar(c)}
+    <div class="toolbar">
+      ${ttsControls(`
+        <button class="btn primary" id="read-all">连续朗读</button>
+        <label><input type="checkbox" id="with-points" ${prefs.withPoints ? "checked" : ""}> 含要点</label>
+        <label><input type="checkbox" id="only-weak" ${prefs.onlyWeak ? "checked" : ""}> 只看没掌握的</label>`)}
+    </div>`;
+  for (const sec of set.sections) {
+    const qs = sec.questions.filter(q => !prefs.onlyWeak || marks[set.id + "-" + q.n] !== "ok");
+    if (!qs.length) continue;
+    if (sec.name) html += `<h2 class="section">${esc(sec.name)}</h2>`;
+    for (const q of qs) html += renderCard(set, q, guide && guide.items[q.n]);
+  }
+  if (prefs.onlyWeak && !set.sections.some(s => s.questions.some(q => marks[set.id + "-" + q.n] !== "ok")))
+    html += `<p class="lead">这套题已经全部标记为「能讲清」。</p>`;
+  return html;
+}
+function renderCard(set, q, g) {
+  const key = set.id + "-" + q.n, st = marks[key] || "";
+  const statusBtns = Object.entries(STATUS).map(([v, label]) =>
+    `<button data-v="${v}" class="${st === v ? "on" : ""}" onclick="mark('${key}','${v}')">${label}</button>`).join("");
+  return `
+  <div class="card" id="card-${key}" data-status="${st}">
+    <div class="q"><span class="q-num">${q.n}.</span><div>${q.q}</div></div>
+    <div class="actions">
+      <span class="status-group">${statusBtns}</span>
+      <span class="spacer"></span>
+      ${q.points ? `<button class="btn small" onclick="toggle('pts-${key}')">要点</button>` : ""}
+      ${g ? `<button class="btn small" onclick="toggle('gd-${key}')">讲解</button>` : ""}
+      <button class="btn small" onclick="readQuestion('${set.id}',${q.n})">🔊 读题</button>
+      ${g ? `<button class="btn small" onclick="readGuide('${set.id}',${q.n})">🔊 读讲解</button>` : ""}
+    </div>
+    ${q.points ? `<div class="panel-body hidden" id="pts-${key}"><div class="tag">要点</div>${q.points}</div>` : ""}
+    ${g ? `<div class="panel-body guide hidden" id="gd-${key}"><div class="tag">讲解 · ${esc(g.title)}</div>${g.html}</div>` : ""}
+  </div>`;
+}
+
+function renderGuidePage() {
+  const g = DATA.guides.ai;
+  const items = Object.values(g.items).sort((a, b) => a.n - b.n);
+  let html = `<h1>AI 应用 15 题讲解</h1>
+    <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-guide-all">连续朗读全部讲解</button>`)}</div>
+    <div class="guide">${g.intro}</div>`;
+  let group = null;
+  for (const it of items) {
+    if (it.group !== group) { group = it.group; html += `<h2 class="section">${esc(group)}</h2>`; }
+    html += `<div class="card guide" id="card-guide-${it.n}">
+      <div class="q"><span class="q-num">${it.n}.</span><div>${esc(it.title)}</div></div>
+      <div class="actions"><span class="spacer"></span><button class="btn small" onclick="readGuide('ai',${it.n},'card-guide-${it.n}')">🔊 朗读本题讲解</button></div>
+      <div class="panel-body">${it.html}</div></div>`;
+  }
+  for (const ex of g.extras) html += `<h2 class="section">${esc(ex.name)}</h2><div class="card guide">${ex.html}</div>`;
+  return html;
+}
+
+function render() {
+  stopSpeaking();
+  const id = route();
+  renderNav(id);
+  const main = document.getElementById("main");
+  if (id === "overview") main.innerHTML = renderOverview();
+  else if (id === "guide-ai") {
+    main.innerHTML = renderGuidePage();
+    document.getElementById("read-guide-all").onclick = () => {
+      const g = DATA.guides.ai;
+      speakQueue(Object.values(g.items).sort((a, b) => a.n - b.n)
+        .map(it => ({ text: guideSpeech(it), cardId: "card-guide-" + it.n, label: `讲解 ${it.n}. ${it.title}` })));
+    };
+    bindTtsControls();
+  } else {
+    const set = DATA.sets.find(s => s.id === id);
+    main.innerHTML = renderSet(set);
+    document.getElementById("read-all").onclick = () => {
+      const qs = set.sections.flatMap(s => s.questions).filter(q => !prefs.onlyWeak || marks[set.id + "-" + q.n] !== "ok");
+      speakQueue(qs.map(q => ({ text: questionSpeech(set, q, prefs.withPoints), cardId: `card-${set.id}-${q.n}`, label: `第 ${q.n} 题` })));
+    };
+    document.getElementById("with-points").onchange = e => { prefs.withPoints = e.target.checked; savePrefs(); };
+    document.getElementById("only-weak").onchange = e => { prefs.onlyWeak = e.target.checked; savePrefs(); render(); };
+    bindTtsControls();
+  }
+  window.scrollTo(0, 0);
+}
+
+/* ---------- 交互 ---------- */
+function toggle(id) { const el = document.getElementById(id); if (el) el.classList.toggle("hidden"); }
+function mark(key, v) {
+  marks[key] = marks[key] === v ? undefined : v;
+  if (!marks[key]) delete marks[key];
+  saveMarks();
+  const card = document.getElementById("card-" + key);
+  if (card) {
+    card.dataset.status = marks[key] || "";
+    card.querySelectorAll(".status-group button").forEach(b => b.classList.toggle("on", b.dataset.v === marks[key]));
+  }
+  const id = route(); renderNav(id);
+  const set = DATA.sets.find(s => s.id === id);
+  if (set) {
+    const c = counts(set);
+    const lead = document.querySelector("main .lead");
+    if (lead) lead.textContent = `${c.total} 题 · 能讲清 ${c.ok} · 模糊 ${c.fuzzy} · 不会 ${c.no} · 未做 ${c.todo}`;
+    const bar = document.querySelector("main > .progress");
+    if (bar) bar.outerHTML = progressBar(c);
+  }
+}
+function readQuestion(setId, n) {
+  const set = DATA.sets.find(s => s.id === setId);
+  const q = allQuestions(set).find(x => x.n === n);
+  speakQueue([{ text: questionSpeech(set, q, prefs.withPoints), cardId: `card-${setId}-${n}`, label: `第 ${n} 题` }]);
+}
+function readGuide(setId, n, cardId) {
+  const g = DATA.guides[setId].items[n];
+  const panel = document.getElementById(`gd-${setId}-${n}`);
+  if (panel) panel.classList.remove("hidden");
+  speakQueue([{ text: guideSpeech(g), cardId: cardId || `card-${setId}-${n}`, label: `讲解 ${n}. ${g.title}` }]);
+}
+
+window.addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>
