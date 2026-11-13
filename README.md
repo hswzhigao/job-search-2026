@@ -24,6 +24,12 @@ web/          网页版题库（自测标记 + 语音朗读），在线版：htt
 plan/         8 周计划、投递追踪、内推话术
 ```
 
+## 求职作品集（2026.11 新增）
+
+- **开源项目**：[resume-agent-demo](https://github.com/hswzhigao/resume-agent-demo) —— JD→简历语义检索（RAG + 混合召回 + LangGraph 编排 + MCP），52 个测试全绿，评测基线 hit@3=100% / MRR=0.958
+- **在线演示**：https://hhao1121.cn/demo/ （Swagger 调试页：https://hhao1121.cn/demo/docs ，库内为合成数据）
+- **定向投递简历**：[resume/定向版/](resume/定向版/README.md)（FDE / Java-IoT / AI 赋能三版，含 docx，差距分析见 [roles/04](roles/04-目标职位差距分析-2026-11.md)）
+
 ## 当前结论（2026-11-11）
 
 - **主投**：AI 应用后端 / LLM 平台工程（40 - 50K）
