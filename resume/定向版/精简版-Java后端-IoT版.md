@@ -62,3 +62,5 @@ Spring Boot 单体 + React；租户上下文透传与数据隔离、OA 审批对
 
 - 长春大学 ｜ 软件工程 ｜ 本科 ｜ 2010 - 2014
 - 上海市中级职称：工程师（计算机应用与智能技术），2024.11
+
+开源与在线演示：github.com/hswzhigao/resume-agent-demo ｜ hhao1121.cn/demo

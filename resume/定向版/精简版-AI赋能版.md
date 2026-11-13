@@ -62,3 +62,5 @@
 
 - 长春大学 ｜ 软件工程 ｜ 本科 ｜ 2010 - 2014
 - 上海市中级职称：工程师（计算机应用与智能技术），2024.11
+
+开源与在线演示：github.com/hswzhigao/resume-agent-demo ｜ hhao1121.cn/demo
