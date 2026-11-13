@@ -37,7 +37,7 @@
 
 ## 项目经历
 
-### resume-agent-demo · 开源项目 ｜ 2026.11
+### resume-agent-demo · 开源项目（在线演示：https://hhao1121.cn/demo/ ） ｜ 2026.11
 
 JD 语义检索与候选人匹配工具，RAG + 混合召回工程化参考实现。
 
