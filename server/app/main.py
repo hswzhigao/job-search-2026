@@ -202,8 +202,6 @@ def review(body: dict, db: Session = Depends(get_db)):
     key = body.get("key")
     answer_text = str(body.get("answerText") or "")
     provider_name = body.get("provider") or (settings.llm_providers[0]["name"] if settings.llm_providers else None)
-    if provider_name is None:
-        raise HTTPException(400, "no llm provider configured")
     if db.get(Round, rid) is None:
         raise HTTPException(404, "round not found")
     q, _ = resolve_question(db, key)
@@ -212,7 +210,10 @@ def review(body: dict, db: Session = Depends(get_db)):
         att = Attempt(round_id=rid, question_id=q.id)
         db.add(att)
     att.answer_text = answer_text
-    db.commit()  # 作答先落库，LLM 失败不丢数据
+    db.commit()  # 作答先落库，LLM 失败/未配置不丢数据
+    if provider_name is None:
+        return {"score": None, "missed": [], "suggestions": "", "model": None,
+                "error": "服务器未配置 LLM 模型（LLM_PROVIDERS）", "saved": True}
     try:
         prov = settings.provider(provider_name)
         data = llm.review_answer(prov, q.title, q.points_md, answer_text)

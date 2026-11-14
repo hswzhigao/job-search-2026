@@ -132,3 +132,18 @@ def test_recommend_weights(client, db):
     items = client.get("/api/recommend").json()
     assert items[0]["key"] == "java:1" and items[0]["weight"] == 5
     assert [i["key"] for i in items] == ["java:1", "java:2"]  # unknown(5) > clear(1)
+
+
+def test_review_graceful_when_no_provider(client, db, monkeypatch):
+    from app.config import settings as cfg
+
+    seed_questions(db)
+    r = client.post("/api/rounds").json()
+    monkeypatch.setattr(cfg, "llm_providers", [])
+    resp = client.post("/api/review", json={"roundId": r["id"], "key": "java:1",
+                                            "answerText": "我的要点"})
+    data = resp.json()
+    assert resp.status_code == 200 and data["error"] and data["saved"] is True
+    detail = client.get(f"/api/rounds/{r['id']}").json()
+    a = [a for a in detail["attempts"] if a["key"] == "java:1"][0]
+    assert a["answeredAt"] is not None  # 作答仍已落库
