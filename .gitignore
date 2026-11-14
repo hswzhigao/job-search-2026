@@ -1,1 +1,7 @@
 resume/~$*.docx
+.DS_Store
+server/.env
+server/venv/
+server/**/__pycache__/
+server/selftest.db
+.pytest_cache/

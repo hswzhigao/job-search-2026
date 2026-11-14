@@ -1,0 +1,63 @@
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base
+
+
+class QuestionSet(Base):
+    __tablename__ = "question_set"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True)
+    name: Mapped[str] = mapped_column(String(128))
+    source_file: Mapped[str] = mapped_column(String(256))
+
+
+class Question(Base):
+    __tablename__ = "question"
+    __table_args__ = (UniqueConstraint("set_id", "order_no"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    set_id: Mapped[int] = mapped_column(ForeignKey("question_set.id"))
+    section: Mapped[str] = mapped_column(String(128), default="")
+    order_no: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(Text)
+    points_md: Mapped[str] = mapped_column(Text, default="")
+    points_html: Mapped[str] = mapped_column(Text, default="")
+    is_custom: Mapped[bool] = mapped_column(Boolean, default=False)
+    content_hash: Mapped[str] = mapped_column(String(64), default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Round(Base):
+    __tablename__ = "round"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    no: Mapped[int] = mapped_column(Integer, unique=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    note: Mapped[str] = mapped_column(String(256), default="")
+
+
+class Attempt(Base):
+    __tablename__ = "attempt"
+    __table_args__ = (UniqueConstraint("round_id", "question_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    round_id: Mapped[int] = mapped_column(ForeignKey("round.id"))
+    question_id: Mapped[int] = mapped_column(ForeignKey("question.id"))
+    self_grade: Mapped[str | None] = mapped_column(String(16), nullable=True)  # clear/fuzzy/unknown
+    answer_text: Mapped[str] = mapped_column(Text, default="")
+    ai_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ai_feedback: Mapped[str] = mapped_column(Text, default="")
+    model: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    answered_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+class RoundSummary(Base):
+    __tablename__ = "round_summary"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    round_id: Mapped[int] = mapped_column(ForeignKey("round.id"), unique=True)
+    weak_points: Mapped[str] = mapped_column(Text, default="")
+    focus_next: Mapped[str] = mapped_column(Text, default="")
+    compare_prev: Mapped[str] = mapped_column(Text, default="")
+    model: Mapped[str] = mapped_column(String(64), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
