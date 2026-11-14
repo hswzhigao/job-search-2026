@@ -4,7 +4,7 @@
 
 ## 怎么用
 
-1. **先自测**：做 [self-test/](self-test/) 里的题，每题标「能讲清 / 模糊 / 不会」。
+1. **先自测**：做 [self-test/](self-test/) 里的题，每题标「能讲清 / 模糊 / 不会」。线上版 https://jobsearch.hhao1121.cn （有密码，见 server/README.md）支持**多轮记录**：每轮结果进 MySQL，AI 点评作答、每轮生成学习方向总结、按薄弱点推荐下轮抽题。
 2. **填自评矩阵**：把结果填进 [assessment/技能自评矩阵.md](assessment/技能自评矩阵.md) 的「我的自评」列，就能看出每个岗位方向缺什么。
 3. **选岗位方向**：看 [roles/](roles/) 里三个方向的对比，决定主投和保底方向。
 4. **按方向用简历**：投哪个方向，就用 [resume/](resume/) 里对应的版本。
@@ -21,6 +21,7 @@ assessment/   技能自评矩阵（按代码仓库证据预填，等你补自评
 self-test/    自测题（Java、中间件与数据库、系统设计、AI 应用、Go 与全栈）
 interview/    项目讲述稿、高频追问、行为面
 web/          网页版题库（自测标记 + 语音朗读），在线版：https://claude.ai/artifact/5oGHnLnNrmdfPe7gTRiwoD
+server/       自测系统后端（FastAPI + MySQL + LLM），线上：https://jobsearch.hhao1121.cn
 plan/         8 周计划、投递追踪、内推话术
 ```
 
