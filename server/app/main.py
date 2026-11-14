@@ -6,10 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import schemas, sync as syncmod
+from . import llm, schemas, sync as syncmod
 from .config import settings
 from .db import SessionLocal, get_db, init_db
-from .models import Attempt, Question, QuestionSet, Round
+from .models import Attempt, Question, QuestionSet, Round, RoundSummary
 
 
 @asynccontextmanager
@@ -194,3 +194,150 @@ def bulk_attempts(rid: int, body: schemas.BulkIn, db: Session = Depends(get_db))
 @app.get("/api/providers", dependencies=[Depends(require_token)])
 def providers():
     return [{"name": p["name"], "model": p["model"]} for p in settings.llm_providers]
+
+
+@app.post("/api/review", dependencies=[Depends(require_token)])
+def review(body: dict, db: Session = Depends(get_db)):
+    rid = body.get("roundId")
+    key = body.get("key")
+    answer_text = str(body.get("answerText") or "")
+    provider_name = body.get("provider") or (settings.llm_providers[0]["name"] if settings.llm_providers else None)
+    if provider_name is None:
+        raise HTTPException(400, "no llm provider configured")
+    if db.get(Round, rid) is None:
+        raise HTTPException(404, "round not found")
+    q, _ = resolve_question(db, key)
+    att = db.query(Attempt).filter_by(round_id=rid, question_id=q.id).one_or_none()
+    if att is None:
+        att = Attempt(round_id=rid, question_id=q.id)
+        db.add(att)
+    att.answer_text = answer_text
+    db.commit()  # 作答先落库，LLM 失败不丢数据
+    try:
+        prov = settings.provider(provider_name)
+        data = llm.review_answer(prov, q.title, q.points_md, answer_text)
+    except (llm.LLMError, ValueError) as e:
+        return {"score": None, "missed": [], "suggestions": "", "model": None, "error": str(e), "saved": True}
+    att.ai_score = data["score"]
+    att.ai_feedback = data["suggestions"]
+    att.model = prov["model"]
+    db.commit()
+    return {**data, "model": prov["model"], "error": None, "saved": True}
+
+
+def summary_json(r: Round, rs: RoundSummary | None) -> dict:
+    if rs is None:
+        return {"roundNo": r.no, "weakPoints": None, "focusNext": None, "comparePrev": None, "model": None}
+    return {
+        "roundNo": r.no,
+        "weakPoints": rs.weak_points,
+        "focusNext": rs.focus_next,
+        "comparePrev": rs.compare_prev,
+        "model": rs.model,
+    }
+
+
+@app.post("/api/rounds/{rid}/summary", dependencies=[Depends(require_token)])
+def gen_summary(rid: int, body: dict, db: Session = Depends(get_db)):
+    r = db.get(Round, rid)
+    if r is None:
+        raise HTTPException(404, "round not found")
+    provider_name = body.get("provider") or (settings.llm_providers[0]["name"] if settings.llm_providers else None)
+    if provider_name is None:
+        raise HTTPException(400, "no llm provider configured")
+    rows = (
+        db.execute(
+            select(Attempt, Question)
+            .join(Question, Attempt.question_id == Question.id)
+            .where(Attempt.round_id == rid)
+            .order_by(Question.order_no)
+        )
+        .all()
+    )
+    if not rows:
+        raise HTTPException(400, "round has no attempts")
+    prev_row = (
+        db.execute(
+            select(RoundSummary)
+            .join(Round, RoundSummary.round_id == Round.id)
+            .where(Round.no < r.no)
+            .order_by(Round.no.desc())
+        )
+        .scalars()
+        .first()
+    )
+    prov = settings.provider(provider_name)
+    payload = [{"title": q.title, "self_grade": a.self_grade, "ai_score": a.ai_score} for a, q in rows]
+    data = llm.summarize_round(prov, payload, prev_row.focus_next if prev_row else None)
+    rs = db.query(RoundSummary).filter_by(round_id=rid).one_or_none()
+    if rs is None:
+        rs = RoundSummary(round_id=rid)
+        db.add(rs)
+    rs.weak_points = data["weak_points"]
+    rs.focus_next = data["focus_next"]
+    rs.compare_prev = data["compare_prev"]
+    rs.model = prov["model"]
+    db.commit()
+    return summary_json(r, rs)
+
+
+@app.get("/api/rounds/{rid}/summary", dependencies=[Depends(require_token)])
+def get_summary(rid: int, db: Session = Depends(get_db)):
+    r = db.get(Round, rid)
+    if r is None:
+        raise HTTPException(404, "round not found")
+    return summary_json(r, db.query(RoundSummary).filter_by(round_id=rid).one_or_none())
+
+
+REASON = {"unknown": ("上轮不会", 5), "fuzzy": ("上轮模糊", 3), "clear": ("上轮能讲清", 1)}
+
+
+@app.get("/api/recommend", dependencies=[Depends(require_token)])
+def recommend(limit: int = 20, db: Session = Depends(get_db)):
+    latest = db.query(Round).order_by(Round.no.desc()).first()
+    info: dict[int, tuple[int, str]] = {}  # question_id -> (weight, reason)
+
+    def all_active():
+        return (
+            db.execute(
+                select(Question, QuestionSet)
+                .join(QuestionSet, Question.set_id == QuestionSet.id)
+                .where(Question.active.is_(True))
+                .order_by(QuestionSet.id, Question.order_no)
+            )
+            .all()
+        )
+
+    if latest is None:
+        for q, s in all_active():
+            info[q.id] = (1, "未测过")
+    else:
+        rows = (
+            db.execute(
+                select(Attempt, Question)
+                .join(Question, Attempt.question_id == Question.id)
+                .where(Attempt.round_id == latest.id)
+            )
+            .all()
+        )
+        for a, q in rows:
+            reason, w = REASON.get(a.self_grade or "", ("上轮未做", 4))
+            info[q.id] = (w, reason)
+        for q, _ in all_active():
+            if q.id not in info:
+                info[q.id] = (4, "上轮未做")
+    prev_rs = db.query(RoundSummary).filter_by(round_id=latest.id).one_or_none() if latest else None
+    focus_lines = [
+        l.strip().lstrip("-*•·、. ").strip()
+        for l in (prev_rs.focus_next.splitlines() if prev_rs else [])
+        if l.strip()
+    ]
+    out = []
+    for q, s in all_active():
+        w, reason = info.get(q.id, (1, "未测过"))
+        if focus_lines and any(line and (line in q.title or line in q.points_md) for line in focus_lines):
+            w += 3
+            reason = f"{reason}+命中上轮重点"
+        out.append({"key": f"{s.code}:{q.order_no}", "title": q.title, "weight": w, "reason": reason})
+    out.sort(key=lambda x: -x["weight"])
+    return out[:limit]
