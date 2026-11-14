@@ -130,6 +130,10 @@
     .toolbar { top: 58px; }
     main { padding-top: 18px; }
   }
+  .score-badge { background: var(--accent-soft); color: var(--accent); padding: 2px 10px; border-radius: 99px; font-weight: 600; font-size: 13px; }
+  .ai-box textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; }
+  .conn-input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; }
+  .remote-note { font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -260,13 +264,15 @@ function guideSpeech(g) { return `第${g.n}题讲解。${g.title}。${plain(g.ht
 /* ---------- 页面渲染 ---------- */
 function route() {
   const id = (location.hash || "").slice(1);
-  return DATA.sets.some(s => s.id === id) || id === "guide-ai" || (DATA.docs || []).some(d => d.id === id) ? id : "overview";
+  return id === "rounds" || DATA.sets.some(s => s.id === id) || id === "guide-ai" || (DATA.docs || []).some(d => d.id === id) ? id : "overview";
 }
 function renderNav(active) {
   const items = [`<div class="brand">面试自测题库</div><div class="brand-sub">廖志高 · 2026 求职</div>`,
     `<div class="nav-group">自测题库</div>`,
     navBtn("overview", "总览", "", active)];
   for (const s of DATA.sets) { const c = counts(s); items.push(navBtn(s.id, s.title, `${c.ok}/${c.total}`, active)); }
+  const curR = rounds.find(r => r.id === currentRound);
+  items.push(navBtn("rounds", "轮次与AI", curR ? `第${curR.no}轮` : "", active));
   if (DATA.guides.ai) items.push(navBtn("guide-ai", "AI 应用讲解", "", active));
   if ((DATA.docs || []).length) {
     items.push(`<div class="nav-group">面试准备</div>`);
@@ -355,6 +361,8 @@ function renderCard(set, q, g) {
     <div class="actions">
       <span class="status-group">${statusBtns}</span>
       <span class="spacer"></span>
+      ${feedback[key] ? `<span class="score-badge">AI ${feedback[key].score}/5</span>` : ""}
+      ${remoteOn() ? `<button class="btn small" onclick="openReview('${key}')">AI 点评</button>` : ""}
       ${q.points ? `<button class="btn small" onclick="toggle('pts-${key}')">要点</button>` : ""}
       ${g ? `<button class="btn small" onclick="toggle('gd-${key}')">讲解</button>` : ""}
       <button class="btn small" onclick="readQuestion('${set.id}',${q.n})">🔊 读题</button>
@@ -362,6 +370,13 @@ function renderCard(set, q, g) {
     </div>
     ${q.points ? `<div class="panel-body hidden" id="pts-${key}"><div class="tag">要点</div>${q.points}</div>` : ""}
     ${g ? `<div class="panel-body guide hidden" id="gd-${key}"><div class="tag">讲解 · ${esc(g.title)}</div>${g.html}</div>` : ""}
+    ${remoteOn() ? `<div class="panel-body hidden ai-box" id="rv-${key}">
+      <div class="tag">AI 点评 · 把你的口述要点写/粘进来（自动记录到当前轮）</div>
+      <textarea id="ai-text-${key}" rows="4" placeholder="例：数组加链表，链表长了转红黑树，阈值 8，退化 6……"></textarea>
+      <div class="actions"><select id="ai-prov-${key}"></select>
+      <button class="btn primary small" id="ai-run-${key}" onclick="doReview('${key}')">让 AI 点评</button></div>
+      <div id="ai-result-${key}"></div>
+    </div>` : ""}
   </div>`;
 }
 
@@ -427,6 +442,7 @@ function render() {
   const main = document.getElementById("main");
   const doc = (DATA.docs || []).find(d => d.id === id);
   if (doc) { main.innerHTML = renderDoc(doc); bindDoc(doc); }
+  else if (id === "rounds") main.innerHTML = renderRounds();
   else if (id === "overview") main.innerHTML = renderOverview();
   else if (id === "guide-ai") {
     main.innerHTML = renderGuidePage();
@@ -456,6 +472,7 @@ function mark(key, v) {
   marks[key] = marks[key] === v ? undefined : v;
   if (!marks[key]) delete marks[key];
   saveMarks();
+  pushMark(key, marks[key] || null);
   const card = document.getElementById("card-" + key);
   if (card) {
     card.dataset.status = marks[key] || "";
@@ -484,6 +501,201 @@ function readGuide(setId, n, cardId) {
 }
 
 window.addEventListener("hashchange", render);
+
+/* ---------- 服务器同步与 AI（selftest-server） ---------- */
+let API_BASE = localStorage.getItem(STORE_KEY + ":api") || "https://jobsearch.hhao1121.cn/api";
+let auth = {};
+try { auth = JSON.parse(localStorage.getItem(STORE_KEY + ":auth") || "{}") || {}; } catch (e) { auth = {}; }
+let rounds = [], currentRound = null, providers = [], feedback = {};
+try { feedback = JSON.parse(localStorage.getItem(STORE_KEY + ":feedback") || "{}") || {}; } catch (e) { feedback = {}; }
+function saveAuth() { localStorage.setItem(STORE_KEY + ":auth", JSON.stringify(auth)); }
+function saveFeedback() { localStorage.setItem(STORE_KEY + ":feedback", JSON.stringify(feedback)); }
+function remoteOn() { return !!auth.token; }
+function g2s(v) { return v === "ok" ? "clear" : v === "no" ? "unknown" : v === "fuzzy" ? "fuzzy" : null; }
+function s2g(v) { return v === "clear" ? "ok" : v === "unknown" ? "no" : v === "fuzzy" ? "fuzzy" : ""; }
+function keyToRemote(key) { return key.replace("-", ":"); }
+function keyToLocal(key) { return key.replace(":", "-"); }
+
+async function api(path, opts = {}) {
+  const res = await fetch(API_BASE + path, {
+    method: opts.method || "GET",
+    headers: { "Content-Type": "application/json", "X-Token": auth.token || "" },
+    body: opts.body,
+  });
+  if (!res.ok) throw new Error((await res.text().catch(() => "")) || ("HTTP " + res.status));
+  return res.json();
+}
+
+function remoteStatus(ok, msg) {
+  const el = document.getElementById("remote-status");
+  if (el) el.textContent = (ok ? "● " : "○ ") + msg;
+}
+
+async function ensureRound() {
+  rounds = await api("/rounds");
+  if (!rounds.length) {
+    const r = await api("/rounds", { method: "POST" });
+    rounds = [r];
+  }
+  if (!currentRound || !rounds.some(r => r.id === currentRound)) currentRound = rounds[0].id;
+  localStorage.setItem(STORE_KEY + ":round", String(currentRound));
+}
+
+async function pullRound() {
+  const detail = await api("/rounds/" + currentRound);
+  marks = {};
+  for (const a of detail.attempts) if (a.selfGrade) marks[keyToLocal(a.key)] = s2g(a.selfGrade);
+  saveMarks();
+  render();
+  remoteStatus(true, `已同步：第 ${detail.round.no} 轮（${detail.attempts.filter(a => a.selfGrade).length} 题有标记）`);
+}
+
+async function syncAll(pushLocalFirst) {
+  if (!remoteOn()) return;
+  try {
+    await ensureRound();
+    if (!providers.length) { try { providers = await api("/providers"); } catch (e) { providers = []; } }
+    if (pushLocalFirst) {
+      const items = Object.entries(marks).map(([k, v]) => ({ key: keyToRemote(k), self_grade: g2s(v) }));
+      if (items.length) await api(`/rounds/${currentRound}/attempts/bulk`, { method: "POST", body: JSON.stringify({ items }) });
+    }
+    await pullRound();
+  } catch (e) { remoteStatus(false, "连接失败：" + (e.message || e)); }
+}
+
+async function pushMark(key, grade) {
+  if (!remoteOn() || !currentRound) return;
+  const item = grade ? { key: keyToRemote(key), self_grade: g2s(grade) } : { key: keyToRemote(key), clear: true };
+  try { await api(`/rounds/${currentRound}/attempts/bulk`, { method: "POST", body: JSON.stringify({ items: [item] }) }); }
+  catch (e) { remoteStatus(true, "本地已保存，服务器同步失败（可稍后重试）"); }
+}
+
+function reviewHtml(f) {
+  return `<p><span class="score-badge">AI ${f.score}/5</span> <span class="note">模型 ${esc(f.model || "")}</span></p>
+    ${f.missed && f.missed.length ? `<p class="tag">遗漏要点</p><ul>${f.missed.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`
+      : `<p class="note">没有明显遗漏。</p>`}
+    <p class="tag">建议</p><p style="white-space:pre-wrap">${esc(f.suggestions || "")}</p>`;
+}
+
+async function doReview(key) {
+  const box = document.getElementById("ai-result-" + key);
+  const btn = document.getElementById("ai-run-" + key);
+  btn.disabled = true; btn.textContent = "点评中…";
+  try {
+    const data = await api("/review", { method: "POST", body: JSON.stringify({
+      roundId: currentRound, key: keyToRemote(key),
+      answerText: document.getElementById("ai-text-" + key).value,
+      provider: document.getElementById("ai-prov-" + key).value }) });
+    if (data.error) { box.innerHTML = `<p class="note">点评失败：${esc(data.error)}（作答已保存到服务器）</p>`; }
+    else {
+      feedback[key] = { score: data.score, missed: data.missed, suggestions: data.suggestions, model: data.model };
+      saveFeedback();
+      box.innerHTML = reviewHtml(feedback[key]);
+      renderNav(route());
+    }
+  } catch (e) { box.innerHTML = `<p class="note">请求失败：${esc(String(e.message || e))}</p>`; }
+  btn.disabled = false; btn.textContent = "让 AI 点评";
+}
+
+function openReview(key) {
+  if (!remoteOn()) { location.hash = "rounds"; return; }
+  toggle("rv-" + key);
+  const sel = document.getElementById("ai-prov-" + key);
+  if (sel && !sel.options.length) sel.innerHTML = providers.length
+    ? providers.map(p => `<option value="${esc(p.name)}">${esc(p.name)} · ${esc(p.model)}</option>`).join("")
+    : `<option value="">未配置模型</option>`;
+  const box = document.getElementById("ai-result-" + key);
+  if (feedback[key] && box && !box.innerHTML.trim()) box.innerHTML = reviewHtml(feedback[key]);
+}
+
+async function newRound() {
+  try {
+    const r = await api("/rounds", { method: "POST" });
+    currentRound = r.id; rounds = [r, ...rounds];
+    marks = {}; saveMarks();
+    localStorage.setItem(STORE_KEY + ":round", String(currentRound));
+    render();
+    remoteStatus(true, `已开始第 ${r.no} 轮`);
+  } catch (e) { alert("创建轮次失败：" + (e.message || e)); }
+}
+
+function switchRound(id) {
+  currentRound = id;
+  localStorage.setItem(STORE_KEY + ":round", String(id));
+  pullRound().catch(e => remoteStatus(false, String(e.message || e)));
+  render();
+}
+
+async function showRecommend() {
+  const box = document.getElementById("round-detail");
+  box.innerHTML = `<p class="lead">加载中…</p>`;
+  try {
+    const items = await api("/recommend?limit=20");
+    box.innerHTML = `<h2 class="section">下轮建议先练（按薄弱度排序）</h2>` + (items.length ?
+      `<table class="summary"><thead><tr><th>题目</th><th>原因</th></tr></thead><tbody>` +
+      items.map(it => `<tr><td><a href="#${keyToLocal(it.key)}">${esc(it.title)}</a></td><td class="num">${esc(it.reason)}</td></tr>`).join("") +
+      `</tbody></table>` : `<p class="lead">暂无数据。</p>`);
+  } catch (e) { box.innerHTML = `<p class="note">加载失败：${esc(String(e.message || e))}</p>`; }
+}
+
+async function showSummary(rid) {
+  const box = document.getElementById("round-detail");
+  if (!providers.length) { box.innerHTML = `<p class="note">服务器还没配置 LLM（服务器 .env 的 LLM_PROVIDERS）。</p>`; return; }
+  box.innerHTML = `<p class="lead">生成总结中…（约 10-30 秒）</p>`;
+  try {
+    const s = await api(`/rounds/${rid}/summary`, { method: "POST", body: JSON.stringify({ provider: providers[0].name }) });
+    const card = (t, v) => `<div class="card"><div class="tag">${t}</div><div style="white-space:pre-wrap">${esc(v || "")}</div></div>`;
+    box.innerHTML = `<h2 class="section">第 ${s.roundNo} 轮总结</h2>` +
+      card("薄弱知识点", s.weakPoints) + card("下一轮重点", s.focusNext) + card("与上一轮对比", s.comparePrev) +
+      `<p class="note">模型 ${esc(s.model || "")}</p>`;
+  } catch (e) { box.innerHTML = `<p class="note">生成失败：${esc(String(e.message || e))}</p>`; }
+}
+
+function settingsHtml() {
+  return `<h2 class="section">连接服务器</h2><div class="card">
+    <div class="actions">
+      <input class="conn-input" id="cfg-api" style="flex:2;min-width:220px" value="${esc(API_BASE)}" placeholder="API 地址">
+      <input class="conn-input" id="cfg-tok" type="password" style="flex:1;min-width:150px" value="${esc(auth.token || "")}" placeholder="访问令牌">
+      <button class="btn primary" onclick="saveConn()">保存并连接</button>
+    </div>
+    <p class="note" id="remote-status">${remoteOn() ? "" : "未连接：填入令牌后，标记按轮次上服务器，AI 点评/总结可用"}</p>
+  </div>`;
+}
+
+function saveConn() {
+  API_BASE = document.getElementById("cfg-api").value.trim().replace(/\/+$/, "");
+  localStorage.setItem(STORE_KEY + ":api", API_BASE);
+  auth.token = document.getElementById("cfg-tok").value.trim();
+  saveAuth();
+  currentRound = parseInt(localStorage.getItem(STORE_KEY + ":round") || "0", 10) || null;
+  rounds = [];
+  render();
+  syncAll(true);  // 首次连接：把浏览器里已有的本地标记推上去
+}
+
+function renderRounds() {
+  let html = `<h1>轮次与 AI</h1>`;
+  if (!remoteOn()) return html + `<p class="lead">填入访问令牌后：自测标记按「轮次」记录到你的服务器，可开第二轮第三轮对比进步，还能让 AI 点评作答、每轮生成学习方向总结。</p>` + settingsHtml();
+  const cur = rounds.find(r => r.id === currentRound);
+  html += `<p class="lead">当前：${cur ? `第 ${cur.no} 轮` : "同步中…"} · 标记自动上服务器。</p>
+    <div class="toolbar"><button class="btn primary" onclick="newRound()">开始新的一轮</button>
+    <button class="btn" onclick="showRecommend()">下轮重点抽题</button>
+    <button class="btn" onclick="syncAll(false)">重新同步</button></div><div id="round-detail"></div>`;
+  if (rounds.length) {
+    html += `<table class="summary"><thead><tr><th>轮次</th><th>开始日期</th><th>状态</th><th>操作</th></tr></thead><tbody>`;
+    for (const r of rounds) html += `<tr><td class="num">第 ${r.no} 轮</td><td class="num">${esc((r.startedAt || "").slice(0, 10))}</td>
+      <td>${r.id === currentRound ? `<b>进行中</b>` : `已结束`}</td>
+      <td><button class="btn small" onclick="switchRound(${r.id})">切换</button>
+      <button class="btn small" onclick="showSummary(${r.id})">总结</button></td></tr>`;
+    html += `</tbody></table>`;
+  }
+  return html + settingsHtml();
+}
+
+if (remoteOn()) {
+  currentRound = parseInt(localStorage.getItem(STORE_KEY + ":round") || "0", 10) || null;
+  syncAll(false);
+}
 render();
 </script>
 </body>
