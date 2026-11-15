@@ -3,10 +3,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import llm, schemas, sync as syncmod
+from . import llm, schemas, sync as syncmod, tts as ttsmod
 from .config import settings
 from .db import SessionLocal, get_db, init_db
 from .models import Attempt, Question, QuestionSet, Round, RoundSummary
@@ -58,6 +60,25 @@ def active_total(db: Session) -> int:
 @app.get("/api/health")
 def health():
     return {"ok": True}
+
+
+class TtsIn(BaseModel):
+    text: str
+    voice: str = "yunxi"
+    rate: int = 0  # 语速百分比，-50..100
+
+
+@app.post("/api/tts", dependencies=[Depends(require_token)])
+async def tts(body: TtsIn):
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(422, "text required")
+    rate = max(-50, min(100, body.rate))
+    try:
+        audio = await ttsmod.synth(text[: ttsmod.MAX_TEXT], body.voice, rate)
+    except Exception as e:  # edge-tts 网络/服务异常，前端会自动回退浏览器语音
+        raise HTTPException(502, f"tts failed: {e}")
+    return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/api/questions", dependencies=[Depends(require_token)])
