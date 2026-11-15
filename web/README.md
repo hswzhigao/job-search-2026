@@ -2,7 +2,10 @@
 
 把 `self-test/` 里的题目和讲解生成一个单文件网页，支持自测标记、进度统计和中文语音朗读。
 
-- 在线版（私有）：https://claude.ai/artifact/5oGHnLnNrmdfPe7gTRiwoD
+2026-11-15：8 套 186 题，每题有详细讲解、口语回答和追问，可单独朗读回答。先看“定向求职必练”和“7天准备与投递”，原 7 套题号保留。答案直接维护在对应题目后，不再以独立的旧 AI 15 题文件作为数据源。
+
+- 现有线上站点：https://jobsearch.hhao1121.cn/（本地生成不会自动部署，部署状态以实际发布记录为准）
+- 旧 Artifact 版：历史页面，不作为本轮更新入口
 - 本地打开：直接用浏览器打开 `web/index.html`
 - 工作方式评估：直接用浏览器打开 `web/work-fit.html`
 
@@ -10,7 +13,7 @@
 
 ```bash
 pip3 install markdown
-python3 web/build.py
+server/venv/bin/python web/build.py
 ```
 
 ## 部署到自己的服务器

@@ -68,4 +68,47 @@ def test_sync_keeps_custom(tmp_path, db):
 
 def test_sets_mapping():
     codes = [c for _, c, _ in SETS]
-    assert codes == ["java", "middleware", "design", "ai", "go", "projects", "scenarios"]
+    assert codes == ["java", "middleware", "design", "ai", "go", "projects", "scenarios", "targeted"]
+
+
+def test_teaching_update_preserves_existing_attempt(tmp_path, db):
+    from app.models import Attempt, Round
+
+    write_md(tmp_path, MD)
+    sync_all(str(tmp_path), db)
+    question = db.query(Question).filter_by(order_no=1).one()
+    original_id = question.id
+    round_row = Round(no=1)
+    db.add(round_row)
+    db.flush()
+    db.add(Attempt(round_id=round_row.id, question_id=original_id,
+                   self_grade="fuzzy", answer_text="我自己的首次回答"))
+    db.commit()
+    added = "\n\n#### 详细讲解\n\n理解桶和冲突。\n\n#### 口语回答\n\n> 我先分桶再比较。\n\n#### 追问与边界\n\n不能把单次操作当业务原子性。\n"
+    changed = MD.replace("- [ ] 2.", added + "\n- [ ] 2.")
+    write_md(tmp_path, changed)
+    result = sync_all(str(tmp_path), db)
+    db.expire_all()
+    updated = db.query(Question).filter_by(id=original_id).one()
+    attempt = db.query(Attempt).one()
+    assert result["updated"] == 1 and result["added"] == 0
+    assert "口语回答" in updated.points_html and "我先分桶再比较" in updated.points_html
+    assert attempt.question_id == original_id
+    assert attempt.answer_text == "我自己的首次回答" and attempt.self_grade == "fuzzy"
+
+
+def test_real_catalog_has_complete_teaching_without_cross_question_leakage():
+    from app.question_content import question_blocks
+
+    root = Path(__file__).resolve().parents[2] / "self-test"
+    count = 0
+    for filename, _, _ in SETS:
+        blocks = list(question_blocks((root / filename).read_text()))
+        assert len({q[0] for q in blocks}) == len(blocks)
+        for _, _, points, teaching in blocks:
+            count += 1
+            assert points and len(teaching["explanation"]) >= 40
+            assert len(teaching["spoken"]) >= 30 and teaching["followup"]
+            assert "- [ ]" not in teaching["followup"]
+            assert "## 结果" not in teaching["followup"]
+    assert count == 186

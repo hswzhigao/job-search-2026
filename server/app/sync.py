@@ -5,6 +5,7 @@ from pathlib import Path
 import markdown
 
 from .models import Question, QuestionSet
+from .question_content import question_blocks, reference_markdown
 
 QUESTION_RE = re.compile(r"^- \[[ xX]\] (\d+)\.\s*(.+)$")
 DETAILS_RE = re.compile(r"<details><summary>.*?</summary>(.*?)</details>", re.S)
@@ -17,11 +18,14 @@ SETS = [
     ("05-Go与全栈.md", "go", "Go 与全栈"),
     ("06-项目深挖.md", "projects", "项目深挖"),
     ("07-线上排查与场景题.md", "scenarios", "线上排查与场景题"),
+    ("08-定向求职必练.md", "targeted", "定向求职必练"),
 ]
 
 
 def parse_set(path: Path) -> dict:
-    lines = path.read_text(encoding="utf-8").splitlines()
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    content = {n: reference_markdown(points, teaching) for n, _, points, teaching in question_blocks(text)}
     title = next((l[2:].strip() for l in lines if l.startswith("# ")), path.stem)
     title = re.sub(r"^自测 \d+：", "", title)
     sections, i = [], 0
@@ -37,11 +41,10 @@ def parse_set(path: Path) -> dict:
         if m:
             if not sections:
                 sections.append({"name": "", "questions": []})
-            points_md = ""
+            points_md = content[int(m.group(1))]
             if i + 1 < len(lines):
                 d = DETAILS_RE.search(lines[i + 1])
                 if d:
-                    points_md = d.group(1).strip()
                     i += 1
             sections[-1]["questions"].append(
                 {"n": int(m.group(1)), "title": m.group(2).strip(), "points_md": points_md}

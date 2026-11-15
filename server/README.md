@@ -11,13 +11,21 @@ FastAPI + MySQL + LLM 的自测后端。配套前端是 `web/build.py` 生成的
 - **轮次总结**：LLM 汇总本轮全部记录 → 薄弱知识点 / 下轮重点 / 与上一轮对比
 - **推荐抽题**：按最近一轮结果加权（不会=5、模糊=3、未做=4、能讲清=1，命中上轮重点再 +3）返回 Top N
 
+## 2026-11-15 题库更新
+
+新增定向题库 targeted，原七套题的 code 和题号保留。详细讲解、口语回答和追问从题目后四级标题读取，合并进参考答案参与内容 hash；更新不清空轮次与作答。无需新增数据库字段。
+
+网页构建同时读取 `server/app/question_content.py`。发布时必须同步 server、self-test 和新生成的网页，不能只更新 HTML 后期待旧后端认识新增题。
+
+验证：`server/venv/bin/python -m pytest server/tests web/test_build.py -q`。
+
 ## 本地开发
 
 ```bash
 cd server
 uv venv --python 3.12 venv          # 需要 Python 3.10+（代码用了 X | None 语法）
 uv pip install --python venv/bin/python -r requirements.txt
-./venv/bin/python -m pytest -q      # 22 个测试，sqlite 内存库，不需要 MySQL
+./venv/bin/python -m pytest -q      # sqlite 内存库，不需要 MySQL
 
 # 本地起服务（同步真实题库）
 DATABASE_URL="sqlite:////tmp/selftest.db" APP_TOKEN=dev-token \

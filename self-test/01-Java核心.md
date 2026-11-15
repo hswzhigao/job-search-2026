@@ -5,85 +5,447 @@
 ## 集合
 
 - [ ] 1. HashMap 的底层结构、扩容机制，JDK 8 为什么引入红黑树？
-<details><summary>要点</summary>数组 + 链表 / 红黑树；默认容量 16、负载因子 0.75，扩容翻倍并重新分布（高位判断）；链表长度 ≥ 8 且容量 ≥ 64 时转红黑树，把最坏查找从 O(n) 降到 O(log n)。</details>
+<details><summary>要点</summary>HashMap 先用 hash 定位数组桶，再比较 key；冲突项用链表或树组织。</details>
+
+#### 详细讲解
+
+HashMap 先用 hash 定位数组桶，再比较 key；冲突项用链表或树组织。常见 JDK 8 实现中，扩容通常翻倍，节点按旧容量对应的位分到原位置或原位置加旧容量；达到树化条件还要看容量是否足够。它不是线程安全容器，树化也不是所有恶意 key 下都无条件保证对数复杂度。
+
+#### 口语回答
+
+> 我把它理解成先分桶，再在桶里找。桶里冲突多了会考虑树化，但小容量时通常先扩容。业务里还要留意 key 是否可变，以及是否存在并发读写，不能只背几个阈值。
+
+#### 追问与边界
+
+追问：为何容量常用二次幂？能解释位运算与扩容拆分即可，源码细节为 Java 岗加练。
 
 - [ ] 2. ConcurrentHashMap 在 JDK 7 和 8 的实现区别？
-<details><summary>要点</summary>7：分段锁 Segment；8：CAS + synchronized 锁桶头节点，粒度更细；size 用 baseCount + CounterCell 统计。</details>
+<details><summary>要点</summary>JDK 7 常见实现按 Segment 分段加锁；JDK 8 改为桶级协调，空桶插入可用 CAS，冲突更新会用 synchronized，并支持并发扩容。</details>
+
+#### 详细讲解
+
+JDK 7 常见实现按 Segment 分段加锁；JDK 8 改为桶级协调，空桶插入可用 CAS，冲突更新会用 synchronized，并支持并发扩容。线程安全的是它提供的操作，不代表 get 后判断再 put 的组合自动原子；可用 putIfAbsent、compute 等表达条件更新。
+
+#### 口语回答
+
+> ConcurrentHashMap 能保护单次操作，但我更关注业务动作是不是原子的。比如判断不存在再新增，我会用 putIfAbsent，不会觉得容器线程安全，外面怎么组合都安全。
+
+#### 追问与边界
+
+追问：compute 中能不能放慢 RPC？不宜，可能拖长相关更新的阻塞时间。
 
 ## 并发
 
 - [ ] 3. synchronized 和 ReentrantLock 的区别？锁升级过程？
-<details><summary>要点</summary>关键字 vs API；后者可中断、可超时、可公平、支持多个 Condition；锁升级：无锁 → 偏向锁 → 轻量级锁（自旋） → 重量级锁（注意 JDK 15 起默认禁用偏向锁）。</details>
+<details><summary>要点</summary>synchronized 自动释放监视器；ReentrantLock 需要 finally 解锁，提供可中断获取、超时、公平策略和多个 Condition。</details>
+
+#### 详细讲解
+
+synchronized 自动释放监视器；ReentrantLock 需要 finally 解锁，提供可中断获取、超时、公平策略和多个 Condition。锁实现会随 JDK 演进，偏向锁已被禁用或移除，不能把旧版升级路径当所有版本通用规律。先判断是否真的需要共享可变状态。
+
+#### 口语回答
+
+> 普通临界区我会先用 synchronized，代码直接，也不容易漏释放。如果业务需要等锁超时或中断，再用 ReentrantLock。实际项目我会说明 JDK 版本，不把老版本锁升级流程套到所有环境。
+
+#### 追问与边界
+
+追问：公平锁为什么可能降低吞吐？要维护排队顺序，减少抢占带来的机会。
 
 - [ ] 4. 线程池的核心参数和任务提交流程？拒绝策略有哪些？你项目里线程池怎么配？
-<details><summary>要点</summary>core、max、keepAlive、队列、线程工厂、拒绝策略；流程：核心线程 → 入队 → 扩到 max → 拒绝；四种拒绝策略；IO 密集和 CPU 密集配置不同；要能结合一选的异步 AI 初评讲。</details>
+<details><summary>要点</summary>线程池包含核心数、最大数、存活时间、队列、线程工厂和拒绝策略。</details>
+
+#### 详细讲解
+
+线程池包含核心数、最大数、存活时间、队列、线程工厂和拒绝策略。通常先补核心线程，再入队，队列满再扩到最大，最后拒绝。无界队列会隐藏积压，CallerRuns 可能反向阻塞接口线程。LLM 等慢调用要设置有界队列、超时与下游并发预算，具体参数用耗时和压测推导。
+
+#### 口语回答
+
+> 我会先按任务分池，AI 评分不能占满普通接口资源。队列有上限，超过容量要明确返回忙或者进入可持久化任务，而不是无限堆积。线程数我会根据调用耗时和下游额度验证，不会直接套固定公式。
+
+#### 追问与边界
+
+追问：进程重启后内存队列怎么办？重要任务应持久化；生产参数未核对前不要编数值。
 
 - [ ] 5. volatile 能保证什么、不能保证什么？
-<details><summary>要点</summary>可见性和有序性（内存屏障），不保证原子性；典型用法：状态标志、DCL 单例。</details>
+<details><summary>要点</summary>volatile 让变量更新对其他线程可见，并对相关读写建立顺序约束；复合操作仍可能被穿插。</details>
+
+#### 详细讲解
+
+volatile 让变量更新对其他线程可见，并对相关读写建立顺序约束；复合操作仍可能被穿插。count++ 包含读取、计算和写回，volatile 不能防丢更新。单变量计数可用原子类，多字段不变式通常需要锁或事务。
+
+#### 口语回答
+
+> volatile 适合共享的开关或状态标志，不适合直接把加一操作变成线程安全。像 count++ 我会用原子类；如果要保证余额和流水一起变化，就需要更完整的事务控制。
+
+#### 追问与边界
+
+追问：可见性和原子性有什么区别？举两个线程同时读到旧值再写回的例子。
 
 - [ ] 6. AQS 的原理？CountDownLatch、Semaphore 怎么基于它实现？
-<details><summary>要点</summary>state + CLH 双向队列；独占 / 共享两种模式；CountDownLatch 是共享模式下 state 递减到 0 时唤醒。</details>
+<details><summary>要点</summary>AQS 是同步器框架，核心是同步状态、获取失败后的排队与唤醒协议。</details>
+
+#### 详细讲解
+
+AQS 是同步器框架，核心是同步状态、获取失败后的排队与唤醒协议。独占模式适合互斥锁；共享模式允许满足条件的多个等待者通过。CountDownLatch 等待计数归零后放行，通常不能重置；Semaphore 限制同时持有许可的数量，用完必须释放。
+
+#### 口语回答
+
+> 我会先按目的选工具：等一批任务结束用 CountDownLatch，控制同时访问下游的数量用 Semaphore。AQS 负责等待和唤醒的通用部分，各工具定义自己的状态含义。
+
+#### 追问与边界
+
+追问：Semaphore 能否限制每秒请求数？它限制并发数，不直接限制速率。
 
 - [ ] 7. CompletableFuture 怎么编排多个异步任务？异常怎么处理？
-<details><summary>要点</summary>thenApply / thenCompose / thenCombine / allOf；exceptionally / handle；记得指定自定义线程池，别用公共 ForkJoinPool。</details>
+<details><summary>要点</summary>thenApply 转换结果，thenCompose 串接后续异步任务，thenCombine 汇合两个结果，allOf 等待全部完成。</details>
+
+#### 详细讲解
+
+thenApply 转换结果，thenCompose 串接后续异步任务，thenCombine 汇合两个结果，allOf 等待全部完成。区分异常兜底和掩盖错误；业务慢 IO 显式指定线程池，设置总时间预算。future 超时不代表底层 HTTP 已停止，仍需客户端超时与取消支持。
+
+#### 口语回答
+
+> 我会先分清能并行的调用和有依赖的调用，再决定怎么组合。每条链路有超时和异常处理，也给整个请求设预算。特别是大模型调用，外层超时以后，底层请求还要能及时释放。
+
+#### 追问与边界
+
+追问：allOf 后如何取结果？确认各任务状态；不要把所有异常都吞成空结果。
 
 - [ ] 8. ThreadLocal 的原理和内存泄漏问题？多租户上下文怎么透传到异步线程？
-<details><summary>要点</summary>ThreadLocalMap 的 key 是弱引用、value 是强引用，用完要 remove；线程池场景用 TransmittableThreadLocal 或手动包装 Runnable；**能结合一选的租户上下文透传讲，是加分题**。</details>
+<details><summary>要点</summary>ThreadLocal 数据挂在线程上，线程池复用时会把未清理的数据带到下一请求。</details>
+
+#### 详细讲解
+
+ThreadLocal 数据挂在线程上，线程池复用时会把未清理的数据带到下一请求。弱引用 key 不会自动清除仍被引用的 value。请求结束用 finally remove；异步任务提交时捕获可信租户上下文，执行时安装，结束时清理，不能只依赖父线程继承。
+
+#### 口语回答
+
+> 多租户里我最怕线程复用导致串租户。我的设计思路是进入任务时明确设置租户，结束时无论成功失败都清掉。异步调用还要显式传递，不能认为换了线程还能自动取到原来的值。
+
+#### 追问与边界
+
+追问：后台任务无登录用户怎么办？从可信任务记录恢复租户，再做数据与权限校验。
 
 ## JVM
 
 - [ ] 9. JVM 内存区域划分？哪些区域会 OOM？
-<details><summary>要点</summary>堆、方法区 / 元空间、虚拟机栈、本地方法栈、程序计数器；除程序计数器外都可能 OOM。</details>
+<details><summary>要点</summary>堆存放主要对象；线程栈保存调用帧；元空间使用本地内存保存类元数据；还有直接内存、代码缓存等资源。</details>
+
+#### 详细讲解
+
+堆存放主要对象；线程栈保存调用帧；元空间使用本地内存保存类元数据；还有直接内存、代码缓存等资源。进程内存并不等于堆大小。线程过多、直接缓冲区泄漏、类加载器泄漏也能造成资源耗尽；StackOverflowError 要与 OutOfMemoryError 区分。
+
+#### 口语回答
+
+> 我排内存问题会先看异常类型，不会一上来只加 Xmx。堆、元空间、直接内存和线程资源的排查方向不一样，还要结合容器内存限制，看是不是进程被系统杀掉了。
+
+#### 追问与边界
+
+追问：容器 OOMKilled 是否一定有 Java dump？不一定，外部杀进程可能来不及生成。
 
 - [ ] 10. 常见垃圾回收器（CMS、G1、ZGC）的区别？怎么选？
-<details><summary>要点</summary>CMS 低停顿但有碎片（已移除）；G1 分 Region、可预测停顿，是 JDK 9+ 默认；ZGC 超低停顿，适合大堆。</details>
+<details><summary>要点</summary>GC 选择要匹配 JDK、吞吐、停顿目标与堆规模。</details>
+
+#### 详细讲解
+
+GC 选择要匹配 JDK、吞吐、停顿目标与堆规模。G1 是常见服务选择，ZGC 侧重低停顿；CMS 已从较新 JDK 移除。调优应先看分配速率、存活对象、GC 日志和服务延迟。不能用换收集器替代修复无限增长的缓存，也不能承诺固定停顿。
+
+#### 口语回答
+
+> 我会先明确问题是吞吐不够还是停顿太长，再看 GC 日志。业务代码持续保留对象的话，换回收器解决不了。我有内存问题排查的回忆，但没有系统做过一套 GC 调优，面试时会分开说。
+
+#### 追问与边界
+
+追问：G1 的停顿目标是不是硬保证？不是；具体参数需要当前版本文档和实测。
 
 - [ ] 11. 线上 CPU 飙高 / 频繁 Full GC，你怎么排查？
-<details><summary>要点</summary>top → top -Hp 找线程 → jstack 看栈；jstat 看 GC；jmap / MAT 分析堆转储；Arthas。**最好准备一个自己的真实排查故事**。</details>
+<details><summary>要点</summary>先确认影响范围、请求量和最近变更，再观察 CPU、GC、线程与下游。</details>
+
+#### 详细讲解
+
+先确认影响范围、请求量和最近变更，再观察 CPU、GC、线程与下游。Linux 可关联热点线程与线程栈，频繁 GC 时检查分配速率和长存活对象；堆转储会占 IO 与磁盘，先评估现场影响。保存时间点、版本与样本，必要时先隔离或回滚。
+
+#### 口语回答
+
+> 我会先判断是不是所有实例都慢，再把同一时间的请求、线程和 GC 对上。CPU 高可能是忙计算，也可能是在忙回收。确认是哪一类以后再深入，不会直接把进程重启当成根因解决。
+
+#### 追问与边界
+
+追问：重启前留什么证据？线程栈、GC 日志、版本、资源指标和受影响请求。
 
 ## Spring
 
 - [ ] 12. Spring 事务的传播行为？哪些情况事务会失效？
-<details><summary>要点</summary>REQUIRED、REQUIRES_NEW、NESTED 等；失效：同类内部调用、非 public 方法、异常被吞、抛出受检异常未配 rollbackFor、多线程。</details>
+<details><summary>要点</summary>REQUIRED 常加入已有事务，REQUIRES_NEW 开独立事务，NESTED 依赖保存点及事务管理器支持。</details>
+
+#### 详细讲解
+
+REQUIRED 常加入已有事务，REQUIRES_NEW 开独立事务，NESTED 依赖保存点及事务管理器支持。常见 Spring 代理模式下，自调用不经过事务代理；异步线程通常不继承原事务。默认运行时异常和 Error 回滚，受检异常要看配置；方法可见性还受代理类型和 Spring 版本影响。
+
+#### 口语回答
+
+> 我会从有没有经过代理、异常有没有传到事务边界、是不是换线程这三个地方查。还会避免在数据库事务里等待模型或支付接口，否则锁和连接会一直占着。
+
+#### 追问与边界
+
+追问：捕获异常后直接返回是否回滚？不一定；传播行为不是越独立越安全。
 
 - [ ] 13. Spring Boot 自动配置的原理？
-<details><summary>要点</summary>@EnableAutoConfiguration → 读取 AutoConfiguration.imports（老版本是 spring.factories）→ @Conditional 系列注解按条件装配。</details>
+<details><summary>要点</summary>自动配置不是扫描所有类后强行创建对象，而是根据候选配置和条件决定是否装配。</details>
+
+#### 详细讲解
+
+自动配置不是扫描所有类后强行创建对象，而是根据候选配置和条件决定是否装配。不同 Boot 版本的候选登记方式有差异，常见有 spring.factories 与 AutoConfiguration.imports。条件包括类是否存在、配置值以及用户是否已定义 Bean；排查时看条件报告与实际版本。
+
+#### 口语回答
+
+> 我理解自动配置就是帮我们提供一组有条件的默认实现。比如项目里已经自己定义了 Bean，某些默认配置就会让开。遇到没生效，我会看条件报告，不会盲目再加注解。
+
+#### 追问与边界
+
+追问：自定义 Bean 为什么没覆盖？检查条件、扫描范围及装配顺序。
 
 - [ ] 14. Java 17 / 21 有哪些你用过的新特性？虚拟线程适合什么场景？
-<details><summary>要点</summary>record、sealed、switch 模式匹配、文本块；虚拟线程适合大量阻塞 IO 的场景，比如调用 LLM API 并发等待。</details>
+<details><summary>要点</summary>Java 17 可谈已使用的文本块、record 等；虚拟线程在 Java 21 正式提供，适合大量等待 IO 的任务，不会让 CPU 密集计算自动变快，也不解除数据库或模型并发上限。</details>
+
+#### 详细讲解
+
+Java 17 可谈已使用的文本块、record 等；虚拟线程在 Java 21 正式提供，适合大量等待 IO 的任务，不会让 CPU 密集计算自动变快，也不解除数据库或模型并发上限。语言特性与预览状态应按版本区分；没有生产实践就按理解回答。
+
+#### 口语回答
+
+> 我主要还是围绕项目现有版本开发。虚拟线程我了解适合等待比较多的场景，但没有把它说成自己的生产改造成果。即使用了它，数据库连接和模型限额也仍然要控制。
+
+#### 追问与边界
+
+追问：能否用虚拟线程无限并发调 LLM？不能，需保护下游、内存与请求预算。
 
 ## Java 进阶
 
 - [ ] 15. ArrayList 和 LinkedList 的区别？实际开发中为什么几乎都用 ArrayList？
-<details><summary>要点</summary>数组 vs 双向链表；ArrayList 随机访问 O(1)、内存连续、CPU 缓存友好；LinkedList 中间插入理论上快，但要先遍历定位，实际往往更慢。</details>
+<details><summary>要点</summary>ArrayList 连续存放引用，随机访问快、遍历局部性好；LinkedList 为节点分配额外指针，按位置查找要遍历。</details>
+
+#### 详细讲解
+
+ArrayList 连续存放引用，随机访问快、遍历局部性好；LinkedList 为节点分配额外指针，按位置查找要遍历。只有已持有合适节点位置时，中间插删才体现链表优势。频繁队列操作一般先看 ArrayDeque，避免用“链表插删快”概括全部场景。
+
+#### 口语回答
+
+> 业务列表我通常优先用 ArrayList。因为先找位置也是成本，LinkedList 并不是一插一删就一定快。真做队列时，我会再看 ArrayDeque 这类更适合的结构。
+
+#### 追问与边界
+
+追问：ArrayList 扩容成本和线程安全如何处理？按数据规模预估容量，另做并发保护。
+
 - [ ] 16. equals 和 hashCode 为什么要一起重写？
-<details><summary>要点</summary>HashMap 先用 hashCode 定位桶，再用 equals 比较；只重写 equals 会导致相等的对象落在不同桶里，查不到。</details>
+<details><summary>要点</summary>相等对象必须有相同 hashCode，不同对象允许哈希冲突。</details>
+
+#### 详细讲解
+
+相等对象必须有相同 hashCode，不同对象允许哈希冲突。哈希容器先分桶再判断相等；漏重写会破坏查找契约。作为 key 的参与比较字段在入表后改变，可能导致原对象也找不到。实体 ID 尚未分配时还要谨慎定义相等性。
+
+#### 口语回答
+
+> 我会把 equals 和 hashCode 当一组契约一起处理。更常见的坑是 key 放进 Map 后又改字段，所以我尽量用不可变的 ID 或值对象作为 key。
+
+#### 追问与边界
+
+追问：哈希相同是否代表对象相等？不代表，还要比较 equals。
+
 - [ ] 17. String、StringBuilder、StringBuffer 的区别？
-<details><summary>要点</summary>String 不可变；StringBuilder 可变、线程不安全、性能高；StringBuffer 方法加了 synchronized，线程安全；循环拼接用 StringBuilder。</details>
+<details><summary>要点</summary>String 不可变，适合安全共享和作为 key；StringBuilder 适合单线程构造文本；StringBuffer 对部分操作加同步，但跨多次调用的组合仍需考虑原子性。</details>
+
+#### 详细讲解
+
+String 不可变，适合安全共享和作为 key；StringBuilder 适合单线程构造文本；StringBuffer 对部分操作加同步，但跨多次调用的组合仍需考虑原子性。编译器会优化部分拼接，重点是循环里的大量临时对象，避免背“加号永远慢”。
+
+#### 口语回答
+
+> 普通少量拼接我会优先可读性。循环里组装大段文本就用 StringBuilder。并发场景我更倾向每个任务自己构建，减少共享，而不是看到多线程就一律换 StringBuffer。
+
+#### 追问与边界
+
+追问：日志里直接拼大对象有什么问题？即使该级别关闭也可能先付出构建成本。
+
 - [ ] 18. Java 的四种引用（强、软、弱、虚）分别用在什么场景？
-<details><summary>要点</summary>强引用不回收；软引用内存不足时回收，适合缓存；弱引用下次 GC 就回收，用于 ThreadLocalMap 的 key、WeakHashMap；虚引用用于跟踪对象回收，如管理堆外内存。</details>
+<details><summary>要点</summary>强引用可达对象通常不会回收；软引用受内存压力影响但时机不稳定；弱引用对象若不再强或软可达，可被回收；虚引用配合引用队列跟踪清理。</details>
+
+#### 详细讲解
+
+强引用可达对象通常不会回收；软引用受内存压力影响但时机不稳定；弱引用对象若不再强或软可达，可被回收；虚引用配合引用队列跟踪清理。生产缓存优先显式容量和过期策略，不能依赖软引用实现稳定内存预算。
+
+#### 口语回答
+
+> 四种引用我会结合资源生命周期理解。做业务缓存时，我不会把软引用当容量控制，还是会设置上限和过期。ThreadLocal 的 key 弱引用也不代表 value 就不用清理。
+
+#### 追问与边界
+
+追问：WeakHashMap 会不会因 value 反向持有 key 而无法回收？会，需要看完整引用链。
+
 - [ ] 19. 类加载过程和双亲委派机制？为什么要双亲委派？
-<details><summary>要点</summary>加载 → 验证 → 准备 → 解析 → 初始化；先委托父加载器加载，父加载器加载不了才自己加载；防止核心类被篡改、避免重复加载。</details>
+<details><summary>要点</summary>类从加载到链接，再到初始化；链接包括验证、准备和解析。</details>
+
+#### 详细讲解
+
+类从加载到链接，再到初始化；链接包括验证、准备和解析。父优先委派有助于核心类身份一致，但自定义加载器可改变策略，不能说永远无法绕过。同名类由不同加载器定义也可能不是同一种类型；SPI、插件系统会碰到此问题。
+
+#### 口语回答
+
+> 双亲委派主要是优先复用父加载器已经认识的类，减少类型混乱。排查类冲突时，我会看实际加载器和依赖版本，而不是只看类名一样就认为是同一个类。
+
+#### 追问与边界
+
+追问：ClassNotFoundException 与 NoClassDefFoundError 有何不同？从加载时机与依赖缺失解释。
+
 - [ ] 20. synchronized 修饰静态方法和普通方法，锁的是什么？
-<details><summary>要点</summary>静态方法锁的是 Class 对象，普通方法锁的是当前实例 this；两者不互斥。</details>
+<details><summary>要点</summary>实例同步方法锁当前实例，静态同步方法锁该类对应的 Class 对象。</details>
+
+#### 详细讲解
+
+实例同步方法锁当前实例，静态同步方法锁该类对应的 Class 对象。不同实例上的实例锁不互斥，静态锁也不会自动与实例锁互斥。应按被保护的数据范围选共同锁，不能对每次新建的对象加锁后就认为保护了共享计数。
+
+#### 口语回答
+
+> 我会先找清楚大家竞争的是哪份数据，再确认线程拿的是不是同一把锁。静态方法和实例方法的锁对象不同，方法都写了 synchronized 也可能互相挡不住。
+
+#### 追问与边界
+
+追问：多个进程中的 synchronized 能保护共享数据库余额吗？不能，需要数据库或跨进程协调。
+
 - [ ] 21. 什么是死锁？怎么排查和避免？
-<details><summary>要点</summary>互斥、占有且等待、不可抢占、循环等待四个条件同时满足；jstack 能直接显示死锁信息；避免：固定加锁顺序、tryLock 加超时、缩小锁范围。</details>
+<details><summary>要点</summary>死锁是等待关系形成环；线程栈或数据库锁等待信息可帮助还原。</details>
+
+#### 详细讲解
+
+死锁是等待关系形成环；线程栈或数据库锁等待信息可帮助还原。固定资源获取顺序、缩短临界区和使用超时能减少风险，但超时后必须释放已拿资源并处理部分完成状态。远程调用放在锁内还可能把外部延迟放大成全局堵塞。
+
+#### 口语回答
+
+> 我会先把谁等谁画出来，而不是只看到请求卡住就说是死锁。预防上尽量统一加锁顺序，锁里不做慢调用。用超时也要有退出后的清理逻辑。
+
+#### 追问与边界
+
+追问：数据库死锁后直接重试所有操作可以吗？只对可重试且幂等的事务做有界重试。
+
 - [ ] 22. CAS 是什么？ABA 问题怎么解决？
-<details><summary>要点</summary>比较并交换，CPU 原子指令实现的无锁更新；ABA：值从 A 改成 B 又改回 A，CAS 察觉不到；用版本号解决，如 AtomicStampedReference。</details>
+<details><summary>要点</summary>CAS 比较当前位置是否还是预期值，是则原子更新；失败时可重试。</details>
+
+#### 详细讲解
+
+CAS 比较当前位置是否还是预期值，是则原子更新；失败时可重试。ABA 是值曾变化又恢复，单看值无法察觉，可加版本戳。但高竞争下反复自旋会浪费 CPU，更新多字段不变式也不宜硬拼多个原子变量。
+
+#### 口语回答
+
+> CAS 适合比较简单的原子状态修改。要关心中间有没有变化，可以连版本一起比较。像订单、余额、流水的关系，我还是会用数据库事务，不能觉得无锁就一定更好。
+
+#### 追问与边界
+
+追问：乐观锁版本冲突怎么处理？区分正常竞争与业务状态已变，限制重试次数。
+
 - [ ] 23. Spring Bean 的生命周期？
-<details><summary>要点</summary>实例化 → 属性注入 → Aware 回调 → BeanPostProcessor 前置处理 → 初始化方法（@PostConstruct、afterPropertiesSet）→ 后置处理（AOP 代理在这里生成）→ 使用 → 销毁。</details>
+<details><summary>要点</summary>Bean 大致经历实例化、依赖注入、初始化前后处理和销毁；代理可能由后处理器等机制产生，循环依赖还有早期引用路径。</details>
+
+#### 详细讲解
+
+Bean 大致经历实例化、依赖注入、初始化前后处理和销毁；代理可能由后处理器等机制产生，循环依赖还有早期引用路径。初始化回调不适合假设所有代理都已就绪；手工 new 的对象不自动受 Spring 生命周期管理。
+
+#### 口语回答
+
+> 我会把生命周期和自己的动作对应起来：什么时候能拿依赖，什么时候做初始化，停机时怎么释放资源。遇到事务或 AOP 没生效，也会确认拿到的是容器对象还是自己 new 出来的对象。
+
+#### 追问与边界
+
+追问：初始化时调用自己的事务方法安全吗？不能假定代理拦截已生效。
+
 - [ ] 24. Spring 怎么解决循环依赖？为什么构造器注入解决不了？
-<details><summary>要点</summary>三级缓存：一级放完整 Bean，二级放早期引用，三级放对象工厂（用于生成 AOP 代理）；构造器注入时对象还没实例化，拿不到早期引用；Spring Boot 2.6 起默认禁止循环依赖。</details>
+<details><summary>要点</summary>部分单例的 setter 或字段循环依赖可通过早期引用缓解，三级缓存用于协调创建过程与代理一致性；构造器循环通常在对象创建前就卡住。</details>
+
+#### 详细讲解
+
+部分单例的 setter 或字段循环依赖可通过早期引用缓解，三级缓存用于协调创建过程与代理一致性；构造器循环通常在对象创建前就卡住。具体是否允许还受 Boot 版本和配置影响。真正的优先方案是拆职责或引入中间服务，不是主动依赖缓存机制。
+
+#### 口语回答
+
+> 我会先判断是不是职责互相缠住了，尽量拆依赖。三级缓存能处理一部分单例情况，但不是任何循环都能救，也不代表项目应该保留循环依赖。
+
+#### 追问与边界
+
+追问：把 allow-circular-references 打开是否就是修复？只是兼容措施，还需检查设计。
+
 - [ ] 25. Spring AOP 的实现原理？JDK 动态代理和 CGLIB 的区别？
-<details><summary>要点</summary>运行时生成代理对象；JDK 代理要求目标实现接口，CGLIB 通过生成子类实现，不能代理 final 方法；Spring Boot 2.x 起默认用 CGLIB。</details>
+<details><summary>要点</summary>Spring AOP 常通过代理在方法前后织入逻辑。</details>
+
+#### 详细讲解
+
+Spring AOP 常通过代理在方法前后织入逻辑。JDK 代理基于接口，CGLIB 基于子类，final/private 等限制要结合代理机制判断。内部 this 调用通常绕过代理；事务、鉴权、审计等是否真的被执行，必须用调用路径验证。
+
+#### 口语回答
+
+> 我会先看是接口代理还是类代理，再看调用是不是经过代理。对我们这种业务系统，重要的不只是知道名称，而是事务和权限拦截有没有真正跑到。
+
+#### 追问与边界
+
+追问：目标方法抛异常时 after、afterReturning、afterThrowing 的行为如何区别？
+
 - [ ] 26. @Transactional 加在 private 方法上，或者同一个类里方法互相调用，为什么不生效？
-<details><summary>要点</summary>事务靠代理实现，private 方法代理不到；同类内部调用走的是 this，不经过代理；解决：拆到另一个 Bean，或注入自己再调用。</details>
+<details><summary>要点</summary>代理拦截发生在外部经代理调用时，private 方法无法按通常代理方式拦截，自调用也不会重新经过代理。</details>
+
+#### 详细讲解
+
+代理拦截发生在外部经代理调用时，private 方法无法按通常代理方式拦截，自调用也不会重新经过代理。推荐把事务边界移到职责清晰的另一个 Bean，或使用 TransactionTemplate 显式控制；不优先使用绕来绕去的自注入。
+
+#### 口语回答
+
+> 我会把需要事务的业务操作单独放到服务里，让调用者通过容器代理进来。这样比在同一个类里找办法绕代理更容易看清事务边界，也方便测试。
+
+#### 追问与边界
+
+追问：把 private 改 public 就一定有效吗？如果仍是 this 调用，问题还在。
+
 - [ ] 27. Java 8 的 Stream 用过哪些操作？并行流要注意什么？
-<details><summary>要点</summary>map、filter、flatMap、collect（groupingBy、toMap）等；并行流默认用公共 ForkJoinPool，里面有阻塞 IO 会拖慢整个应用；toMap 遇到重复 key 会抛异常。</details>
+<details><summary>要点</summary>Stream 适合无副作用的数据变换；map、filter、flatMap、groupingBy 等要能举例。</details>
+
+#### 详细讲解
+
+Stream 适合无副作用的数据变换；map、filter、flatMap、groupingBy 等要能举例。并行流依赖执行环境，不保证适合阻塞 IO；共享修改集合、ThreadLocal 上下文和遍历顺序都可能出问题。toMap 遇到重复键要明确合并规则。
+
+#### 口语回答
+
+> 我常用 Stream 做过滤和分组，但涉及远程调用时不会随手 parallel。尤其多租户上下文和异常处理，显式线程池通常更好控制；简单循环如果更清楚，我也会直接写循环。
+
+#### 追问与边界
+
+追问：forEach 和 forEachOrdered 有何区别？处理顺序与性能取舍。
+
 - [ ] 28. Java 的 SPI 机制是什么？Dubbo 的 SPI 有什么增强？
-<details><summary>要点</summary>通过 META-INF/services 下的配置文件加载接口实现；Dubbo 的 SPI 支持按名字加载、依赖注入、自适应扩展（运行时按参数选实现）。</details>
+<details><summary>要点</summary>JDK SPI 通常用 ServiceLoader 发现提供者，经典配置位于 META-INF/services，模块机制也有登记方式。</details>
+
+#### 详细讲解
+
+JDK SPI 通常用 ServiceLoader 发现提供者，经典配置位于 META-INF/services，模块机制也有登记方式。Dubbo 扩展加载可按名称选实现，支持注入和自适应等能力，细节与版本有关。不要把“用过 Dubbo”讲成实现过它的扩展框架。
+
+#### 口语回答
+
+> SPI 就是让接口与具体实现解耦，框架运行时去发现或选择实现。Dubbo 在这个基础上提供了更适合 RPC 扩展的选择机制；我项目主要是使用，不会冒充做过框架内核。
+
+#### 追问与边界
+
+追问：不同实现怎么选？按配置、协议或请求属性，而不是一次加载全部硬编码判断。
+
 - [ ] 29. OOM 有哪几种？分别怎么定位？
-<details><summary>要点</summary>堆溢出（Java heap space）用 dump 文件加 MAT 分析；元空间溢出（Metaspace）一般是动态生成类太多；栈溢出（StackOverflowError）一般是递归太深；直接内存溢出（Direct buffer memory）多见于 Netty；无法创建新线程（unable to create native thread）通常是线程数过多。</details>
+<details><summary>要点</summary>先读异常原文再定位：Java heap space 看堆引用链；Metaspace 看动态类与加载器；Direct buffer memory 看堆外缓冲；unable to create native thread 看线程数和系统限制。</details>
+
+#### 详细讲解
+
+先读异常原文再定位：Java heap space 看堆引用链；Metaspace 看动态类与加载器；Direct buffer memory 看堆外缓冲；unable to create native thread 看线程数和系统限制。StackOverflowError 属于栈深度错误，不应归成同一类 OOM。容器强杀还要查系统事件。
+
+#### 口语回答
+
+> 我会先分清耗尽的是哪种资源。堆泄漏就看谁长期持有对象，线程资源不足就看有没有线程无限创建。只调大堆既可能无效，也可能挤占其他进程内存。
+
+#### 追问与边界
+
+追问：会议 OOM 的具体 Map key 和取 dump 方式未恢复证据，不能在面试时补编。
 
 ## 结果
 

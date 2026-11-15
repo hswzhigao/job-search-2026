@@ -311,6 +311,7 @@ function renderOverview() {
   const all = DATA.sets.reduce((a, s) => { const c = counts(s); for (const k in c) a[k] = (a[k] || 0) + c[k]; return a; }, {});
   return `
     <h1>总览</h1>
+    <p class="lead"><a href="#targeted">先练定向求职必练题</a> · <a href="#sprint">7 天准备与投递</a> · <a href="#mock">三场模拟面试</a></p>
     <p class="lead">每道题先自己讲 1 - 2 分钟，再展开要点对照，标记「能讲清 / 模糊 / 不会」。标记只保存在当前浏览器里。</p>
     <div class="legend">
       <span><i class="dot" style="background:var(--ok)"></i>能讲清 ${all.ok}</span>
@@ -325,7 +326,7 @@ function renderOverview() {
     <h2 class="section">换算成自评分</h2>
     <p class="note">能讲清 ≥ 80% → 自评 4 - 5；50% - 80% → 3；&lt; 50% → 1 - 2。把结果填进仓库里的 assessment/技能自评矩阵.md。</p>
     <h2 class="section">听题模式</h2>
-    <p class="note">进入任意题库，点「连续朗读」就能把整套题（可含要点）读一遍，适合通勤时听。AI 应用题库的前 15 题带详细讲解，也可以单独朗读。「项目深挖」最重要，建议优先做。</p>`;
+    <p class="note">每题都有详细讲解、口语回答与追问。先录一遍自己的答案，再对照；可单独朗读口语回答。原题号与自测记录保留，新增定向题单独记录。</p>`;
 }
 
 function renderSet(set) {
@@ -364,12 +365,15 @@ function renderCard(set, q, g) {
       ${feedback[key] ? `<span class="score-badge">AI ${feedback[key].score}/5</span>` : ""}
       ${remoteOn() ? `<button class="btn small" onclick="openReview('${key}')">AI 点评</button>` : ""}
       ${q.points ? `<button class="btn small" onclick="toggle('pts-${key}')">要点</button>` : ""}
-      ${g ? `<button class="btn small" onclick="toggle('gd-${key}')">讲解</button>` : ""}
+      ${g ? `<button class="btn small" onclick="toggle('gd-${key}')">详细讲解</button>` : ""}
+      ${g && g.spoken ? `<button class="btn small" onclick="toggle('sp-${key}')">口语回答</button>` : ""}
       <button class="btn small" onclick="readQuestion('${set.id}',${q.n})">🔊 读题</button>
       ${g ? `<button class="btn small" onclick="readGuide('${set.id}',${q.n})">🔊 读讲解</button>` : ""}
+      ${g && g.spoken ? `<button class="btn small" onclick="readSpoken('${set.id}',${q.n})">🔊 读回答</button>` : ""}
     </div>
     ${q.points ? `<div class="panel-body hidden" id="pts-${key}"><div class="tag">要点</div>${q.points}</div>` : ""}
     ${g ? `<div class="panel-body guide hidden" id="gd-${key}"><div class="tag">讲解 · ${esc(g.title)}</div>${g.html}</div>` : ""}
+    ${g && g.spoken ? `<div class="panel-body guide hidden" id="sp-${key}"><div class="tag">口语回答 · 按实际经历调整，不要逐字背诵</div>${g.spoken}</div>` : ""}
     ${remoteOn() ? `<div class="panel-body hidden ai-box" id="rv-${key}">
       <div class="tag">AI 点评 · 把你的口述要点写/粘进来（自动记录到当前轮）</div>
       <textarea id="ai-text-${key}" rows="4" placeholder="例：数组加链表，链表长了转红黑树，阈值 8，退化 6……"></textarea>
@@ -383,7 +387,7 @@ function renderCard(set, q, g) {
 function renderGuidePage() {
   const g = DATA.guides.ai;
   const items = Object.values(g.items).sort((a, b) => a.n - b.n);
-  let html = `<h1>AI 应用 15 题讲解</h1>
+  let html = `<h1>AI 应用 ${items.length} 题讲解</h1>
     <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-guide-all">连续朗读全部讲解</button>`)}</div>
     <div class="guide">${g.intro}</div>`;
   let group = null;
@@ -392,7 +396,7 @@ function renderGuidePage() {
     html += `<div class="card guide" id="card-guide-${it.n}">
       <div class="q"><span class="q-num">${it.n}.</span><div>${esc(it.title)}</div></div>
       <div class="actions"><span class="spacer"></span><button class="btn small" onclick="readGuide('ai',${it.n},'card-guide-${it.n}')">🔊 朗读本题讲解</button></div>
-      <div class="panel-body">${it.html}</div></div>`;
+      <div class="panel-body">${it.html}<h4>口语回答</h4>${it.spoken || ""}</div></div>`;
   }
   for (const ex of g.extras) html += `<h2 class="section">${esc(ex.name)}</h2><div class="card guide">${ex.html}</div>`;
   return html;
@@ -468,6 +472,10 @@ function render() {
 
 /* ---------- 交互 ---------- */
 function toggle(id) { const el = document.getElementById(id); if (el) el.classList.toggle("hidden"); }
+function readSpoken(setId, n) {
+  const g = DATA.guides[setId].items[n];
+  speakQueue([{text: plain(g.spoken), cardId: `card-${setId}-${n}`, label: `口语回答 ${n}`}]);
+}
 function mark(key, v) {
   marks[key] = marks[key] === v ? undefined : v;
   if (!marks[key]) delete marks[key];

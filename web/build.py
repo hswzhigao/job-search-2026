@@ -10,11 +10,14 @@
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 import markdown
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "server"))
+from app.question_content import question_blocks
 SELF_TEST = ROOT / "self-test"
 TEMPLATE = Path(__file__).resolve().parent / "template.html"
 OUTPUT = Path(__file__).resolve().parent / "index.html"
@@ -28,14 +31,16 @@ SETS = [
     ("05-Go与全栈.md", "go"),
     ("06-项目深挖.md", "projects"),
     ("07-线上排查与场景题.md", "scenarios"),
+    ("08-定向求职必练.md", "targeted"),
 ]
-GUIDES = {"ai": "04-AI应用-讲解.md"}
 # 面试准备类文档：网页 id、导航名称、仓库内路径
 DOCS = [
+    ("sprint", "7天面试准备与投递", "interview/2026-11-15/7天面试准备与投递.md"),
+    ("mock", "三场定向模拟面试", "interview/2026-11-15/三场定向模拟面试.md"),
     ("prep", "面试准备清单", "interview/面试准备清单.md"),
     ("stories", "项目讲述稿", "interview/项目讲述.md"),
     ("behavior", "行为面与自我介绍", "interview/行为面.md"),
-    ("schedule", "8 周求职计划", "plan/求职计划.md"),
+    ("schedule", "求职执行计划", "plan/求职计划.md"),
 ]
 
 QUESTION_RE = re.compile(r"^- \[[ xX]\] (\d+)\.\s*(.+)$")
@@ -54,7 +59,9 @@ def md_inline(text: str) -> str:
 
 
 def parse_set(path: Path, set_id: str) -> dict:
-    lines = path.read_text(encoding="utf-8").splitlines()
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    teaching_by_no = {n: teaching for n, _, _, teaching in question_blocks(text)}
     title = next((l[2:].strip() for l in lines if l.startswith("# ")), path.stem)
     title = re.sub(r"^自测 \d+：", "", title)
     sections, current = [], None
@@ -79,7 +86,8 @@ def parse_set(path: Path, set_id: str) -> dict:
                         points = md_inline(d.group(1).strip())
                         i += 1
                 current["questions"].append(
-                    {"n": int(m.group(1)), "q": md_inline(m.group(2).strip()), "points": points}
+                    {"n": int(m.group(1)), "q": md_inline(m.group(2).strip()), "points": points,
+                     "teaching": teaching_by_no[int(m.group(1))]}
                 )
         i += 1
     return {"id": set_id, "title": title, "sections": [s for s in sections if s["questions"]]}
@@ -121,7 +129,9 @@ def parse_doc(doc_id: str, path: Path) -> str:
     def task(m):
         counter[0] += 1
         checked = "checked" if m.group(1).lower() == "x" else ""
-        return (f'<li class="task"><label><input type="checkbox" data-task="{doc_id}-{counter[0]}" {checked}>'
+        # The rewritten checklist must not inherit ticks from unrelated old items.
+        task_prefix = f"{doc_id}-20261115" if doc_id == "prep" else doc_id
+        return (f'<li class="task"><label><input type="checkbox" data-task="{task_prefix}-{counter[0]}" {checked}>'
                 f"<span>{m.group(2)}")
 
     html = re.sub(r"<li>\s*(?:<p>)?\[([ xX])\]\s*(.*?)(?=</p>|</li>|<ul>|<ol>)", task, html, flags=re.S)
@@ -134,8 +144,17 @@ def main() -> None:
     data = {"sets": [], "guides": {}, "docs": []}
     for filename, set_id in SETS:
         data["sets"].append(parse_set(SELF_TEST / filename, set_id))
-    for set_id, filename in GUIDES.items():
-        data["guides"][set_id] = parse_guide(SELF_TEST / filename)
+    for st in data["sets"]:
+        items = {}
+        for section in st["sections"]:
+            for q in section["questions"]:
+                t = q.pop("teaching")
+                if t["explanation"] or t["spoken"]:
+                    items[q["n"]] = {"n": q["n"], "title": re.sub("<[^>]+>", "", q["q"]),
+                        "group": section["name"],
+                        "html": md(t["explanation"] + "\n\n#### 追问与边界\n\n" + t["followup"]),
+                        "spoken": md(t["spoken"])}
+        data["guides"][st["id"]] = {"intro": "<p>先自己回答，再查看讲解。口语稿用于练表达，项目事实按本人实际经历说明。</p>", "items": items, "extras": []}
     for doc_id, title, rel in DOCS:
         path = ROOT / rel
         if path.exists():

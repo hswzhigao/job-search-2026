@@ -4,7 +4,7 @@
 
 ## 怎么用
 
-1. **先自测**：做 [self-test/](self-test/) 里的题，每题标「能讲清 / 模糊 / 不会」。线上版 https://jobsearch.hhao1121.cn （有密码，见 server/README.md）支持**多轮记录**：每轮结果进 MySQL，AI 点评作答、每轮生成学习方向总结、按薄弱点推荐下轮抽题。
+1. **先练定向题并投递**：先做 [32 道定向必练](self-test/08-定向求职必练.md)，结合 [7天准备与投递](interview/2026-11-15/7天面试准备与投递.md) 边练边投；原题库 154 题用来按 JD 查漏。每题已有详细讲解、口语回答和追问，标「能讲清 / 模糊 / 不会」。线上版 https://jobsearch.hhao1121.cn （有密码，见 server/README.md）支持**多轮记录**：每轮结果进 MySQL，AI 点评作答、每轮生成学习方向总结、按薄弱点推荐下轮抽题。
 2. **填自评矩阵**：把结果填进 [assessment/技能自评矩阵.md](assessment/技能自评矩阵.md) 的「我的自评」列，就能看出每个岗位方向缺什么。
 3. **选岗位方向**：看 [roles/](roles/) 里三个方向的对比，决定主投和保底方向。
 4. **按方向用简历**：投哪个方向，就用 [resume/](resume/) 里对应的版本。
@@ -15,26 +15,26 @@
 ## 目录
 
 ```
-resume/       简历（完整版 = 底座，精简版 = 投递用）
+resume/       最新三版见 2026-11-15，旧简历保留
 roles/        三个岗位方向：画像、考察重点、你的优势和缺口、准备清单
 assessment/   技能自评矩阵（按代码仓库证据预填，等你补自评）
 self-test/    自测题（Java、中间件与数据库、系统设计、AI 应用、Go 与全栈）
 interview/    项目讲述稿、高频追问、行为面
 web/          网页版题库（自测标记 + 语音朗读），在线版：https://claude.ai/artifact/5oGHnLnNrmdfPe7gTRiwoD
 server/       自测系统后端（FastAPI + MySQL + LLM），线上：https://jobsearch.hhao1121.cn
-plan/         8 周计划、投递追踪、内推话术
+plan/         当前求职执行计划、投递追踪、内推话术
 ```
 
 ## 求职作品集（2026.11 新增）
 
-- **开源项目**：[resume-agent-demo](https://github.com/hswzhigao/resume-agent-demo) —— JD→简历语义检索（RAG + 混合召回 + LangGraph 编排 + MCP），52 个测试全绿，评测基线 hit@3=100% / MRR=0.958
+- **开源项目**：[resume-agent-demo](https://github.com/hswzhigao/resume-agent-demo) —— JD→简历语义检索（RAG + 混合召回 + LangGraph 编排 + MCP），52 个测试全绿，12 条合成查询的小样本检索基线 hit@3=100% / MRR=0.958（本地 hash 向量与关键词模式，不代表生产效果）
 - **在线演示**：https://hhao1121.cn/demo/ （Swagger 调试页：https://hhao1121.cn/demo/docs ，库内为合成数据）
 - **定向投递简历**：[resume/定向版/](resume/定向版/README.md)（FDE / Java-IoT / AI 赋能三版，含 docx，差距分析见 [roles/04](roles/04-目标职位差距分析-2026-11.md)）
 
-## 当前结论（2026-11-11）
+## 当前准备方向（2026-11-15）
 
-- **主投**：AI 应用后端 / LLM 平台工程（40 - 50K）
-- **保底**：资深 Java 后端（38 - 45K）
-- **备选**：FDE / AI 解决方案工程师
-- **最大缺口**：AI 效果评估、RAG、JVM 与系统设计、算法题。详见自评矩阵。
-- **资金**：可支撑约 8 个月，不急着接第一个 offer。
+- 优先看企业业务后端／Java 兼 AI，以及保留编码职责的核心开发与技术交付；Agent 岗按工具和服务工程的匹配程度选择。
+- 三版新简历见 [resume/2026-11-15](resume/2026-11-15/README.md)。法至时间已确认截至 2026.11。
+- 先练 32 道定向题与两段主项目，再按真实面试补基础；不以刷完整题库或新做作品作为投递门槛。
+- 不再沿用固定薪资底线、未核实资金续航或等待八周才考虑合适机会的旧规则。
+- [三场模拟](interview/2026-11-15/三场定向模拟面试.md) 与 [技术核对来源](interview/2026-11-15/技术核对来源.md) 可配合使用。
