@@ -1,0 +1,26 @@
+[
+  {
+    "file": "廖志高-AI应用与Agent版-2026-11-15.pdf",
+    "pages": 2,
+    "docx_bytes": 40960,
+    "pdf_bytes": 390209,
+    "pdf_sha256": "26017459a0949f289e882be409a911906f5ab5a9f5e74a2a360208f19665437f",
+    "visual_review": "每页已打开检查，中文可见，无裁切、重叠或跨页残段"
+  },
+  {
+    "file": "廖志高-Java后端版-2026-11-15.pdf",
+    "pages": 2,
+    "docx_bytes": 40855,
+    "pdf_bytes": 380167,
+    "pdf_sha256": "871607b13251300da60334c7ddd14462894f96b9fd5930a94092caaed4dc093d",
+    "visual_review": "每页已打开检查，中文可见，无裁切、重叠或跨页残段"
+  },
+  {
+    "file": "廖志高-核心技术与交付版-2026-11-15.pdf",
+    "pages": 2,
+    "docx_bytes": 40869,
+    "pdf_bytes": 388143,
+    "pdf_sha256": "eec5518ba4477a399452292316792a550845dc5b3008952ba48521ef95830cda",
+    "visual_review": "每页已打开检查，中文可见，无裁切、重叠或跨页残段"
+  }
+]
