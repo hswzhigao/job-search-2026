@@ -39,7 +39,11 @@ asyncio.run(main())
 def duration(p):
     return float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',str(p)]))
 tracks={}
-for mode,questions in [('core',[q for q in DATA['questions'] if q['priority']=='P0']),('full',DATA['questions'])]:
+by_id={q['id']:q for q in DATA['questions']}
+track_specs=[('sprint',[by_id[id] for id in DATA['sprintIds']]),('core',[q for q in DATA['questions'] if q['priority']=='P0']),('full',DATA['questions'])]
+titles={'sprint':'复盘必练 6 题','core':'核心必练 12 题','full':'完整巩固 35 题'}
+revision=DATA.get('audioRevision','review-20261116-v2')
+for mode,questions in track_specs:
     # 标准化各段音频，再拼接，确保章节时间与连续轨道一致。
     parts=[]; chapters=[]; offset=0
     for q in questions:
@@ -50,9 +54,9 @@ for mode,questions in [('core',[q for q in DATA['questions'] if q['priority']=='
         chapters.append({'id':q['id'],'start':round(offset,3),'end':round(offset+seconds,3)})
         offset+=seconds; parts.append("file '"+str(wav)+"'")
     listing=AUDIO/(mode+'.txt'); listing.write_text('\n'.join(parts))
-    target=AUDIO/(mode+'.mp3')
-    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(listing),'-c:a','libmp3lame','-b:a','48k','-metadata','title=沪上阿姨面试冲刺 · '+('核心必练' if mode=='core' else '完整巩固'),'-metadata','artist=面试准备',str(target)],check=True)
-    tracks[mode]={'src':'audio/'+mode+'.mp3','duration':duration(target),'chapters':chapters}
+    target=AUDIO/(mode+'-'+revision+'.mp3')
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(listing),'-c:a','libmp3lame','-b:a','48k','-metadata','title=沪上阿姨面试冲刺 · '+titles[mode],'-metadata','artist=面试准备',str(target)],check=True)
+    tracks[mode]={'src':'audio/'+mode+'-'+revision+'.mp3','revision':revision,'title':titles[mode],'duration':duration(target),'chapters':chapters}
     print(mode,round(tracks[mode]['duration']/60,1),'minutes',flush=True)
 (ROOT/'audio-manifest.json').write_text(json.dumps(tracks,ensure_ascii=False,indent=2))
 for path in AUDIO.glob('*.wav'): path.unlink()
