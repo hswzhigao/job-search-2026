@@ -54,7 +54,7 @@ function chapterMove(dir){const at=Math.max(0,chapters.findIndex(c=>audio.curren
 function savePosition(){if(audio.currentSrc&&pendingSeek===null&&Number.isFinite(audio.currentTime)){state.positions[state.track]=audio.ended?0:audio.currentTime;persist();}}
 function mediaState(){if(!('mediaSession'in navigator))return;try{navigator.mediaSession.playbackState=audio.paused?'paused':'playing';if(Number.isFinite(audio.duration)&&audio.duration>0)navigator.mediaSession.setPositionState({duration:audio.duration,playbackRate:audio.playbackRate,position:Math.max(0,Math.min(audio.currentTime,audio.duration))});}catch{}}
 try{
- const res=await fetch('content.json?v=review-20261116-v2');if(!res.ok)throw new Error('题目文件加载失败');data=await res.json();
+ const res=await fetch('content.json?v=fullstack-20261117-v3');if(!res.ok)throw new Error('题目文件加载失败');data=await res.json();
  const search=$('#search');
  $$('[data-check]').forEach(el=>{el.checked=!!state.checks[el.dataset.check];el.addEventListener('change',()=>{state.checks[el.dataset.check]=el.checked;persist();});});
  document.addEventListener('input',e=>{if(e.target.dataset.note){state.notes[e.target.dataset.note]=e.target.value;persist();}});
@@ -83,7 +83,7 @@ try{
   if(simStart!==null){const elapsed=(Date.now()-simStart)/1000;let idx=data.timeline.map(t=>t[3]).findIndex(x=>elapsed<x);$('#sim-clock').textContent=format(Math.max(0,Math.ceil(1800-elapsed)));$('#sim-stage').textContent=idx<0?'时间到，请做简短收尾':data.timeline[idx][1];$$('.timeline button').forEach((b,i)=>b.classList.toggle('current',i===idx));if(elapsed>=1800){simStart=null;toast('30 分钟结束，记录三个待改进点。');}}
  }
  tick();setInterval(tick,1000);
- const ar=await fetch('audio-manifest.json?v=review-20261116-v2');if(!ar.ok)throw new Error('音频文件尚未就绪');tracks=await ar.json();if(state.audioRevision!==tracks.core.revision){state.positions={};state.audioRevision=tracks.core.revision;state.track='sprint';}
+ const ar=await fetch('audio-manifest.json?v=fullstack-20261117-v3');if(!ar.ok)throw new Error('音频文件尚未就绪');tracks=await ar.json();if(state.audioRevision!==tracks.core.revision){state.positions={};state.audioRevision=tracks.core.revision;state.track='sprint';}
  const speeds=[...$('#speed').options].map(o=>Number(o.value));if(!speeds.includes(state.rate))state.rate=1;$('#speed').value=String(state.rate);
  $('#track').onchange=e=>{const playing=!audio.paused;useTrack(e.target.value);if(playing)play();};
  $('#speed').onchange=e=>{state.rate=Number(e.target.value);audio.playbackRate=state.rate;persist();mediaState();};
