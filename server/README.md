@@ -66,3 +66,11 @@ ssh -i ~/.ssh/mingren_lighthouse_ed25519 ubuntu@hhao1121.cn 'sudo systemctl rest
 
 编辑服务器 `/opt/selftest-server/.env` 的 `LLM_PROVIDERS`（保持一行、无空格），然后
 `sudo systemctl restart selftest`。前端刷新后模型下拉自动更新。key 只存在服务器上，不进 git、不下发给浏览器。
+
+## 技术名词笔记（2026-11-17）
+
+页面 `/tech-notes/`，接口 `GET /api/tech-notes?include_deleted=true`、`GET/PUT /api/tech-notes/{UUID}`。PUT 传 `revision`、`title`、`body`、`deleted`；`revision=0` 创建，其余修改要求当前版本相符。冲突返回 409 和当前记录。删除为软删除，恢复也走版本检查。
+
+新增 `tech_note` 表，MySQL 正文为 MEDIUMTEXT，支持多行与 emoji；UTC 时间、版本与软删除一同保存。接口继续校验 X-Token、拒绝跨站 Origin，响应不缓存。通过 `nginx-tech-notes.conf.example` 中的专用 Basic Auth 代理，浏览器沿用站点登录，不需要填第二个令牌。代理覆盖客户端的 X-Token，并从 root-only snippet 注入后端令牌；轮换 APP_TOKEN 时须同步 snippet 并 reload nginx。原 `/api/` 的认证规则保持原样。
+
+笔记为该私人站点的共享数据，并非按 Basic 用户隔离。上线时重启 selftest 自动创建新表；建议先备份后端文件与 Nginx 配置，`nginx -t` 成功后 reload，再验证真实 MySQL 写入与读回。笔记不会写入题库、作答、轮次等原有表。

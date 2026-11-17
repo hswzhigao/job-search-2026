@@ -12,6 +12,7 @@ from . import llm, schemas, sync as syncmod, tts as ttsmod
 from .config import settings
 from .db import SessionLocal, get_db, init_db
 from .models import Attempt, Question, QuestionSet, Round, RoundSummary
+from .notes import build_notes_router
 
 
 @asynccontextmanager
@@ -34,6 +35,9 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 def require_token(x_token: str = Header(default="")):
     if not hmac.compare_digest(x_token, settings.app_token):
         raise HTTPException(401, "unauthorized")
+
+
+app.include_router(build_notes_router(require_token))
 
 
 def resolve_question(db: Session, key: str) -> tuple[Question, QuestionSet]:
