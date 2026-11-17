@@ -9,6 +9,7 @@
 - 2026-11-16 连通性检查：站点返回 HTTP 401 登录认证，`/api/health` 返回 `{"ok":true}`；本地生成不会自动部署，发布步骤见 [后端 README](../server/README.md#部署服务器-hhao1121cn)
 - 2026-11-17：[沪上阿姨面试后专项学习](https://jobsearch.hhao1121.cn/learning-agent-20261117/)（16 个专题、四个教学实验、七天计划与连续听学；独立于面试准备页）
 - [技术名词笔记](https://jobsearch.hhao1121.cn/tech-notes/)：MySQL 保存，多行编辑、搜索、回收站、导出导入；断网草稿留在本机。
+- 2026-11-18 15:00：[特易资讯面试专题](https://jobsearch.hhao1121.cn/interview-topease-20261118/)（6 道必练、4 道加练、审批与指标示例、连续听学）。
 - 旧 Artifact 版：仅作历史参考，后续使用正式站点
 - 本地打开：直接用浏览器打开 `web/index.html`
 - 工作方式评估：直接用浏览器打开 `web/work-fit.html`
