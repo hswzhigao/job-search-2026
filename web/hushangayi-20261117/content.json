@@ -893,6 +893,10 @@
     [
       "DimAgent 公开产品介绍（不证明个人贡献）",
       "https://dimagent.com/"
+    ],
+    [
+      "海纳 AI 合作案例（非技术岗面经）",
+      "https://www.hina.com/m/blog/380"
     ]
   ],
   "sprintIds": [
@@ -911,5 +915,18 @@
     "source": "本人本轮明确确认",
     "fact": "一选系统后期前后端迭代由本人通过 AI Coding 完成，覆盖后端、hire-pc-fe 和 hire-mobile-fe。",
     "scope": "后期迭代职责；未指定开始月份，不推定整个系统从零或全部历史成果归个人。"
+  },
+  "interviewProcess": {
+    "source": "本人 2026-11-17 确认",
+    "current": "线上视频面试",
+    "next": "线上通过后安排线下面试",
+    "durationConfirmed": false
+  },
+  "publicInterviewResearch": {
+    "date": "2026-11-17",
+    "finding": "未找到可核验的同岗位线上一面详细原始面经；不是断言网上不存在。",
+    "basis": "准备题为邀请与 JD 推演，非公司真题。",
+    "reference": "https://www.hina.com/m/blog/380",
+    "referenceScope": "供应商合作介绍，不是候选人面经，不证明本轮为 AI 面试。"
   }
 }
