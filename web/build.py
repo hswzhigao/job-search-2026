@@ -5,8 +5,8 @@
     pip3 install markdown
     python3 web/build.py
 
-改了题目或讲解后重新运行一次即可。生成的 index.html 不依赖任何外部文件，
-可以直接用浏览器打开，或者放到任意静态服务器（如 nginx）上。
+改了题目或讲解后重新运行一次即可。题库内容嵌入 index.html；后台听学依赖 shared/ 资源和受保护的 /api/listen 服务。
+本地可查看题库，完整听学需通过部署站点或带 API 代理的开发服务器访问。
 """
 import json
 import re

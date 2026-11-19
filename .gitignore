@@ -6,3 +6,5 @@ server/**/__pycache__/
 server/selftest.db
 server/tts-cache/
 .pytest_cache/
+
+server/listening-cache/

@@ -13,6 +13,7 @@ from .config import settings
 from .db import SessionLocal, get_db, init_db
 from .models import Attempt, Question, QuestionSet, Round, RoundSummary
 from .notes import build_notes_router
+from . import listening
 
 
 @asynccontextmanager
@@ -24,7 +25,10 @@ async def lifespan(_: FastAPI):
             print("[sync]", syncmod.sync_all(settings.sync_dir, db))
         finally:
             db.close()
-    yield
+    try:
+        yield
+    finally:
+        await listening.manager.close()
 
 
 app = FastAPI(title="selftest-server", lifespan=lifespan)
@@ -38,6 +42,7 @@ def require_token(x_token: str = Header(default="")):
 
 
 app.include_router(build_notes_router(require_token))
+app.include_router(listening.build_listening_router(require_token))
 
 
 def resolve_question(db: Session, key: str) -> tuple[Question, QuestionSet]:

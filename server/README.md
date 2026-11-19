@@ -74,3 +74,15 @@ ssh -i ~/.ssh/mingren_lighthouse_ed25519 ubuntu@hhao1121.cn 'sudo systemctl rest
 新增 `tech_note` 表，MySQL 正文为 MEDIUMTEXT，支持多行与 emoji；UTC 时间、版本与软删除一同保存。接口继续校验 X-Token、拒绝跨站 Origin，响应不缓存。通过 `nginx-tech-notes.conf.example` 中的专用 Basic Auth 代理，浏览器沿用站点登录，不需要填第二个令牌。代理覆盖客户端的 X-Token，并从 root-only snippet 注入后端令牌；轮换 APP_TOKEN 时须同步 snippet 并 reload nginx。原 `/api/` 的认证规则保持原样。
 
 笔记为该私人站点的共享数据，并非按 Basic 用户隔离。上线时重启 selftest 自动创建新表；建议先备份后端文件与 Nginx 配置，`nginx -t` 成功后 reload，再验证真实 MySQL 写入与读回。笔记不会写入题库、作答、轮次等原有表。
+
+## 全站后台听学（2026-11-19）
+
+`/api/listen/tracks` 接受标题、音色与章节正文，立即返回异步任务；`GET /api/listen/tracks/{id}` 查询进度；`GET/HEAD /api/listen/tracks/{id}/file` 返回完整 `audio/mpeg` 文件，支持 Range 206 和下载。动态题库、名词本、评估与看板使用 `web/shared/background-audio.js`；面试专题沿用已生成的连续 MP3。
+
+浏览器需要先完成生成并手动播放，再切后台。播放依赖原生音频，不依赖逐句 JS 回调或 Web Speech。MediaSession 用于锁屏控制；可用时声明 AudioSession playback，不作为后台播放的唯一依赖。真实手机系统策略仍需在对应设备验证，不承诺所有应用内浏览器无条件持续运行。
+
+部署需要系统 ffmpeg/ffprobe 与现有 edge-tts。`LISTEN_CACHE_DIR` 默认 `./listening-cache`，位于站点静态目录之外；目录 0700、请求与音频 0600。缓存包含待合成文本、章节与音频，运维备份与清理应按私人数据处理，不得映射为公开静态目录。当前内容哈希复用缓存，一次构建、最多六个排队任务、三个合成并发；章节分段不超过 900 字，完整内容总上限 250000 字，超限拒绝而不静默截断。失败可重试，服务重启后轮询恢复未完成任务。
+
+Nginx 为 `/api/listen` 配置与 `/api/tech-notes` 同样的 Basic Auth，覆盖客户端 X-Token，从现有 root-only `tech-notes-token.conf` 注入后端令牌。显式转发协议并允许 2m 请求；未登录不得访问任务和音频，原 `/api/` 认证不变。新增路由不改数据库。
+
+验证包含完整输入不被截断、任务缓存、失败重试、重启恢复、鉴权、跨站拒绝、真实音频 Range/HEAD/416、浏览器脚本暂停时跨章节持续播放、SPA 导航不打断、名词本与手机布局。

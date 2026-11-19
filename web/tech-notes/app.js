@@ -100,6 +100,13 @@
     } finally { $('#refresh').disabled=false; }
   }
   function download(data,name) { const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000); }
+  function listenNotes(items) {
+    const chapters=items.filter(n=>!n.deleted).map(n=>({label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+n.body}));
+    void BackgroundAudio.play({title:items.length===1?(items[0].title||'技术笔记'):'我的技术名词笔记',chapters});
+  }
+  $('#listen-note').onclick=()=>{const n=current();if(n)listenNotes([n]);};
+  $('#listen-all').onclick=()=>listenNotes(all());
+  BackgroundAudio.setReader(()=>{const n=current();return {title:n?.title||'技术笔记',chapters:n?[{label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+n.body}]:[]};});
   $('#new').onclick=$('#first-note').onclick=newNote;
   $('#search').oninput=list; $('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)choose(b.dataset.id);};
   $('#title').oninput=$('#body').oninput=edit;

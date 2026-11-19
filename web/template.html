@@ -141,11 +141,9 @@
   <nav class="side" id="nav"></nav>
   <main id="main"></main>
 </div>
-<div class="player hidden" id="player">
-  <span class="now" id="player-now">朗读中</span>
-  <button id="player-pause">暂停</button>
-  <button id="player-stop">停止</button>
-</div>
+<link rel="stylesheet" href="/shared/background-audio.css?v=20261119">
+<script src="/shared/audio-session.js?v=20261119"></script>
+<script src="/shared/background-audio.js?v=20261119"></script>
 <script>
 const DATA = /*__DATA__*/null;
 
@@ -176,94 +174,20 @@ function plain(html) {
 }
 function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
-/* ---------- 语音朗读（浏览器自带 Web Speech API） ---------- */
-const synth = window.speechSynthesis;
-const ttsSupported = !!(synth && window.SpeechSynthesisUtterance);
-let voices = [];
-function loadVoices() {
-  if (!ttsSupported) return;
-  voices = synth.getVoices().filter(v => /^zh/i.test(v.lang));
-  const sel = document.getElementById("voice");
-  if (sel) fillVoices(sel);
-}
-if (ttsSupported) { loadVoices(); synth.onvoiceschanged = loadVoices; }
-function fillVoices(sel) {
-  sel.innerHTML = voices.length
-    ? voices.map(v => `<option value="${esc(v.name)}" ${v.name === prefs.voice ? "selected" : ""}>${esc(v.name)}</option>`).join("")
-    : `<option value="">默认中文语音</option>`;
-}
-function pickVoice() {
-  return voices.find(v => v.name === prefs.voice) || voices.find(v => /zh[-_]CN/i.test(v.lang)) || voices[0] || null;
-}
-function chunks(text) {
-  const out = []; let buf = "";
-  for (const part of text.split(/(?<=[。！？；!?;])/)) {
-    if ((buf + part).length > 140 && buf) { out.push(buf); buf = ""; }
-    buf += part;
-    while (buf.length > 180) { out.push(buf.slice(0, 180)); buf = buf.slice(180); }
-  }
-  if (buf.trim()) out.push(buf);
-  return out;
-}
-
-const player = { queue: [], idx: 0, paused: false, active: false, current: null };
+/* ---------- 后台连续 MP3；一份队列先生成一条完整音频 ---------- */
 function speakQueue(items) {
-  if (!serverVoice() && !ttsSupported) { showNotice(); return; }
-  stopSpeaking();
-  player.queue = items.flatMap(it => chunks(it.text).map(t => ({ text: t, cardId: it.cardId, label: it.label })));
-  player.idx = 0; player.active = true; player.paused = false;
-  document.getElementById("player").classList.remove("hidden");
-  document.getElementById("player-pause").textContent = "暂停";
-  next();
+  const title = document.querySelector("main h1")?.textContent || "面试学习";
+  BackgroundAudio.play({title, voice: prefs.ttsVoice === "web" ? "yunxi" : prefs.ttsVoice,
+    rate: prefs.rate, chapters: items.map(it=>({label:it.label||title,text:it.text})),
+    onChapter:index=>highlight(items[index]?.cardId)});
 }
-function next() {
-  if (!player.active) return;
-  if (player.idx >= player.queue.length) { stopSpeaking(); return; }
-  const item = player.queue[player.idx];
-  highlight(item.cardId);
-  document.getElementById("player-now").textContent = item.label || "朗读中";
-  if (serverVoice()) { speakServerChunk(item); return; }
-  speakWebChunk(item);
-}
-function speakWebChunk(item) {
-  const u = new SpeechSynthesisUtterance(item.text);
-  u.lang = "zh-CN"; u.rate = prefs.rate;
-  const v = pickVoice(); if (v) u.voice = v;
-  u.onend = () => { if (player.current === u) { player.idx++; next(); } };
-  u.onerror = () => { if (player.current === u && player.active) { player.idx++; next(); } };
-  player.current = u;
-  synth.speak(u);
-}
-function stopSpeaking() {
-  player.active = false; player.current = null;
-  stopAudio();
-  if (ttsSupported) synth.cancel();
-  highlight(null);
-  document.getElementById("player").classList.add("hidden");
-}
-function togglePause() {
-  if (!player.active) return;
-  if (serverVoice() && audioEl) {
-    if (player.paused) { audioEl.play(); player.paused = false; document.getElementById("player-pause").textContent = "暂停"; }
-    else { audioEl.pause(); player.paused = true; document.getElementById("player-pause").textContent = "继续"; }
-    return;
-  }
-  if (player.paused) { synth.resume(); player.paused = false; document.getElementById("player-pause").textContent = "暂停"; }
-  else { synth.pause(); player.paused = true; document.getElementById("player-pause").textContent = "继续"; }
-}
+function stopSpeaking() { BackgroundAudio.stop(); highlight(null); }
 let lastHi = null;
 function highlight(cardId) {
-  if (lastHi) lastHi.classList.remove("reading");
+  if(lastHi) lastHi.classList.remove("reading");
   lastHi = cardId ? document.getElementById(cardId) : null;
-  if (lastHi) { lastHi.classList.add("reading"); lastHi.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if(lastHi) lastHi.classList.add("reading");
 }
-document.getElementById("player-pause").onclick = togglePause;
-document.getElementById("player-stop").onclick = stopSpeaking;
-function showNotice() {
-  const n = document.getElementById("tts-note");
-  if (n) n.textContent = "当前浏览器不支持语音朗读，请换用 Chrome、Edge 或 Safari。";
-}
-
 function questionSpeech(set, q, withPoints) {
   let t = `第${q.n}题。${plain(q.q)}`;
   if (withPoints && q.points) t += `。要点：${plain(q.points)}`;
@@ -306,10 +230,10 @@ function ttsControls(extra) {
 }
 function bindTtsControls() {
   const r = document.getElementById("rate");
-  if (r) r.oninput = () => { prefs.rate = parseFloat(r.value); document.getElementById("rate-v").textContent = prefs.rate + "×"; savePrefs(); };
+  if (r) r.oninput = () => { prefs.rate = parseFloat(r.value); document.getElementById("rate-v").textContent = prefs.rate + "×"; savePrefs(); BackgroundAudio.setRate(prefs.rate); };
   const sel = document.getElementById("tts-voice");
   if (sel) sel.onchange = () => { prefs.ttsVoice = sel.value; savePrefs(); };
-  if (!serverVoice() && !ttsSupported) showNotice();
+  const note=document.getElementById("tts-note"); if(note) note.textContent="连续 MP3 · 准备好后点播放，可切后台";
 }
 
 function renderOverview() {
@@ -348,7 +272,7 @@ function renderSet(set) {
     ${progressBar(c)}
     <div class="toolbar">
       ${ttsControls(`
-        <button class="btn primary" id="read-all">连续朗读</button>
+        <button class="btn primary" id="read-all">后台连续听</button>
         <label><input type="checkbox" id="with-points" ${prefs.withPoints ? "checked" : ""}> 含要点</label>
         <label><input type="checkbox" id="only-weak" ${prefs.onlyWeak ? "checked" : ""}> 只看没掌握的</label>`)}
     </div>`;
@@ -398,7 +322,7 @@ function renderGuidePage() {
   const g = DATA.guides.ai;
   const items = Object.values(g.items).sort((a, b) => a.n - b.n);
   let html = `<h1>AI 应用 ${items.length} 题讲解</h1>
-    <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-guide-all">连续朗读全部讲解</button>`)}</div>
+    <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-guide-all">后台连续听全部讲解</button>`)}</div>
     <div class="guide">${g.intro}</div>`;
   let group = null;
   for (const it of items) {
@@ -420,7 +344,7 @@ function renderDoc(d) {
   const c = docCount(d);
   return `<h1>${esc(d.title)}</h1>
     ${c.total ? `<p class="lead" id="doc-lead">已完成 ${c.done} / ${c.total} 项，勾选状态保存在当前浏览器里。</p>` : ""}
-    <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-doc">🔊 朗读本页</button>`)}</div>
+    <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-doc">🔊 后台听本页</button>`)}</div>
     <div class="doc" id="doc-body">${d.html}</div>`;
 }
 function bindDoc(d) {
@@ -450,7 +374,6 @@ function bindDoc(d) {
 }
 
 function render() {
-  stopSpeaking();
   const id = route();
   renderNav(id);
   const main = document.getElementById("main");
@@ -554,42 +477,9 @@ async function apiBlob(path, opts = {}) {
   return res.blob();
 }
 
-/* ---------- 服务器自然人声（edge-tts），失败自动回退浏览器语音 ---------- */
-const TTS_VOICES = [
-  ["yunxi", "云希 · 男声（自然讲解）"],
-  ["yunjian", "云健 · 男声（活力）"],
-  ["xiaoxiao", "晓晓 · 女声（温暖）"],
-  ["yunyang", "云扬 · 男声（播音）"],
-  ["web", "浏览器语音（离线）"],
-];
-function serverVoice() { return remoteOn() && prefs.ttsVoice !== "web"; }
-function ttsNote(msg) { const n = document.getElementById("tts-note"); if (n) n.textContent = msg; }
-
-let audioEl = null, audioUrl = null, ttsFallbackShown = false;
-function stopAudio() {
-  if (audioEl) { audioEl.onended = null; audioEl.onerror = null; audioEl.pause(); audioEl = null; }
-  if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
-}
-async function speakServerChunk(item) {
-  const ratePct = Math.round((prefs.rate - 1) * 100);
-  try {
-    const blob = await apiBlob("/tts", { method: "POST", body: JSON.stringify({ text: item.text, voice: prefs.ttsVoice, rate: ratePct }) });
-    if (!player.active) return;
-    stopAudio();
-    audioUrl = URL.createObjectURL(blob);
-    audioEl = new Audio(audioUrl);
-    const me = audioEl;
-    audioEl.onended = () => { if (player.current === me && player.active) { player.idx++; next(); } };
-    audioEl.onerror = () => { if (player.current === me && player.active) { player.idx++; next(); } };
-    player.current = me;
-    await me.play();
-  } catch (e) {
-    if (!player.active) return;
-    if (!ttsFallbackShown) { ttsNote("服务器语音不可用，已切换浏览器语音"); ttsFallbackShown = true; }
-    speakWebChunk(item);
-  }
-}
-
+/* ---------- 连续音频音色，播放速度由原生播放器处理 ---------- */
+const TTS_VOICES = [["yunxi","云希 · 男声"],["yunjian","云健 · 男声"],["xiaoxiao","晓晓 · 女声"],["yunyang","云扬 · 男声"]];
+if(!TTS_VOICES.some(([id])=>id===prefs.ttsVoice)) prefs.ttsVoice="yunxi";
 function remoteStatus(ok, msg) {
   const el = document.getElementById("remote-status");
   if (el) el.textContent = (ok ? "● " : "○ ") + msg;
