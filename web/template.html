@@ -141,9 +141,9 @@
   <nav class="side" id="nav"></nav>
   <main id="main"></main>
 </div>
-<link rel="stylesheet" href="/shared/background-audio.css?v=20261119">
-<script src="/shared/audio-session.js?v=20261119"></script>
-<script src="/shared/background-audio.js?v=20261119"></script>
+<link rel="stylesheet" href="/shared/background-audio.css?v=20261120">
+<script src="/shared/audio-session.js?v=20261120"></script>
+<script src="/shared/background-audio.js?v=20261120"></script>
 <script>
 const DATA = /*__DATA__*/null;
 
@@ -152,7 +152,7 @@ const STORE_KEY = "jobprep:v1";
 let marks = {};
 try { marks = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { marks = {}; }
 function saveMarks() { try { localStorage.setItem(STORE_KEY, JSON.stringify(marks)); } catch (e) {} }
-let prefs = { rate: 1.1, withPoints: true, onlyWeak: false, voice: "", ttsVoice: "yunxi" };
+let prefs = { rate: 1.1, withPoints: true, onlyWeak: false, listenMode: "full", voice: "", ttsVoice: "yunxi" };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(STORE_KEY + ":prefs") || "{}")); } catch (e) {}
 let tasks = {};
 try { tasks = JSON.parse(localStorage.getItem(STORE_KEY + ":tasks") || "{}") || {}; } catch (e) { tasks = {}; }
@@ -194,6 +194,48 @@ function questionSpeech(set, q, withPoints) {
   return t;
 }
 function guideSpeech(g) { return `第${g.n}题讲解。${g.title}。${plain(g.html)}`; }
+const LISTEN_MODES = [["full", "讲解＋口语回答"], ["spoken", "只听口语回答"], ["explanation", "只听详细讲解"], ["questions", "题目与要点"]];
+if (!LISTEN_MODES.some(([id]) => id === prefs.listenMode)) prefs.listenMode = "full";
+function listenModeControl() {
+  return `<label>收听内容 <select id="listen-mode">${LISTEN_MODES.map(([id,label]) => `<option value="${id}" ${prefs.listenMode===id?"selected":""}>${label}</option>`).join("")}</select></label>`;
+}
+function weakControl() {
+  return `<label><input type="checkbox" id="only-weak" ${prefs.onlyWeak ? "checked" : ""}> 只听没掌握的</label>`;
+}
+function lessonQueue(sets, mode = prefs.listenMode, startKey = null) {
+  const items = []; let started = !startKey;
+  for (const set of sets) for (const q of allQuestions(set)) {
+    const key = `${set.id}-${q.n}`;
+    if (key === startKey) started = true;
+    if (!started || (prefs.onlyWeak && marks[key] === "ok")) continue;
+    const g = DATA.guides[set.id]?.items[q.n];
+    let text = `第${q.n}题。${plain(q.q)}。`;
+    if (mode === "questions") text = questionSpeech(set, q, prefs.withPoints);
+    else {
+      if (mode !== "spoken" && g?.html) text += `详细讲解。${plain(g.html)}。`;
+      if (mode !== "explanation" && g?.spoken) text += `口语回答示例。${plain(g.spoken)}。`;
+      if (!g || (mode === "spoken" ? !g.spoken : mode === "explanation" ? !g.html : !g.html && !g.spoken)) text += `参考要点。${plain(q.points || "暂无参考内容")}。`;
+    }
+    items.push({text, cardId:`card-${key}`, label:`${set.title} · 第${q.n}题 · ${plain(q.q)}`});
+  }
+  return items;
+}
+function readFrom(setId, n) {
+  const set = DATA.sets.find(s => s.id === setId);
+  speakQueue(lessonQueue([set], prefs.listenMode, `${setId}-${n}`));
+}
+function pageListening() {
+  const id = route(), set = DATA.sets.find(s => s.id === id);
+  if (set || id === "overview" || id === "guide-ai") {
+    const sets = set ? [set] : id === "guide-ai" ? DATA.sets.filter(s => s.id === "ai") : DATA.sets;
+    return {title:`${set?.title || (id === "guide-ai" ? "AI 应用讲解" : "全部面试题库")} · ${LISTEN_MODES.find(([v]) => v === prefs.listenMode)[1]}`,
+      voice:prefs.ttsVoice, rate:prefs.rate, chapters:lessonQueue(sets).map(it => ({label:it.label,text:it.text}))};
+  }
+  const doc = DATA.docs.find(d => d.id === id);
+  return {title:doc?.title || document.title,voice:prefs.ttsVoice,rate:prefs.rate,
+    chapters:[{label:doc?.title || document.title,text:doc ? plain(doc.html) : BackgroundAudio.textOf(document.getElementById("main"))}]};
+}
+BackgroundAudio.setReader(pageListening);
 
 /* ---------- 页面渲染 ---------- */
 function route() {
@@ -233,6 +275,10 @@ function bindTtsControls() {
   if (r) r.oninput = () => { prefs.rate = parseFloat(r.value); document.getElementById("rate-v").textContent = prefs.rate + "×"; savePrefs(); BackgroundAudio.setRate(prefs.rate); };
   const sel = document.getElementById("tts-voice");
   if (sel) sel.onchange = () => { prefs.ttsVoice = sel.value; savePrefs(); };
+  const mode = document.getElementById("listen-mode");
+  if (mode) mode.onchange = () => { prefs.listenMode = mode.value; savePrefs(); };
+  const weak = document.getElementById("only-weak");
+  if (weak) weak.onchange = e => { prefs.onlyWeak = e.target.checked; savePrefs(); render(); };
   const note=document.getElementById("tts-note"); if(note) note.textContent="连续 MP3 · 准备好后点播放，可切后台";
 }
 
@@ -245,6 +291,8 @@ function renderOverview() {
   const all = DATA.sets.reduce((a, s) => { const c = counts(s); for (const k in c) a[k] = (a[k] || 0) + c[k]; return a; }, {});
   return `
     <h1>总览</h1>
+    <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-overview">连续听全部 186 题</button>${listenModeControl()}${weakControl()}`)}</div>
+    <p class="note">默认按题连续播放详细讲解和口语回答；也可选择只听回答。首次生成完成后开始播放，再切后台或锁屏。</p>
     <p class="lead"><a href="#targeted">先练定向求职必练题</a> · <a href="#sprint">7 天准备与投递</a> · <a href="#mock">三场模拟面试</a></p>
     <p class="lead">每道题先自己讲 1 - 2 分钟，再展开要点对照，标记「能讲清 / 模糊 / 不会」。标记只保存在当前浏览器里。</p>
     <div class="legend">
@@ -273,9 +321,10 @@ function renderSet(set) {
     <div class="toolbar">
       ${ttsControls(`
         <button class="btn primary" id="read-all">后台连续听</button>
-        <label><input type="checkbox" id="with-points" ${prefs.withPoints ? "checked" : ""}> 含要点</label>
+        ${listenModeControl()}
+        <label><input type="checkbox" id="with-points" ${prefs.withPoints ? "checked" : ""}> 读题时含要点</label>
         <label><input type="checkbox" id="only-weak" ${prefs.onlyWeak ? "checked" : ""}> 只看没掌握的</label>`)}
-    </div>`;
+    </div><p class="note">默认逐题听「讲解＋口语回答」，一条完整音频连续播放；也可从任意题开始。先等生成完成并开始播放，再切后台或锁屏。</p>`;
   for (const sec of set.sections) {
     const qs = sec.questions.filter(q => !prefs.onlyWeak || marks[set.id + "-" + q.n] !== "ok");
     if (!qs.length) continue;
@@ -301,6 +350,7 @@ function renderCard(set, q, g) {
       ${q.points ? `<button class="btn small" onclick="toggle('pts-${key}')">要点</button>` : ""}
       ${g ? `<button class="btn small" onclick="toggle('gd-${key}')">详细讲解</button>` : ""}
       ${g && g.spoken ? `<button class="btn small" onclick="toggle('sp-${key}')">口语回答</button>` : ""}
+      <button class="btn small" onclick="readFrom('${set.id}',${q.n})">▶ 从本题连续听</button>
       <button class="btn small" onclick="readQuestion('${set.id}',${q.n})">🔊 读题</button>
       ${g ? `<button class="btn small" onclick="readGuide('${set.id}',${q.n})">🔊 读讲解</button>` : ""}
       ${g && g.spoken ? `<button class="btn small" onclick="readSpoken('${set.id}',${q.n})">🔊 读回答</button>` : ""}
@@ -322,14 +372,14 @@ function renderGuidePage() {
   const g = DATA.guides.ai;
   const items = Object.values(g.items).sort((a, b) => a.n - b.n);
   let html = `<h1>AI 应用 ${items.length} 题讲解</h1>
-    <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-guide-all">后台连续听全部讲解</button>`)}</div>
+    <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-guide-all">后台连续听</button>${listenModeControl()}${weakControl()}`)}</div>
     <div class="guide">${g.intro}</div>`;
   let group = null;
   for (const it of items) {
     if (it.group !== group) { group = it.group; html += `<h2 class="section">${esc(group)}</h2>`; }
     html += `<div class="card guide" id="card-guide-${it.n}">
       <div class="q"><span class="q-num">${it.n}.</span><div>${esc(it.title)}</div></div>
-      <div class="actions"><span class="spacer"></span><button class="btn small" onclick="readGuide('ai',${it.n},'card-guide-${it.n}')">🔊 朗读本题讲解</button></div>
+      <div class="actions"><span class="spacer"></span><button class="btn small" onclick="readFrom('ai',${it.n})">▶ 从本题连续听</button><button class="btn small" onclick="readGuide('ai',${it.n},'card-guide-${it.n}')">🔊 朗读本题讲解</button><button class="btn small" onclick="readSpoken('ai',${it.n})">🔊 读口语回答</button></div>
       <div class="panel-body">${it.html}<h4>口语回答</h4>${it.spoken || ""}</div></div>`;
   }
   for (const ex of g.extras) html += `<h2 class="section">${esc(ex.name)}</h2><div class="card guide">${ex.html}</div>`;
@@ -380,24 +430,24 @@ function render() {
   const doc = (DATA.docs || []).find(d => d.id === id);
   if (doc) { main.innerHTML = renderDoc(doc); bindDoc(doc); }
   else if (id === "rounds") main.innerHTML = renderRounds();
-  else if (id === "overview") main.innerHTML = renderOverview();
+  else if (id === "overview") {
+    main.innerHTML = renderOverview();
+    document.getElementById("read-overview").onclick = () => speakQueue(lessonQueue(DATA.sets));
+    bindTtsControls();
+  }
   else if (id === "guide-ai") {
     main.innerHTML = renderGuidePage();
     document.getElementById("read-guide-all").onclick = () => {
-      const g = DATA.guides.ai;
-      speakQueue(Object.values(g.items).sort((a, b) => a.n - b.n)
-        .map(it => ({ text: guideSpeech(it), cardId: "card-guide-" + it.n, label: `讲解 ${it.n}. ${it.title}` })));
+      speakQueue(lessonQueue(DATA.sets.filter(s => s.id === "ai")));
     };
     bindTtsControls();
   } else {
     const set = DATA.sets.find(s => s.id === id);
     main.innerHTML = renderSet(set);
     document.getElementById("read-all").onclick = () => {
-      const qs = set.sections.flatMap(s => s.questions).filter(q => !prefs.onlyWeak || marks[set.id + "-" + q.n] !== "ok");
-      speakQueue(qs.map(q => ({ text: questionSpeech(set, q, prefs.withPoints), cardId: `card-${set.id}-${q.n}`, label: `第 ${q.n} 题` })));
+      speakQueue(lessonQueue([set]));
     };
     document.getElementById("with-points").onchange = e => { prefs.withPoints = e.target.checked; savePrefs(); };
-    document.getElementById("only-weak").onchange = e => { prefs.onlyWeak = e.target.checked; savePrefs(); render(); };
     bindTtsControls();
   }
   window.scrollTo(0, 0);
