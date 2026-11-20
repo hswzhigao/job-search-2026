@@ -1,0 +1,35 @@
+[
+  {
+    "name": "Java后端版",
+    "characters": 1915,
+    "reference": "/Users/chigo.liao/Documents/chigo/job-search-2026/resume/2026-11-15/廖志高-Java后端版-2026-11-15.docx",
+    "reference_sha256": "5f3f0c91e87b1c6d1c1d7ef8a6618084a85ebf6e0865bebbbe701ad3cb104d2d",
+    "changed_parts": [
+      "docProps/core.xml",
+      "word/document.xml",
+      "word/settings.xml"
+    ]
+  },
+  {
+    "name": "AI应用与Agent版",
+    "characters": 2098,
+    "reference": "/Users/chigo.liao/Documents/chigo/job-search-2026/resume/2026-11-15/廖志高-AI应用与Agent版-2026-11-15.docx",
+    "reference_sha256": "0553f5f11723f0b40e69480325e586c261fd41d9646c61ceef4119fc0856d57c",
+    "changed_parts": [
+      "docProps/core.xml",
+      "word/document.xml",
+      "word/settings.xml"
+    ]
+  },
+  {
+    "name": "核心技术与交付版",
+    "characters": 1895,
+    "reference": "/Users/chigo.liao/Documents/chigo/job-search-2026/resume/2026-11-15/廖志高-核心技术与交付版-2026-11-15.docx",
+    "reference_sha256": "bd86917970c25cc5f94bde7d27f2ed30fa1ab1c1f73ffb48e4d6f91e43f2ab53",
+    "changed_parts": [
+      "docProps/core.xml",
+      "word/document.xml",
+      "word/settings.xml"
+    ]
+  }
+]
