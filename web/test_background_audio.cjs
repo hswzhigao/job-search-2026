@@ -57,6 +57,27 @@ const origin = process.env.PREVIEW_ORIGIN || 'http://127.0.0.1:8773';
     await page.setViewportSize({width:390,height:844});
     await page.screenshot({path:'/tmp/background-audio-20261120-mobile.png'});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.evaluate(()=>location.hash='overview');
+    await page.waitForSelector('.portal-card');
+    assert.equal(await page.locator('button[onclick^="listenPortal"]').count(),8);
+    const portalLinks=await page.locator('.portal-grid a[href]').evaluateAll(as=>as.map(a=>({url:a.getAttribute('href'),target:a.target})));
+    for(const url of ['/interview-yuezhi-20261116/','/interview-hushangayi-20261117/','/interview-topease-20261118/','/learning-agent-20261117/','/tech-notes/','/web/work-fit.html','/简历升级/简历数据支撑看板-2026-11-11.html']){
+      assert(portalLinks.some(a=>a.url===url&&a.target==='_blank'),url);
+    }
+    await page.locator('button[onclick="listenPortal(0,this)"]').click();
+    await page.waitForFunction(()=>BackgroundAudio.audio.currentSrc.includes('/interview-yuezhi-20261116/audio/')&&!BackgroundAudio.audio.paused);
+    const staticSource=await page.evaluate(()=>BackgroundAudio.audio.src);
+    await page.evaluate(()=>{BackgroundAudio.audio.currentTime=10;});
+    await page.reload();await page.locator('#bg-launch').click();await page.locator('#ba-resume').click();
+    await page.waitForFunction(()=>!BackgroundAudio.audio.paused&&BackgroundAudio.audio.currentTime>=9);
+    assert.equal(await page.evaluate(()=>BackgroundAudio.audio.src),staticSource);
+    await page.evaluate(()=>location.hash='java');
+    assert.equal(await page.evaluate(()=>BackgroundAudio.audio.src),staticSource);
+    assert.equal(await page.evaluate(()=>BackgroundAudio.audio.paused),false);
+    await page.evaluate(()=>location.hash='overview');
+    await page.screenshot({path:'/tmp/overview-portal-mobile.png'});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    console.log('PASS portal: all page links, eight listening entries, native topic audio, reload resume, SPA navigation and mobile layout');
     for(const path of ['interview-yuezhi-20261116','interview-hushangayi-20261117','learning-agent-20261117','interview-topease-20261118']){
       await page.goto(origin+'/'+path+'/');
       await page.waitForFunction(()=>document.querySelector('audio')?.readyState>=1);

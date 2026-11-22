@@ -134,6 +134,10 @@
   .ai-box textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; }
   .conn-input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; }
   .remote-note { font-size: 13px; color: var(--muted); }
+  .portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin-bottom:20px}
+  .portal-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+  .portal-card h3{font-size:17px;margin:0 0 6px}.portal-card p{font-size:13px;color:var(--muted);margin:0 0 12px}
+  .portal-card a{color:var(--accent)}.portal-card .actions{margin-top:8px}.portal-card select{width:100%;max-width:100%;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -143,7 +147,7 @@
 </div>
 <link rel="stylesheet" href="/shared/background-audio.css?v=20261120">
 <script src="/shared/audio-session.js?v=20261120"></script>
-<script src="/shared/background-audio.js?v=20261120"></script>
+<script src="/shared/background-audio.js?v=20261122"></script>
 <script>
 const DATA = /*__DATA__*/null;
 
@@ -176,6 +180,7 @@ function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 /* ---------- 后台连续 MP3；一份队列先生成一条完整音频 ---------- */
 function speakQueue(items) {
+  ++portalRequest;
   const title = document.querySelector("main h1")?.textContent || "面试学习";
   BackgroundAudio.play({title, voice: prefs.ttsVoice === "web" ? "yunxi" : prefs.ttsVoice,
     rate: prefs.rate, chapters: items.map(it=>({label:it.label||title,text:it.text})),
@@ -291,6 +296,9 @@ function renderOverview() {
   const all = DATA.sets.reduce((a, s) => { const c = counts(s); for (const k in c) a[k] = (a[k] || 0) + c[k]; return a; }, {});
   return `
     <h1>总览</h1>
+    <p class="lead">面试、学习、笔记与简历的统一入口。专题可直接在这里连续听，打开页面使用新标签页。</p>
+    ${renderPortal()}
+    <h2 class="section">面试自测题库 · 186 题</h2>
     <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-overview">连续听全部 186 题</button>${listenModeControl()}${weakControl()}`)}</div>
     <p class="note">默认按题连续播放详细讲解和口语回答；也可选择只听回答。首次生成完成后开始播放，再切后台或锁屏。</p>
     <p class="lead"><a href="#targeted">先练定向求职必练题</a> · <a href="#sprint">7 天准备与投递</a> · <a href="#mock">三场模拟面试</a></p>
@@ -309,6 +317,31 @@ function renderOverview() {
     <p class="note">能讲清 ≥ 80% → 自评 4 - 5；50% - 80% → 3；&lt; 50% → 1 - 2。把结果填进仓库里的 assessment/技能自评矩阵.md。</p>
     <h2 class="section">听题模式</h2>
     <p class="note">每题都有详细讲解、口语回答与追问。先录一遍自己的答案，再对照；可单独朗读口语回答。原题号与自测记录保留，新增定向题单独记录。</p>`;
+}
+
+function renderPortal() {
+  const groups = [...new Set(DATA.portal.map(p => p.group))];
+  return groups.map(group => `<h2 class="section">${esc(group)}</h2><div class="portal-grid">${DATA.portal.map((p,i)=>p.group!==group?"":`<article class="portal-card"><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${p.tracks?`<select id="portal-track-${i}" aria-label="${esc(p.title)}音频范围">${p.tracks.map((t,j)=>`<option value="${j}">${esc(t.title)} · ${Math.round(t.duration/60)} 分钟</option>`).join("")}</select>`:""}<div class="actions"><a href="${esc(p.url)}" target="_blank" rel="noopener">${p.word?"下载 PDF":"打开页面"} ↗</a>${p.word?`<a href="${esc(p.word)}" target="_blank" rel="noopener">可编辑 Word ↗</a>`:""}<button class="btn small" onclick="listenPortal(${i},this)">▶ ${p.tracks?"在此连续听":p.reader==='notes'?"连续听笔记":"后台听内容"}</button></div><p class="note" id="portal-status-${i}" role="status"></p></article>`).join("")}</div>`).join("") +
+    `<h2 class="section">准备文档与练习工具</h2><div class="portal-grid">${[...DATA.docs,{id:"guide-ai",title:"AI 应用逐题讲解"},{id:"rounds",title:"轮次记录与 AI 点评"}].map(d=>`<a class="portal-card" href="#${d.id}">${esc(d.title)} →</a>`).join("")}</div>`;
+}
+let portalRequest = 0;
+async function listenPortal(index, button) {
+  const p=DATA.portal[index], token=++portalRequest, status=document.getElementById(`portal-status-${index}`);
+  button.disabled=true; status.textContent="正在读取内容…";
+  try {
+    if(p.tracks){const t=p.tracks[Number(document.getElementById(`portal-track-${index}`).value)];BackgroundAudio.playStatic(t);status.textContent="已载入播放器，可倍速、跳段或下载。";return;}
+    let chapters;
+    if(p.text) chapters=[{label:p.title,text:p.text.replace(/^#+\s*/gm,"").replace(/\*\*/g,"")}];
+    else {
+      const r=await fetch(p.reader==='notes'?'/api/tech-notes':p.url,{credentials:'same-origin',cache:'no-store'});
+      if(!r.ok)throw Error(`读取失败（${r.status}），请刷新登录后重试。`);
+      if(p.reader==='notes') {const notes=await r.json();chapters=notes.filter(n=>!n.deleted&&(n.title||n.body)).map(n=>({label:n.title||'技术笔记',text:(n.title||'技术笔记')+'。'+n.body}));}
+      else {const doc=new DOMParser().parseFromString(await r.text(),'text/html');doc.querySelectorAll('script,style,nav,button,select,textarea,input,svg,canvas').forEach(n=>n.remove());chapters=[{label:p.title,text:(doc.querySelector('main')||doc.body).textContent.trim()}];}
+    }
+    if(token!==portalRequest)return;
+    if(!chapters.length)throw Error('还没有可收听的笔记，请先打开笔记页记录内容。');
+    BackgroundAudio.play({title:p.title,chapters,voice:prefs.ttsVoice,rate:prefs.rate});status.textContent="正在准备完整音频，请在开始播放后切后台。";
+  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
 }
 
 function renderSet(set) {

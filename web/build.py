@@ -142,6 +142,28 @@ def parse_doc(doc_id: str, path: Path) -> str:
 
 def main() -> None:
     data = {"sets": [], "guides": {}, "docs": []}
+    data["portal"] = []
+    for folder, url, title, description in [
+        ("yuezhi-20261116", "interview-yuezhi-20261116", "悦智 Agent 架构师", "2026-11-16 · 架构、RAG、工具调用与追问"),
+        ("hushangayi-20261117", "interview-hushangayi-20261117", "沪上阿姨 Agent 面试", "2026-11-17 · 两份 JD、复盘必练与口语回答"),
+        ("topease-20261118", "interview-topease-20261118", "特易资讯 AI 开发面试", "2026-11-18 · OA、数据中台与 AI 编程交付"),
+        ("learning-agent-20261117", "learning-agent-20261117", "Agent 面试后专项学习", "2026-11-17 · 原理、例子、参考回答与练习"),
+    ]:
+        manifest = json.loads((ROOT / "web" / folder / "audio-manifest.json").read_text())
+        content = json.loads((ROOT / "web" / folder / "content.json").read_text())
+        titles = {x["id"]: x["title"] for x in content.get("modules", content.get("questions", []))}
+        tracks = []
+        for mode, track in manifest.items():
+            tracks.append({"id": f"portal-{folder}-{mode}", "title": title + " · " + track.get("title", {"core":"核心必练", "full":"完整巩固", "sprint":"复盘必练"}.get(mode, mode)),
+                "src": "/" + url + "/" + track["src"], "duration": track["duration"],
+                "chapters": [{**c, "index": i, "label": titles.get(c["id"], title)} for i,c in enumerate(track["chapters"])]})
+        data["portal"].append({"group": "专项学习" if folder.startswith("learning") else "面试专题", "title": title, "description": description, "url": "/"+url+"/", "tracks": tracks})
+    data["portal"] += [
+        {"group":"笔记与评估", "title":"技术名词笔记", "description":"MySQL 云端保存 · 多行编辑、搜索与连续听笔记", "url":"/tech-notes/", "reader":"notes"},
+        {"group":"笔记与评估", "title":"工作方式适配评估", "description":"办公室研发、客户沟通与出差交付的适配分析", "url":"/web/work-fit.html", "reader":"html"},
+        {"group":"笔记与评估", "title":"简历数据支撑看板", "description":"2026-11-11 历史数据口径与项目运行分析", "url":"/简历升级/简历数据支撑看板-2026-11-11.html", "reader":"html"},
+        {"group":"简历资料", "title":"完整简历", "description":"2026-11-21 · 四页、五段经历、十个项目", "url":"/resume/2026-11-21/廖志高-完整简历-2026-11-21.pdf", "word":"/resume/2026-11-21/廖志高-完整简历-2026-11-21.docx", "text":(ROOT/"resume/2026-11-21/廖志高-完整简历-2026-11-21.md").read_text()},
+    ]
     for filename, set_id in SETS:
         data["sets"].append(parse_set(SELF_TEST / filename, set_id))
     for st in data["sets"]:
