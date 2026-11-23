@@ -22,7 +22,7 @@ REPORT = {
 }
 
 
-def configure_model(monkeypatch, outputs):
+def configure_model(monkeypatch, outputs, requests=None):
     seen = []
     responses = iter(outputs)
 
@@ -30,6 +30,8 @@ def configure_model(monkeypatch, outputs):
         assert provider["name"] == "mock"
         assert "JSON" in system
         request = json.JSONDecoder().raw_decode(user)[0]
+        if requests is not None:
+            requests.append(request)
         seen.append(request["context"])
         result = next(responses)
         return json.dumps(result, ensure_ascii=False)
@@ -78,6 +80,17 @@ def test_mock_feedback_is_hidden_until_finish_and_report_is_persisted(client, mo
     assert client.post(path + "/report").json()["report"] == REPORT
     assert client.get(path).json()["report"] == REPORT
     assert client.get(PATH).json()[0]["finished_at"]
+
+
+def test_opening_retries_with_topic_validation_feedback(client, monkeypatch):
+    requests = []
+    configure_model(monkeypatch, [
+        {"topics": ["数据库", "Java"], "question": {**QUESTION, "topic": "数据库并发"}},
+        {"topics": ["数据库", "Java"], "question": QUESTION},
+    ], requests=requests)
+    _, session = start(client)
+    assert session["current_question"] == QUESTION
+    assert "逐字相同" in requests[1]["retry_instruction"]
 
 
 def test_invalid_next_question_can_retry_and_skip_changes_topic(client, monkeypatch):
