@@ -63,3 +63,15 @@ def test_synth_no_audio_raises(tmp_path, monkeypatch):
         assert False, "should raise"
     except RuntimeError as e:
         assert "no audio" in str(e)
+
+
+def test_interview_speech_does_not_cache_audio(client, tmp_path, monkeypatch):
+    import edge_tts
+
+    monkeypatch.setattr(tts_mod, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(edge_tts, "Communicate", FakeCommunicate)
+    result = client.post("/api/tts", json={"text": "项目回答讲解。", "cache": False})
+    assert result.status_code == 200
+    assert result.headers["Cache-Control"] == "no-store"
+    assert result.content.startswith(b"fake-mp3-")
+    assert not list(tmp_path.iterdir())

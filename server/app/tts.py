@@ -23,15 +23,16 @@ def _rate_str(rate_pct: int) -> str:
     return f"+{rate_pct}%" if rate_pct >= 0 else f"{rate_pct}%"
 
 
-async def synth(text: str, voice_key: str = "yunxi", rate_pct: int = 0) -> bytes:
+async def synth(text: str, voice_key: str = "yunxi", rate_pct: int = 0, *, cache: bool = True) -> bytes:
     import edge_tts
 
     voice = VOICES.get(voice_key, VOICES["yunxi"])
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    key = hashlib.sha1(f"{voice}|{rate_pct}|{text}".encode()).hexdigest()
-    path = CACHE_DIR / f"{key}.mp3"
-    if path.exists() and path.stat().st_size > 0:
-        return path.read_bytes()
+    if cache:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        key = hashlib.sha1(f"{voice}|{rate_pct}|{text}".encode()).hexdigest()
+        path = CACHE_DIR / f"{key}.mp3"
+        if path.exists() and path.stat().st_size > 0:
+            return path.read_bytes()
 
     communicate = edge_tts.Communicate(text[:MAX_TEXT], voice, rate=_rate_str(rate_pct))
     buf = bytearray()
@@ -40,7 +41,9 @@ async def synth(text: str, voice_key: str = "yunxi", rate_pct: int = 0) -> bytes
             buf.extend(chunk["data"])
     if not buf:
         raise RuntimeError("tts produced no audio")
-    tmp = path.with_suffix(".tmp")
-    tmp.write_bytes(bytes(buf))
-    tmp.replace(path)
-    return bytes(buf)
+    audio = bytes(buf)
+    if cache:
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(audio)
+        tmp.replace(path)
+    return audio

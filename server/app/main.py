@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from . import llm, schemas, sync as syncmod, tts as ttsmod
 from .config import settings
 from .db import SessionLocal, get_db, init_db
+from .interview import build_interview_router
 from .models import Attempt, Question, QuestionSet, Round, RoundSummary
 from .notes import build_notes_router
 from . import listening
@@ -43,6 +44,7 @@ def require_token(x_token: str = Header(default="")):
 
 app.include_router(build_notes_router(require_token))
 app.include_router(listening.build_listening_router(require_token))
+app.include_router(build_interview_router(require_token))
 
 
 def resolve_question(db: Session, key: str) -> tuple[Question, QuestionSet]:
@@ -75,6 +77,7 @@ class TtsIn(BaseModel):
     text: str
     voice: str = "yunxi"
     rate: int = 0  # 语速百分比，-50..100
+    cache: bool = True
 
 
 @app.post("/api/tts", dependencies=[Depends(require_token)])
@@ -84,10 +87,11 @@ async def tts(body: TtsIn):
         raise HTTPException(422, "text required")
     rate = max(-50, min(100, body.rate))
     try:
-        audio = await ttsmod.synth(text[: ttsmod.MAX_TEXT], body.voice, rate)
+        audio = await ttsmod.synth(text[: ttsmod.MAX_TEXT], body.voice, rate, cache=body.cache)
     except Exception as e:  # edge-tts 网络/服务异常，前端会自动回退浏览器语音
         raise HTTPException(502, f"tts failed: {e}")
-    return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "public, max-age=86400"})
+    cache_control = "public, max-age=86400" if body.cache else "no-store"
+    return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": cache_control})
 
 
 @app.get("/api/questions", dependencies=[Depends(require_token)])

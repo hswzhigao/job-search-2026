@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14332e">
+  <title>AI 模拟面试 · 求职准备</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="back" href="../#overview">← 求职准备总览</a>
+    <button type="button" id="new" class="new">＋ 新建面试</button>
+    <h2>历史面试</h2>
+    <nav id="history" aria-label="历史面试"></nav>
+    <details id="connection">
+      <summary>服务器连接</summary>
+      <form id="connection-form">
+        <label>API 地址<input id="base" type="url" required></label>
+        <label>API 访问令牌<input id="token" type="password" autocomplete="off" required></label>
+        <button type="submit">连接</button>
+      </form>
+    </details>
+  </aside>
+  <main>
+    <header class="page-heading">
+      <h1>AI 模拟面试</h1>
+      <p id="intro">带上岗位 JD 和简历，练习贴近真实岗位的问答。</p>
+    </header>
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+    <div id="speech-player" class="speech-player" hidden><audio id="audio" controls></audio><button type="button" id="stop-audio">停止播放</button></div>
+    <p id="speech-status" class="muted speech-status" role="status" hidden></p>
+    <section id="setup" class="panel" aria-labelledby="setup-title">
+      <h2 id="setup-title">设置本场面试</h2>
+      <form id="setup-form">
+        <fieldset id="setup-fields">
+          <div class="form-grid">
+            <label>目标岗位<input name="title" maxlength="120" placeholder="例如：高级 Java 工程师" required></label>
+            <label>面试模型<select name="provider" id="provider" required><option value="">请先连接服务器</option></select></label>
+            <label>面试级别<select name="level"><option>初级</option><option>中级</option><option selected>高级</option><option>架构师</option></select></label>
+            <label>题目上限<select name="max_turns"><option>3</option><option>5</option><option selected>8</option><option>12</option><option>20</option></select></label>
+          </div>
+          <fieldset class="modes">
+            <legend>面试方式</legend>
+            <label><input type="radio" name="mode" value="coach" checked><span><strong>教学陪练</strong><small>每题评分，讲解后继续追问</small></span></label>
+            <label><input type="radio" name="mode" value="mock"><span><strong>真实模拟</strong><small>连续作答，结束后统一看讲解</small></span></label>
+          </fieldset>
+          <div class="form-grid materials">
+            <div>
+              <label>招聘 JD<textarea id="jd" name="jd" rows="6" maxlength="20000" placeholder="粘贴岗位职责和任职要求" required></textarea></label>
+              <label class="file">导入 .txt / .md<input type="file" data-target="jd" accept=".txt,.md,text/plain,text/markdown"></label>
+            </div>
+            <div>
+              <label>个人简历 <span class="muted">（选填）</span><textarea id="resume" name="resume" rows="6" maxlength="30000" placeholder="粘贴简历或希望深入练习的项目经历"></textarea></label>
+              <label class="file">导入 .txt / .md<input type="file" data-target="resume" accept=".txt,.md,text/plain,text/markdown"></label>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="start" type="submit" class="primary" disabled>开始面试 →</button>
+            <small>材料和作答会保存在本站后端，并发送给所选模型。</small>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+    <section id="session" aria-label="当前面试" hidden></section>
+  </main>
+</body>
+</html>

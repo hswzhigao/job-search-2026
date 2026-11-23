@@ -67,6 +67,12 @@ ssh -i ~/.ssh/mingren_lighthouse_ed25519 ubuntu@hhao1121.cn 'sudo systemctl rest
 编辑服务器 `/opt/selftest-server/.env` 的 `LLM_PROVIDERS`（保持一行、无空格），然后
 `sudo systemctl restart selftest`。前端刷新后模型下拉自动更新。key 只存在服务器上，不进 git、不下发给浏览器。
 
+## AI 模拟面试
+
+页面 `/mock-interview/` 复用 API 令牌、`GET /api/providers` 和服务端 `LLM_PROVIDERS`。会话和历史走 `/api/interviews`，作答、换题、结束和生成报告分别走会话下的 `answer`、`skip`、`finish` 和 `report`。服务启动时自动创建 `interview_session` 表，兼容 SQLite 与 MySQL。会话版本号防止重试或多个页面覆盖进度。
+
+在现有站点静态目录部署 `web/mock-interview/`，继续沿用站点 Basic Auth。会话数据在该私人站点的 API 令牌使用者之间共享。JD、简历和作答存入数据库，面试上下文由所选 LLM 处理。面试朗读复用 `/api/tts`，使用 `cache: false` 直接返回音频。
+
 ## 技术名词笔记（2026-11-17）
 
 页面 `/tech-notes/`，接口 `GET /api/tech-notes?include_deleted=true`、`GET/PUT /api/tech-notes/{UUID}`。PUT 传 `revision`、`title`、`body`、`deleted`；`revision=0` 创建，其余修改要求当前版本相符。冲突返回 409 和当前记录。删除为软删除，恢复也走版本检查。
