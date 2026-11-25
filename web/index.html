@@ -297,7 +297,13 @@ function renderOverview() {
   return `
     <h1>总览</h1>
     <p class="lead">面试、学习、笔记与简历的统一入口。专题可直接在这里连续听，打开页面使用新标签页。</p>
-    <p class="lead"><a class="btn primary" href="./mock-interview/" target="_blank" rel="noopener">开始 AI 模拟面试 ↗</a></p>
+    <div class="toolbar">
+      <a class="btn primary" href="./mock-interview/" target="_blank" rel="noopener">开始 AI 模拟面试 ↗</a>
+      <a class="btn" href="./java-ai-review/" target="_blank" rel="noopener">Java 全栈 + AI 复习题库 · 76 题 ↗</a>
+      <a class="btn" href="./java-podcast/" target="_blank" rel="noopener">Java 学习播客 · 14 节 ↗</a>
+      <a class="btn" href="./fde-review/" target="_blank" rel="noopener">FDE 专项模拟面试 · 30 题 ↗</a>
+      <a class="btn" href="./fde-engineering/" target="_blank" rel="noopener">FDE 面试专项听学 · 7 节 ↗</a>
+    </div>
     ${renderPortal()}
     <h2 class="section">面试自测题库 · 186 题</h2>
     <div class="toolbar">${ttsControls(`<button class="btn primary" id="read-overview">连续听全部 186 题</button>${listenModeControl()}${weakControl()}`)}</div>

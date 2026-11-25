@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#214640">
+  <title>Java 学习播客 · 分章听学</title>
+  <link rel="stylesheet" href="../shared/background-audio.css">
+  <link rel="stylesheet" href="../shared/listening-course.css?v=3">
+  <script src="../shared/audio-session.js" defer></script>
+  <script src="../shared/background-audio.js?v=java-podcast-1" defer></script>
+  <script src="../shared/listening-course.js?v=3" defer></script>
+</head>
+<body data-course="podcast">
+  <header class="topbar">
+    <div class="shell">
+      <a href="../#overview">← 求职准备总览</a>
+      <nav aria-label="关联材料">
+        <a href="../java-ai-review/">Java 复习题库</a>
+        <a href="handbook.md" download="Java 学习播客对照讲义.md">下载对照讲义</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <header class="masthead">
+      <div>
+        <h1>Java 学习播客</h1>
+        <p>按原录音的知识点分章。可以单独重听一节，也可以边听边对照讲义做口述练习。</p>
+      </div>
+      <div class="masthead-action"><button id="listen-all" class="play-all" type="button" disabled>▶ 连续听原版</button></div>
+    </header>
+    <section id="learning-roadmap" class="interview-answer" aria-labelledby="roadmap-title" hidden></section>
+    <p class="route-note">目录中的时间对应原录音。「听本节」可单独重听，「从本节连续听」会自动接着播后面的知识点。</p>
+    <p id="notice" role="status" hidden></p>
+    <div class="course-body" id="course-body" hidden>
+      <aside class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title">知识点目录</h2>
+        <nav id="chapter-jump" aria-label="跳到知识点"></nav>
+      </aside>
+      <div>
+        <div id="lessons" class="lessons"></div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

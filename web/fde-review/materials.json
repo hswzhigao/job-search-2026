@@ -1,0 +1,22 @@
+[
+  {
+    "id": "overview",
+    "title": "一页速览：FDE面试的六条主线",
+    "html": "<table>\n<thead>\n<tr>\n<th>模块</th>\n<th>重点</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>M1 FDE角色、客户沟通与需求发现</td>\n<td>5题</td>\n</tr>\n<tr>\n<td>M2 AI方案设计、Agent、RAG和评测</td>\n<td>6题</td>\n</tr>\n<tr>\n<td>M3 系统集成、数据安全和企业环境</td>\n<td>5题</td>\n</tr>\n<tr>\n<td>M4 交付、故障处理与运维可靠性</td>\n<td>5题</td>\n</tr>\n<tr>\n<td>M5 项目管理、验收、价值证明和协调</td>\n<td>5题</td>\n</tr>\n<tr>\n<td>M6 个人项目表达、现场面试与边界问题</td>\n<td>4题</td>\n</tr>\n</tbody>\n</table>\n<h3>推荐的口述框架</h3>\n<blockquote>\n<p><strong>业务目标 → 事实与约束 → 方案选择 → 风险与兜底 → 交付/验证指标</strong></p>\n</blockquote>\n<p>遇到不熟悉的问题：先明确不了解的边界，再给出自己会如何验证与交付，避免虚构项目经历。</p>"
+  },
+  {
+    "id": "rubric",
+    "title": "面试评分维度（建议，非昨日真实评分）",
+    "html": "<table>\n<thead>\n<tr>\n<th>维度</th>\n<th style=\"text-align: right;\">权重</th>\n<th>判定要点</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>业务目标与需求澄清</td>\n<td style=\"text-align: right;\">20%</td>\n<td>能把模糊诉求转成可验收目标</td>\n</tr>\n<tr>\n<td>技术正确性与工程取舍</td>\n<td style=\"text-align: right;\">30%</td>\n<td>方案可实现，知道风险边界</td>\n</tr>\n<tr>\n<td>交付闭环与排障</td>\n<td style=\"text-align: right;\">25%</td>\n<td>考虑部署、运维、监控、回滚和补偿</td>\n</tr>\n<tr>\n<td>客户沟通与推动</td>\n<td style=\"text-align: right;\">15%</td>\n<td>能协调冲突、控制承诺和变更</td>\n</tr>\n<tr>\n<td>表达与事实可信性</td>\n<td style=\"text-align: right;\">10%</td>\n<td>结构清楚、事实可核实、不虚构成果</td>\n</tr>\n</tbody>\n</table>"
+  },
+  {
+    "id": "week",
+    "title": "建议的7天复习顺序",
+    "html": "<table>\n<thead>\n<tr>\n<th>天数</th>\n<th>复习目标</th>\n<th>练习题</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>D1</td>\n<td>FDE角色和客户需求发现</td>\n<td>FDE01–05</td>\n</tr>\n<tr>\n<td>D2</td>\n<td>Agent、RAG及AI评测</td>\n<td>FDE06–11</td>\n</tr>\n<tr>\n<td>D3</td>\n<td>企业集成和安全边界</td>\n<td>FDE12–16</td>\n</tr>\n<tr>\n<td>D4</td>\n<td>部署、故障与可靠性</td>\n<td>FDE17–21</td>\n</tr>\n<tr>\n<td>D5</td>\n<td>项目推进与ROI</td>\n<td>FDE22–26</td>\n</tr>\n<tr>\n<td>D6</td>\n<td>个人项目叙述与边界问题</td>\n<td>FDE27–30</td>\n</tr>\n<tr>\n<td>D7</td>\n<td>跨模块限时模拟与错题复测</td>\n<td>从错题中抽取10道</td>\n</tr>\n</tbody>\n</table>"
+  },
+  {
+    "id": "examples",
+    "title": "可用于真实FDE面试的素材整理（待用户自行核实）",
+    "html": "<ul>\n<li><strong>客户沟通与现场实施</strong>：广电相关项目中承担需求对接、演示、培训及上线协调。</li>\n<li><strong>端到端工程交付</strong>：机器人开放平台从需求到开发部署。</li>\n<li><strong>企业AI场景</strong>：一选招聘系统的简历评分、JD匹配、业务规则和多租户。</li>\n<li><strong>企业系统集成</strong>：EHR、通知、SSO和多系统部署迁移。</li>\n<li><strong>AI Coding流程</strong>：代码库阅读、生成、审查、测试和发布。</li>\n</ul>\n<p>需要准备的证据：每个项目的真实参与范围、关键技术难点、业务方验收方式、可以核实的结果，以及明确未做过的技术边界。</p>"
+  }
+]

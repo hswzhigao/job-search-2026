@@ -65,6 +65,34 @@ location /prep/ {
 
 本地先按 [后端 README](../server/README.md#本地开发) 启动配置好模型的 API，再从项目根目录运行 `python3 -m http.server 8773 --bind 127.0.0.1 --directory web`，打开 `http://127.0.0.1:8773/mock-interview/`。上线时需一起发布 `web/index.html`、`web/mock-interview/` 和新版后端。
 
+## Java 全栈 + AI 模拟面试复习
+
+从总览打开 `/java-ai-review/`。题库使用原始 Markdown 和 JSON，按七个模块提供 76 道题。可查看当时的回答和核心讲解，按题号、关键词、优先级、难度和掌握状态筛选。收藏、错题和进度保存在当前浏览器。速查页包含代码、十二条口诀和一周复习安排。
+
+从总览的「Java 学习播客」或复习页的「分章听学与讲义」可打开 `/java-podcast/`。页首先给出五步 Java 后端学习路线，每步列出技能、练习、掌握标准和对应原音章节。音频按实际话题分成 14 节，逐节有原音时间、技术讲义和口述自测。点「听本节」播放单节，点「从本节连续听」在原 MP3 上跳到该节并播放后续章节。
+
+运行 `server/venv/bin/python web/java-podcast/build.py` 根据 `chapters.json` 裁切音频并从 `handbook.md` 渲染网页内容。发布 `content.json`、`audio-manifest.json` 和 14 个分章 MP3，与原版 MP3 一同使用。
+
+版本库保存讲义、分章时间和构建脚本。原版 MP3 和构建生成的 MP3、音频清单由私有站点部署。新环境重建 Java 播客时，先把原版 MP3 放到 `java-ai-review/audio/java-study-podcast-acb328dda7a4.mp3`。
+
+讲解中带虚线的术语可点击查看解释和题库示例。代码块下的「代码术语」可以单独展开，代码复制保留原文。「术语速查」支持按模块和关键词查找。面试排序支持原面试、Java 后端、OA 全栈交付和 AI 应用开发。列表与「听当前范围」按所选顺序排列。
+
+全套和七个模块都有预先生成的连续 MP3。「从本题连续听」按当前列表的筛选和排序接着播放。「听当前范围」从列表开头播放。需要重排或裁选题目时，用 `/api/listen/tracks` 合成。开始播放后可以切后台，也可跳题、倍速、续听或下载。
+
+更新 `web/java-ai-review/review.md` 和 `questions.json` 后，运行 `server/venv/bin/python web/java-ai-review/build_content.py` 核对题目并重新生成速查内容。运行 `server/venv/bin/python web/java-ai-review/build_audio.py` 生成音频，需安装 ffmpeg 和 ffprobe。发布页面时一起上传 `audio-manifest.json` 和 `audio/` 下的八个合并 MP3。单题合成缓存 `audio/chunks/` 供本地构建使用。
+
+## FDE 专项模拟面试
+
+总览和 Java 复习页链接到 `/fde-review/`。六个模块共 30 道新编练习，逐题展示考察点、参考回答、易错点、可能追问和经历提示。专题使用独立的复习记录，支持按模块筛选、收藏、错题、术语解释和三种复习顺序。
+
+使用 `server/venv/bin/python web/java-ai-review/build_content.py --fde` 验证原手册和 JSON 一致并渲染口述框架与复习计划。运行 `server/venv/bin/python web/java-ai-review/build_audio.py --fde` 为全套和各模块生成连续 MP3。部署时发布 FDE 页面及七条合并音轨，并同步 Java 复习页共用的脚本和样式。
+
+## FDE 面试专项听学
+
+`/fde-engineering/` 根据亮界未来面试复盘整理七节课。整套音频从 FDE 职责与五步学习路线开始，接着讲 Agent 五层工程、口述示范和七节课程。可从其中任一学习步骤、工程层或课程开始连续听，课程卡片也能单独重听。网页可下载完整 Markdown。
+
+运行 `server/venv/bin/python web/fde-engineering/build.py` 渲染讲义和生成音频。发布时同步 `content.json`、`audio-manifest.json`、`audio/` 下的课程 MP3 与口述示范，以及 `shared/listening-course.js` 和 `shared/listening-course.css`。
+
 ## 后台听学（2026-11-19）
 
 全站统一采用原生连续 MP3，不再逐句 Web Speech 或逐个 Blob 切换。总题库的“读题／读讲解／读回答／后台连续听”会生成当前所选内容的一条完整音频；名词本支持“听这条”和“连续听全部”，工作方式评估与数据看板提供浮动“后台听本页”。面试专题沿用各自连续轨道。

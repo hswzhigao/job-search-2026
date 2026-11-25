@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#214640">
+  <title>亮界未来 FDE 面试专项听学 · 求职准备</title>
+  <link rel="stylesheet" href="../shared/background-audio.css">
+  <link rel="stylesheet" href="../shared/listening-course.css?v=3">
+  <script src="../shared/audio-session.js" defer></script>
+  <script src="../shared/background-audio.js?v=java-podcast-1" defer></script>
+  <script src="../shared/listening-course.js?v=3" defer></script>
+</head>
+<body data-course="fde">
+  <header class="topbar">
+    <div class="shell">
+      <a href="../#overview">← 求职准备总览</a>
+      <nav aria-label="关联材料">
+        <a href="../fde-review/">FDE 练习题库</a>
+        <a href="handbook.md" download="亮界未来 FDE 面试专项学习手册.md">下载学习手册</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <header class="masthead">
+      <div>
+        <h1>FDE 面试专项听学</h1>
+        <p>根据亮界未来面试复盘整理。用一选招聘、模型 API 平台和广电交付经历，练习把客户问题讲成一套可验收的 AI 工程方案。</p>
+      </div>
+      <div class="masthead-action"><button id="listen-all" class="play-all" type="button" disabled>▶ 连续听全套</button></div>
+    </header>
+    <section id="learning-roadmap" class="interview-answer" aria-labelledby="roadmap-title" hidden></section>
+    <section id="agent-engineering" class="interview-answer" aria-labelledby="answer-title" hidden></section>
+    <p class="route-note"><strong>时间紧先练</strong> <a href="#lesson-02">企业数据接入</a> · <a href="#lesson-04">模型选型与 Evals</a>。点「从本节连续听」会接着播放后面的课程，开始播放后可切后台。</p>
+    <p id="notice" role="status" hidden></p>
+    <div class="course-body" id="course-body" hidden>
+      <aside class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title">七节课程</h2>
+        <nav id="chapter-jump" aria-label="跳到课程"></nav>
+        <a href="#plan">七天训练计划</a>
+      </aside>
+      <div>
+        <div id="lessons" class="lessons"></div>
+        <section id="plan" class="plan" aria-labelledby="plan-title" hidden>
+          <h2 id="plan-title">七天训练计划</h2>
+          <div id="plan-text" class="plan-text"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

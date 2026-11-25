@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172b2a">
+  <title>Java 全栈 + AI 高级开发模拟面试 · 复习题库</title>
+  <link rel="stylesheet" href="../shared/background-audio.css">
+  <link rel="stylesheet" href="style.css?v=java-podcast-2">
+  <script src="../shared/audio-session.js" defer></script>
+  <script src="../shared/background-audio.js?v=java-podcast-1" defer></script>
+  <script src="glossary.js?v=1" defer></script>
+  <script src="app.js?v=continue-1" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a href="../#overview">← 求职准备总览</a>
+      <nav aria-label="题库与资料">
+        <a href="../fde-review/">FDE 专项复习</a>
+        <a href="review.md" download="Java_AI_高级开发模拟面试_完整复习题库.md">下载 Markdown</a>
+        <a href="questions.json" download="Java_AI_高级开发模拟面试_题库结构化.json">下载 JSON</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <h1>Java 全栈 + AI<br>高级开发模拟面试</h1>
+        <p>按原面试顺序复习。先口头作答，再看当时的回答、核心答案和易错点。</p>
+      </div>
+      <div class="hero-audio">
+        <button id="listen-all" type="button" class="primary" disabled>▶ 连续听全套</button>
+        <small id="audio-hint">开始播放后可切后台，支持按题跳转、倍速和下载。</small>
+      </div>
+    </header>
+    <section id="java-podcast" class="podcast-card" aria-labelledby="java-podcast-title">
+      <div>
+        <h2 id="java-podcast-title">Java 学习播客</h2>
+        <p class="muted">62 分钟 · 支持后台播放和断点续听</p>
+      </div>
+      <div class="podcast-links">
+        <a href="../java-podcast/">分章听学与讲义</a>
+        <a id="listen-podcast" class="podcast-play primary" href="audio/java-study-podcast-acb328dda7a4.mp3" data-duration="3720.5">▶ 播放播客</a>
+      </div>
+    </section>
+    <p id="notice" role="status" hidden></p>
+    <div id="workspace" class="workspace" hidden>
+      <aside class="sidebar" aria-labelledby="module-heading">
+        <div class="sidebar-heading">
+          <h2 id="module-heading">模块进度</h2>
+          <span id="progress" class="muted"></span>
+        </div>
+        <nav id="modules" aria-label="筛选知识模块"></nav>
+        <small>复习记录保存在当前浏览器。</small>
+      </aside>
+      <div class="study">
+        <nav class="tabs" aria-label="复习视图">
+          <button data-view="bank" type="button" aria-pressed="true">全部题目</button>
+          <button data-view="mistakes" type="button" aria-pressed="false">错题本 <span id="mistake-count"></span></button>
+          <button data-view="stars" type="button" aria-pressed="false">收藏 <span id="star-count"></span></button>
+          <button data-view="materials" type="button" aria-pressed="false">速查与计划</button>
+          <button data-view="glossary" type="button" aria-pressed="false" hidden>术语速查</button>
+        </nav>
+        <section id="bank-panel" aria-labelledby="list-title">
+          <div class="filters">
+            <label class="search">搜索题库<input id="search" type="search" placeholder="输入题号、术语或答案关键词"></label>
+            <label>优先级<select id="priority"><option value="">不限</option></select></label>
+            <label>难度<select id="difficulty"><option value="">不限</option></select></label>
+            <label>状态<select id="mastery"><option value="">不限</option></select></label>
+            <label class="sort">面试排序<select id="interview-order"></select></label>
+          </div>
+          <div class="list-heading">
+            <div><h2 id="list-title" tabindex="-1"></h2><p id="count" class="muted" aria-live="polite"></p></div>
+            <button id="listen-view" type="button">▶ 听当前范围</button>
+          </div>
+          <p id="term-hint" class="muted" hidden>展开讲解后，点带虚线的术语查看释义和例子。</p>
+          <div id="questions"></div>
+        </section>
+        <section id="materials-panel" aria-label="代码、口诀和一周复习安排" hidden></section>
+        <section id="glossary-panel" aria-labelledby="glossary-title" hidden>
+          <div class="glossary-filter materials-card">
+            <h2 id="glossary-title">术语速查</h2>
+            <label>查找术语<input id="term-search" type="search" placeholder="例如：Outbox、回表、线程池"></label>
+            <p class="muted" id="term-count" aria-live="polite"></p>
+          </div>
+          <div id="term-list"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

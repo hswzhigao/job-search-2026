@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202944">
+  <title>FDE 专项模拟面试 · 复习题库</title>
+  <link rel="stylesheet" href="../shared/background-audio.css">
+  <link rel="stylesheet" href="../java-ai-review/style.css?v=fde-1">
+  <script src="../shared/audio-session.js" defer></script>
+  <script src="../shared/background-audio.js?v=java-ai-review-1" defer></script>
+  <script src="../java-ai-review/glossary.js?v=fde-1" defer></script>
+  <script src="../java-ai-review/app.js?v=continue-1" defer></script>
+</head>
+<body data-bank="fde">
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a href="../#overview">← 求职准备总览</a>
+      <nav aria-label="题库与资料">
+        <a href="../java-ai-review/">Java 复习题库</a>
+        <a href="../fde-engineering/">FDE 专项听学</a>
+        <a href="review.md" download="FDE_专项模拟面试_独立复习手册_非原始记录.md">下载 Markdown</a>
+        <a href="questions.json" download="FDE_专项模拟面试_结构化练习题库_非原始记录.json">下载 JSON</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <h1>FDE 专项模拟面试</h1>
+        <p>6 个模块 · 30 道新编练习。先口述，再对照参考回答和可能追问。</p>
+      </div>
+      <div class="hero-audio">
+        <button id="listen-all" type="button" class="primary" disabled>▶ 连续听全套</button>
+        <small id="audio-hint">开始播放后可切后台，支持按题跳转、倍速和下载。</small>
+      </div>
+    </header>
+    <p class="source-note"><strong>资料来源</strong>　根据 FDE 岗位能力要求和已知项目背景重新编写，非原始面试记录。「可关联的既有经历」用于提醒你选取可核实的例子。</p>
+    <p id="notice" role="status" hidden></p>
+    <div id="workspace" class="workspace" hidden>
+      <aside class="sidebar" aria-labelledby="module-heading">
+        <div class="sidebar-heading">
+          <h2 id="module-heading">模块进度</h2>
+          <span id="progress" class="muted"></span>
+        </div>
+        <nav id="modules" aria-label="筛选知识模块"></nav>
+        <small>复习记录保存在当前浏览器。</small>
+      </aside>
+      <div class="study">
+        <nav class="tabs" aria-label="复习视图">
+          <button data-view="bank" type="button" aria-pressed="true">全部题目</button>
+          <button data-view="mistakes" type="button" aria-pressed="false">错题本 <span id="mistake-count"></span></button>
+          <button data-view="stars" type="button" aria-pressed="false">收藏 <span id="star-count"></span></button>
+          <button data-view="materials" type="button" aria-pressed="false">口述框架与计划</button>
+          <button data-view="glossary" type="button" aria-pressed="false" hidden>术语速查</button>
+        </nav>
+        <section id="bank-panel" aria-labelledby="list-title">
+          <div class="filters">
+            <label class="search">搜索题库<input id="search" type="search" placeholder="输入题号、术语或答案关键词"></label>
+            <label>状态<select id="mastery"><option value="">不限</option></select></label>
+            <label class="sort">面试排序<select id="interview-order"></select></label>
+          </div>
+          <div class="list-heading">
+            <div><h2 id="list-title" tabindex="-1"></h2><p id="count" class="muted" aria-live="polite"></p></div>
+            <button id="listen-view" type="button">▶ 听当前范围</button>
+          </div>
+          <p id="term-hint" class="muted" hidden>展开参考回答后，点带虚线的术语查看释义和例子。</p>
+          <div id="questions"></div>
+        </section>
+        <section id="materials-panel" aria-label="口述框架、评分维度和复习计划" hidden></section>
+        <section id="glossary-panel" aria-labelledby="glossary-title" hidden>
+          <div class="glossary-filter materials-card">
+            <h2 id="glossary-title">术语速查</h2>
+            <label>查找术语<input id="term-search" type="search" placeholder="例如：PoC、RAG、OIDC"></label>
+            <p class="muted" id="term-count" aria-live="polite"></p>
+          </div>
+          <div id="term-list"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
