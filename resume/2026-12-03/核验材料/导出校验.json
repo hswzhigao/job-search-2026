@@ -1,0 +1,34 @@
+{
+  "page_count": 2,
+  "nonempty_paragraphs": 48,
+  "missing_paragraphs": [],
+  "required_keywords": [
+    "Python",
+    "FastAPI",
+    "Pydantic",
+    "SQLAlchemy",
+    "asyncio",
+    "ChigoTechStation",
+    "LangGraph",
+    "Qdrant"
+  ],
+  "reference_unchanged": true,
+  "visual_review": {
+    "page-1": "标题、项目与列表完整，未发现截断、重叠或溢出",
+    "page-2": "项目续页、工作经历、教育与页码完整，未发现截断、重叠或溢出"
+  },
+  "files": {
+    "廖志高-简历-05.pdf": {
+      "bytes": 385861,
+      "sha256": "efe29b140d0e64516592991a5ed8ba7bd3438241b38fe7b930bf6fd7f6a381b3"
+    },
+    "廖志高-简历-05.docx": {
+      "bytes": 41115,
+      "sha256": "125dfa3b7b48f62e7fb6a8ce69d0984204e82017e10ad62b8bb55c81526efd6a"
+    },
+    "廖志高-简历-05.md": {
+      "bytes": 5638,
+      "sha256": "36d823ee14e550516c76523fcbce479ade59318397e285d899cb0b621502daf7"
+    }
+  }
+}

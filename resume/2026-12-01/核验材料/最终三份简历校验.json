@@ -1,0 +1,38 @@
+[
+  {
+    "name": "廖志高-简历-01",
+    "internal_use": "AI 应用",
+    "pages": 2,
+    "paragraph_coverage": "complete",
+    "visual_review": "所有页已逐页检查，无裁切、溢出或多余空白页",
+    "files": {
+      "docx": "4424437a99cea75aa26c3a51f8a6fb8b7b874cecd42342dc3cebbfcb4b5d1a99",
+      "pdf": "61073cb4112c0cf7624dd8349733cd014bb810fac9d20d887a9a72b6507c41b4",
+      "md": "0154e2ea0a6c7d64b64b493b4023f39ba9a8bc445782c04c730c11b0c3e3c63c"
+    }
+  },
+  {
+    "name": "廖志高-简历-02",
+    "internal_use": "FDE",
+    "pages": 2,
+    "paragraph_coverage": "complete",
+    "visual_review": "所有页已逐页检查，无裁切、溢出或多余空白页",
+    "files": {
+      "docx": "a00f4f67e778147db9fa95c26ff963616ffd4b8ebbec978301f1594d4931a998",
+      "pdf": "3d5d716ba108d203521245eb9b91aba0b01f69918622548f1f763d0ab1b57ed2",
+      "md": "79e35ebb9ac61114cd260178042be790f1eec5dc1f0a0f025c5a3fcea2f018d0"
+    }
+  },
+  {
+    "name": "廖志高-简历-03",
+    "internal_use": "完整经历",
+    "pages": 4,
+    "paragraph_coverage": "complete",
+    "visual_review": "所有页已逐页检查，无裁切、溢出或多余空白页",
+    "files": {
+      "docx": "05ee4a197566cb56f7e030a0c270b9c6ebfa517b017bcfb5424270f504c69d12",
+      "pdf": "b7e8e41f408f15054fc3d690c008e74051a2dd83082d0acf0177f2edc16cf45f",
+      "md": "60f948a22ddbb3d7009527377bd269f40871a74387d5f1c494963ca7329d4bda"
+    }
+  }
+]

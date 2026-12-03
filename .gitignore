@@ -1,5 +1,7 @@
 resume/~$*.docx
 .DS_Store
+__pycache__/
+*.py[cod]
 server/.env
 server/venv/
 server/**/__pycache__/
