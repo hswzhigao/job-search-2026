@@ -1,52 +1,115 @@
-# 廖志高 · 2026 求职资料库（私有）
+# 2026 求职与技术研修
 
-2026.11 起找工作用。简历、岗位分析、能力自测、面试准备都放在这里，按下面的顺序用。
-
-## 在线使用（2026-11-16 更新）
-
-正式入口：[面试自测与求职准备](https://jobsearch.hhao1121.cn/)。原 Claude Artifact 页面仅作历史参考，后续使用此站点。
-
-- **题库与讲解**：8 套共 186 题，包含 32 道定向必练；每题有详细讲解、口语回答和追问。页面也收录 7 天准备与投递、三场定向模拟面试等材料。
-- **多轮自测与 AI**：在左侧「轮次与AI」中连接 `https://jobsearch.hhao1121.cn/api` 并填写 API 访问令牌，按轮次保存自评与作答，使用 AI 点评、轮次总结和薄弱点推荐抽题。
-- **语音练习**：可朗读题目、讲解和口语回答；连接服务器后支持云希、云健、晓晓、云扬四种自然人声及语速调整，接口失败时回退浏览器语音。
-- **访问与数据**：站点使用 HTTP Basic Auth；API 访问令牌是另一项凭据，配置说明见 [后端 README](server/README.md)。未连接服务器时，自测标记保存在当前浏览器；连接后按轮次同步到 MySQL，换设备需连接同一后端并选择对应轮次。
-
-2026-11-16 已检查：站点返回登录认证（HTTP 401），`/api/health` 返回 `{"ok":true}`。本地修改不会自动发布，网页构建与部署步骤见 [网页 README](web/README.md) 和 [后端 README](server/README.md)。
-
-## 怎么用
-
-1. **先练定向题并投递**：先做 [32 道定向必练](self-test/08-定向求职必练.md)，结合 [7天准备与投递](interview/2026-11-15/7天面试准备与投递.md) 边练边投；原题库 154 题用来按 JD 查漏。每题已有详细讲解、口语回答和追问，标「能讲清 / 模糊 / 不会」。[线上版](https://jobsearch.hhao1121.cn/)（需站点登录与 API 令牌，见上方说明）支持**多轮记录**：每轮结果进 MySQL，AI 点评作答、每轮生成学习方向总结、按薄弱点推荐下轮抽题。
-2. **填自评矩阵**：把结果填进 [assessment/技能自评矩阵.md](assessment/技能自评矩阵.md) 的「我的自评」列，就能看出每个岗位方向缺什么。
-3. **选岗位方向**：看 [roles/](roles/) 里三个方向的对比，决定主投和保底方向。
-4. **按方向用简历**：投哪个方向，就用 [resume/](resume/) 里对应的版本。
-5. **准备面试**：[interview/](interview/) 里有项目讲述稿和行为面问题。
-6. **按计划执行**：[plan/求职计划.md](plan/求职计划.md) 是 8 周时间表，[plan/投递追踪.md](plan/投递追踪.md) 记录每家公司的进度。
-7. **评估工作方式**：如果纠结“纯办公室研发 vs 写代码 + 见客户 / 出差”，用 [assessment/工作方式与客户场景适配评估.md](assessment/工作方式与客户场景适配评估.md) 做证据评分和两周实验。
-8. **续接综合能力评估**：[assessment/综合能力评估-过程记录.md](assessment/综合能力评估-过程记录.md) 已同步 GPT-6.1 聊天汇总，整理了项目归属、五轮技术模拟、阶段判断和待评估项；评估仍在进行中。
+面向 Java 后端、AI 应用开发和工程交付的学习站。以工程案例串起原理学习、可复现实验、闭卷验收和模拟面试。
 
 ## 目录
 
+- [在线学习](#在线学习)
+- [系统架构](#系统架构)
+- [学习流程](#学习流程)
+- [AI 追问流程](#ai-追问流程)
+- [仓库目录](#仓库目录)
+- [本地运行](#本地运行)
+- [作品与求职资料](#作品与求职资料)
+
+## 在线学习
+
+[打开学习首页](https://jobsearch.hhao1121.cn/)
+
+| 入口 | 怎么学 | 在线页面 |
+| --- | --- | --- |
+| 高级 Agent 七天训练 | 从招聘工具接入出发，逐天练工具契约、混合检索、长任务恢复、上下文与权限、评估、灰度及设计评审 | [Agent 七天训练](https://jobsearch.hhao1121.cn/ai-agent-sprint/) |
+| Java 后端研修 | 12 课覆盖 Java 机制、JVM、并发、Spring、MySQL、Redis、Kafka、交付和模型集成。每课有故障例、实验与闭卷自测 | [Java 后端研修](https://jobsearch.hhao1121.cn/java-learning/) |
+| 题库与听学 | 自测 186 题，含 32 道定向题。Java 专题另有复习题库和沿原录音分章的听学内容 | [Java 题库](https://jobsearch.hhao1121.cn/java-ai-review/) · [Java 播客](https://jobsearch.hhao1121.cn/java-podcast/) |
+| 模拟面试 | 教学陪练、真实模拟、问题助手。支持语音转写、截图与 PDF 导入，模型可结合本场材料和已有问答 | [模拟面试](https://jobsearch.hhao1121.cn/mock-interview/) |
+| 岗位冲刺 | 先练岗位相关题，再回到可复核的项目证据和技术讲解 | [达观数据二面](https://jobsearch.hhao1121.cn/daguan-second-round/) · [FDE 复习](https://jobsearch.hhao1121.cn/fde-review/) |
+
+课程和自评支持本地记录。学习首页从当前浏览器读取两条学习路径的进度。需要保存面试会话、复盘或调用 AI 时使用服务端 API。线上私人页面使用站点登录，模型和语音等相关 API 使用单独的访问令牌。
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    U["用户浏览器"] --> N["Nginx / HTTPS"]
+    N --> W["静态学习站"]
+    W --> H["首页 · Agent · Java · 题库和播客"]
+    H --> B[("浏览器存储 · 课程进度")]
+    N --> F["FastAPI · API 鉴权"]
+    F --> D[("MySQL · 会话、自测、笔记")]
+    F --> L["模型服务 · 点评、追问和总结"]
+    F --> A["语音生成 · TTS"]
+    F --> O["PDF 提取与截图 OCR"]
+    M["Markdown / JSON / 音频"] --> W
 ```
-resume/       当前简历入口见 resume/README.md，包含 AI、FDE、完整经历、技术交付与 Python
-roles/        三个岗位方向：画像、考察重点、你的优势和缺口、准备清单
-assessment/   技能自评矩阵、工作方式适配、综合能力评估过程记录
-self-test/    自测题（Java、中间件与数据库、系统设计、AI 应用、Go 与全栈）
-interview/    项目讲述稿、高频追问、行为面
-web/          网页版题库（186 题、口语回答、语音朗读、多轮自测与 AI 入口）
-server/       自测系统后端（FastAPI + MySQL + LLM + 自然人声 TTS）
-plan/         当前求职执行计划、投递追踪、内推话术
+
+Java 课程的实验与自测可在静态页面中学习；需要实时模型、服务端语音和附件识别时再连接后端。线上部署结构和依赖见 [网页说明](web/README.md) 与 [后端说明](server/README.md)。
+
+## 学习流程
+
+```mermaid
+flowchart TD
+    Home["学习首页"] --> Choose{"选择准备方向"}
+    Choose --> Agent["Agent 七天训练"]
+    Choose --> Java["Java 后端研修"]
+    Agent --> Learn["学习机制与案例"]
+    Java --> Learn
+    Learn --> Lab["工程推演或实验"]
+    Lab --> Check["闭卷作答与证据"]
+    Check --> Done{"验收通过？"}
+    Done -->|是| Interview["做题或模拟面试"]
+    Done -->|需补练| Learn
+    Interview --> Review["按失分点回课复练"]
+    Review --> Home
 ```
 
-## 求职作品集（2026.11 新增）
+Agent 课程使用首尾同题复测和陌生场景评审。Java 课程按机制、实验、自测推进。训练结果结合具体用例、代码或日志复核。
 
-- **开源项目**：[resume-agent-demo](https://github.com/hswzhigao/resume-agent-demo) —— JD→简历语义检索（RAG + 混合召回 + LangGraph 编排 + MCP），52 个测试全绿，12 条合成查询的小样本检索基线 hit@3=100% / MRR=0.958（本地 hash 向量与关键词模式，不代表生产效果）
-- **在线演示**：https://hhao1121.cn/demo/ （Swagger 调试页：https://hhao1121.cn/demo/docs ，库内为合成数据）
-- **定向投递简历**：[resume/定向版/](resume/定向版/README.md)（FDE / Java-IoT / AI 赋能三版，含 docx，差距分析见 [roles/04](roles/04-目标职位差距分析-2026-11.md)）
+## AI 追问流程
 
-## 当前准备方向（2026-11-15）
+```mermaid
+sequenceDiagram
+    participant B as 浏览器
+    participant A as FastAPI
+    participant D as 会话存储
+    participant L as 模型服务
+    opt 导入截图或 PDF
+        B->>A: 上传材料
+        A-->>B: 返回可编辑提取文本
+    end
+    B->>B: 可选麦克风转写，核对问题
+    B->>A: 提交问题、追加材料与会话版本
+    A->>D: 读取同场材料与历史
+    A->>L: 发送当前问题和相关会话上下文
+    L-->>A: 口述回答与技术讲解
+    A->>D: 按版本提交新轮次
+    A-->>B: 返回回答，可请求朗读
+```
 
-- 优先看企业业务后端／Java 兼 AI，以及保留编码职责的核心开发与技术交付；Agent 岗按工具和服务工程的匹配程度选择。
-- 三版新简历见 [resume/2026-11-15](resume/2026-11-15/README.md)。法至时间已确认截至 2026.11。
-- 先练 32 道定向题与两段主项目，再按真实面试补基础；不以刷完整题库或新做作品作为投递门槛。
-- 不再沿用固定薪资底线、未核实资金续航或等待八周才考虑合适机会的旧规则。
-- [三场模拟](interview/2026-11-15/三场定向模拟面试.md) 与 [技术核对来源](interview/2026-11-15/技术核对来源.md) 可配合使用。
+## 仓库目录
+
+| 路径 | 用途 |
+| --- | --- |
+| [web/](web/) | 学习首页、专题和静态交互 |
+| [web/java-ai-review/](web/java-ai-review/) · [web/java-podcast/](web/java-podcast/) | Java 题库、术语、播客和讲义 |
+| [web/mock-interview/](web/mock-interview/) · [server/](server/) | 模拟面试界面、模型接口、数据存储和测试 |
+| [self-test/](self-test/) · [interview/](interview/) | 原始题库、项目口述和岗位复盘 |
+| [resume/](resume/) · [简历升级/](简历升级/) | 按方向归档的简历和修改依据 |
+| [roles/](roles/) · [assessment/](assessment/) · [plan/](plan/) | 目标岗位、自评、投递跟进和工作方式评估 |
+
+## 本地运行
+
+在仓库根目录启动静态服务。
+
+```bash
+python3 -m http.server 8080 --directory web
+```
+
+打开 [本地首页](http://localhost:8080/) 浏览仓库中的题库与资料。高级 Agent 和 Java 研修课程从上方在线入口进入。Java 的独立实验基于 JDK 17+，下载后可用 `java 文件名.java` 运行。修改自测题源文件后，按 [网页构建说明](web/README.md) 重新生成首页。在线服务有独立发布流程。
+
+需要会话 API、模型、语音和附件提取时，按 [后端说明](server/README.md) 配置。API 令牌和模型密钥由部署环境提供。
+
+## 作品与求职资料
+
+- **简历检索作品**：以合成数据演示 RAG 混合检索、LangGraph 编排和 MCP。小样本结果用于验证过程和观察坏案例。[代码](https://github.com/hswzhigao/resume-agent-demo) · [在线演示](https://hhao1121.cn/demo/)
+- **定向准备**：先练岗位必考和项目问答，再按面试反馈更新自评和投递策略。[32 道定向题](self-test/08-定向求职必练.md) · [准备与投递](interview/2026-11-15/7天面试准备与投递.md) · [技能自评矩阵](assessment/技能自评矩阵.md)
+- **求职跟进**：结合岗位差距选简历方向，用投递表记录进度。[岗位与差距](roles/) · [简历入口](resume/README.md) · [投递追踪](plan/投递追踪.md)
