@@ -1,11 +1,14 @@
-# 求职研习｜AI 简历优化、JD 匹配与模拟面试
+# 求职研习｜Java 程序员转 AI Agent 开发与 FDE
 
-**Job Search Studio** 是一套面向求职者的 AI 求职工作台，支持 PDF 简历优化、岗位匹配分析、AI 模拟面试和面试题自测。用同一份简历和岗位 JD 找到需要补足的项目证据，再练习口述与追问。
+**Job Search Studio** 是一套面向求职者的 AI 求职工作台，适合准备 **Java 后端转 AI 应用开发、AI Agent 开发或 FDE** 的工程师。用 AI 简历优化和 JD 匹配找出能复用的后端经验与需要补足的项目证据，再通过技术学习、闭卷自测和 AI 模拟面试验证准备效果。
 
 [在线体验](https://jobsearch.hhao1121.cn/) · [简历管理](https://jobsearch.hhao1121.cn/?view=resumes) · [JD 匹配分析](https://jobsearch.hhao1121.cn/?view=match) · [AI 模拟面试](https://jobsearch.hhao1121.cn/mock-interview/)
 
+进入工作台和课程前需要登录。
+
 ## 目录
 
+- [转岗路线](#转岗路线)
 - [从上传简历到模拟面试](#从上传简历到模拟面试)
 - [面试题与技术学习](#面试题与技术学习)
 - [技术栈与 OCR](#技术栈与-ocr)
@@ -18,6 +21,18 @@
 - [仓库目录](#仓库目录)
 - [本地运行](#本地运行)
 - [关联项目与检索评测](#关联项目与检索评测)
+
+## 转岗路线
+
+先用一份目标 JD 对照简历，找出能讲清的真实案例和最需要补的技能。如果 Spring、数据库或并发仍是面试失分项，可先用 Java 后端研修做基线自测。[分析目标 JD](https://jobsearch.hhao1121.cn/?view=match) · [Java 后端研修](https://jobsearch.hhao1121.cn/java-learning/)
+
+### Java 后端转 AI Agent 开发
+
+把 API 设计、状态管理、超时和幂等经验用到 Agent 的工具调用与工作流上，重点补 RAG、上下文管理和效果评估。挑一个熟悉的业务场景，实现一个能检索、调用工具并在失败时结束或转人工的 Demo。面试前用一组样例对比检索结果，并演示一次工具超时后的处理过程。[开始 Agent 七天训练](https://jobsearch.hhao1121.cn/ai-agent-sprint/)
+
+### Java 后端转 FDE
+
+FDE（Forward Deployed Engineer，前线部署工程师）通常围绕客户的实际场景做需求澄清、原型验证、系统集成与上线交付。选一个企业知识库或业务系统集成场景，写下验收标准，做一个可演示的 PoC，再演练接口联调、异常排查和上线验收。面试时用真实项目讲清客户需求、自己的责任、交付取舍和验收结果。[对照 FDE 岗位 JD](https://jobsearch.hhao1121.cn/?view=match) · [练习交付追问](https://jobsearch.hhao1121.cn/mock-interview/)
 
 ## 从上传简历到模拟面试
 
