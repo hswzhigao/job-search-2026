@@ -9,11 +9,15 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import llm, schemas, sync as syncmod, tts as ttsmod
+from .accounts import router as accounts_router
+from .google_login import router as google_login_router
+from .workspace import router as workspace_router, workspace_account
 from .config import settings
 from .db import SessionLocal, get_db, init_db
 from .interview import build_interview_router
 from .models import Attempt, Question, QuestionSet, Round, RoundSummary
 from .notes import build_notes_router
+from .study_qa import build_study_router
 from . import listening
 
 
@@ -42,9 +46,14 @@ def require_token(x_token: str = Header(default="")):
         raise HTTPException(401, "unauthorized")
 
 
+app.include_router(accounts_router)
+app.include_router(google_login_router)
 app.include_router(build_notes_router(require_token))
 app.include_router(listening.build_listening_router(require_token))
 app.include_router(build_interview_router(require_token))
+app.include_router(workspace_router)
+app.include_router(build_interview_router(workspace_account, prefix="/api/workspace/interviews"))
+app.include_router(build_study_router(require_token))
 
 
 def resolve_question(db: Session, key: str) -> tuple[Question, QuestionSet]:
@@ -92,6 +101,11 @@ async def tts(body: TtsIn):
         raise HTTPException(502, f"tts failed: {e}")
     cache_control = "public, max-age=86400" if body.cache else "no-store"
     return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": cache_control})
+
+
+@app.post("/api/workspace/tts", dependencies=[Depends(workspace_account)])
+async def workspace_tts(body: TtsIn):
+    return await tts(body.model_copy(update={"cache": False}))
 
 
 @app.get("/api/questions", dependencies=[Depends(require_token)])
@@ -225,6 +239,7 @@ def bulk_attempts(rid: int, body: schemas.BulkIn, db: Session = Depends(get_db))
     return {"updated": n, "roundId": rid}
 
 
+@app.get("/api/workspace/providers", dependencies=[Depends(workspace_account)])
 @app.get("/api/providers", dependencies=[Depends(require_token)])
 def providers():
     return [{"name": p["name"], "model": p["model"]} for p in settings.llm_providers]

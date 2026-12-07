@@ -92,3 +92,25 @@ ssh -i ~/.ssh/mingren_lighthouse_ed25519 ubuntu@hhao1121.cn 'sudo systemctl rest
 Nginx 为 `/api/listen` 配置与 `/api/tech-notes` 同样的 Basic Auth，覆盖客户端 X-Token，从现有 root-only `tech-notes-token.conf` 注入后端令牌。显式转发协议并允许 2m 请求；未登录不得访问任务和音频，原 `/api/` 认证不变。新增路由不改数据库。
 
 验证包含完整输入不被截断、任务缓存、失败重试、重启恢复、鉴权、跨站拒绝、真实音频 Range/HEAD/416、浏览器脚本暂停时跨章节持续播放、SPA 导航不打断、名词本与手机布局。
+
+「问题助手」沿用当前面试会话。旧版 API 通过访问令牌鉴权，工作台版通过账号会话鉴权。语音由浏览器转写，确认后把题目文字提交给会话的 `ask` 接口。会话中的补充材料随下一问提交，并在该轮成功后写入会话。模型收到本场 JD、简历、补充说明、最近 8 轮问答及更早的题目摘要。PDF 和截图可通过 `POST /api/interviews/materials/extract` 提取文字，服务器依赖 `poppler-utils`、`tesseract-ocr` 和 `tesseract-ocr-chi-sim`，每个附件最多 10 MiB，PDF 最多 8 页。原附件只在临时目录提取，保存的是用户确认后随会话提交的文字。
+
+## 本站账号
+
+`/account/` 使用 Vue 3，前端构建入口见 `web/account/`。本地启动 FastAPI 后，在该目录运行 `npm ci` 和 `npm run dev`。生产运行 `npm run build`，将 `dist` 目录发布到 Nginx 的 `/account/`。账号 API 位于 `/api/account/`，在同源 HTTPS 代理下转发 `Host` 和 `X-Forwarded-Proto`，并开启入口限流。此路由创建独立的本站会话。旧面试及私人资料入口沿用各自的鉴权方式。
+
+用户名为 3–32 位英文、数字、短横线或下划线，按小写归一化。密码至少 6 字符，数据库只保存 Argon2id 哈希。会话只保存随机令牌摘要，Cookie 默认在一周后过期。退出同时吊销会话。新增 `user_account`、`user_login_session` 和 `account_captcha` 表由服务启动创建。注册和登录请求携带一次性图片验证码，验证码有效期 3 分钟，错误提交也消耗该验证码。
+
+### 登录后的工作台
+
+将 [工作台 Nginx 配置](nginx-workspace.conf.example) 放入站点的 HTTPS server block。首页和课程、模拟面试入口通过 `auth_request` 检查本站会话。登录或注册成功后进入 `/`，账号资料入口为 `/account/?view=profile`。工作台从 `/api/workspace/home` 读取功能入口和当前账号的面试概况。同一个浏览器内的课程进度按账号分别保存。
+
+模拟面试使用 `/api/workspace/interviews`。新面试在创建事务中记录账号所有权，后端按账号过滤列表、详情和操作。旧面试和私人资料保留在原有鉴权保护的归档入口，在线迁移时须先把原首页和模拟面试页面分别归档到 `/legacy-home.html` 和 `/legacy-mock-interview/`。
+
+### Google 登录
+
+在 Google Auth Platform 创建 **Web application** 客户端，登记精确回调 `https://jobsearch.hhao1121.cn/auth/google/callback`。服务端读取 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` 与 `GOOGLE_REDIRECT_URI`，申请 `openid email profile`。测试模式需在 Google 控制台添加测试账号。Nginx 将 `/auth/google/` 代理给 FastAPI，并关闭这段路径的查询访问日志。[Google Web OAuth 指南](https://developers.google.com/identity/protocols/oauth2/web-server)
+
+授权码流程使用 PKCE、一次性 `state`、浏览器绑定 Cookie 和 `nonce`。首次成功授权以 Google 的签发方与账号 `sub` 建立独立本站账号，重复授权找回同一个账号。客户端只得到本站会话，Google 访问令牌不保存或转发。
+
+默认使用 Google 全局端点交换令牌并验证签名。设置 `GOOGLE_OIDC_CHANNEL=regional-direct` 时，服务端通过固定的 Google 区域 HTTPS 端点直接交换授权码，验证 TLS 服务器身份、签发方、受众、有效期、`nonce` 与 `sub`。该模式要求直接连接且禁止代理和重定向，浏览器只能提交授权码。标准模式可选用服务端配置的可信出站代理 `GOOGLE_OAUTH_PROXY`。[Google OIDC 文档](https://developers.google.com/identity/openid-connect/openid-connect) · [OpenID Connect Core 验证要求](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation)

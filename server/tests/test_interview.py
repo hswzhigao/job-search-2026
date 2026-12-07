@@ -117,3 +117,41 @@ def test_invalid_next_question_can_retry_and_skip_changes_topic(client, monkeypa
     assert done["finished_at"]
     assert done["current_question"] is None
     assert done["turns"][1]["feedback"] == FEEDBACK
+
+
+def test_assistant_retains_context_and_does_not_advance_simulator(client, monkeypatch):
+    reply = {"spoken_answer": "先通过条件更新控制并发。", "explanation": "根据受影响行数确认更新结果。"}
+    context = configure_model(monkeypatch, [reply, reply])
+    path, session = start(client, mode="assistant", notes="优先用 Java 举例", max_turns=2)
+    assert not context
+    assert session["current_question"] is None
+
+    revision = session["revision"]
+    assert client.post(path + "/answer", json={"revision": revision, "answer": "提交作答"}).status_code == 409
+    first_question = "并发审批怎么处理？"
+    first = client.post(path + "/ask", json={"revision": revision, "question": first_question})
+    assert first.status_code == 200
+    assert context[0]["interview"]["notes"] == "优先用 Java 举例"
+    assert context[0]["recent_turns"] == []
+    assert client.post(path + "/ask", json={"revision": revision, "question": first_question}).status_code == 409
+
+    second = client.post(path + "/ask", json={
+        "revision": first.json()["revision"], "question": "那失败怎么重试？",
+        "additions": {"jd": "要求熟悉高并发", "notes": "补充重试的取舍"},
+    })
+    assert second.status_code == 200
+    assert context[1]["interview"]["jd"] == "熟悉 Java 和 MySQL\n\n要求熟悉高并发"
+    assert context[1]["interview"]["notes"] == "优先用 Java 举例\n\n补充重试的取舍"
+    assert context[1]["recent_turns"][0]["question"] == first_question
+    assert context[1]["recent_turns"][0]["answer"] == reply["spoken_answer"]
+    data = second.json()
+    assert data["finished_at"] and not data["turns"]
+    assert client.get(path).json()["assistant_turns"] == data["assistant_turns"]
+
+
+def test_material_extraction_requires_access_and_a_real_supported_file(client):
+    path = PATH + "/materials/extract"
+    invalid = {"content": b"not a pdf", "headers": {"Content-Type": "application/pdf"}}
+    assert client.post(path, **invalid).status_code == 415
+    invalid["headers"]["X-Token"] = ""
+    assert client.post(path, **invalid).status_code == 401

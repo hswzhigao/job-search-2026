@@ -1,0 +1,101 @@
+* {box-sizing:border-box}
+body {margin:0; line-height:1.6}
+button, textarea, select {font:inherit}
+a {color:var(--academy-blue)}
+button {cursor:pointer}
+button:disabled {cursor:default}
+[hidden] {display:none!important}
+.shell {width:min(1160px,calc(100% - 2.5rem)); margin:1.55rem auto 4rem}
+.sprint-hero {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(200px,.36fr); align-items:center; gap:2rem;
+  padding:clamp(1.4rem,4vw,3rem); color:#fff; border-radius:16px;
+  background:radial-gradient(ellipse at 94% 4%,#375ead 0%,transparent 62%),linear-gradient(125deg,#122748,#254581);
+}
+.sprint-hero h1 {font-size:clamp(2rem,5vw,3.35rem); line-height:1.1; margin:.3rem 0 .7rem; letter-spacing:-.04em}
+.sprint-hero p {margin:.45rem 0; max-width:43ch; color:#ecf3ff}
+.sprint-hero .target {font-weight:650; color:#d3e4ff; font-size:.95rem}
+.hero-actions, .timer, .footnav {display:flex; gap:.6rem; flex-wrap:wrap; align-items:center}
+.hero-actions {margin-top:1.15rem}
+.hero-button, .plain-button, .footnav a {
+  display:inline-flex; align-items:center; border-radius:8px; min-height:42px; padding:.42rem .78rem;
+  border:1px solid #b9c9e5; background:#fff; color:#204383; text-decoration:none; font-weight:650;
+}
+.hero-button:hover, .plain-button:hover, .footnav a:hover {background:#edf3ff; color:#172d59}
+.hero-secondary {background:transparent; color:#fff; border-color:#abc4f0}
+.hero-progress {background:#ffffff13; padding:1.15rem 1.3rem; border:1px solid #a6c4fb70; border-radius:12px}
+.hero-progress label {font-weight:650}
+.progress-number strong {font-size:2.5rem; line-height:1.3}
+.hero-progress progress {width:100%; height:.75rem; accent-color:#accaff}
+.hero-progress p {font-size:.83rem; margin:.3rem 0 0}
+.workspace {margin-top:1.5rem; display:grid; grid-template-columns:255px minmax(0,1fr); gap:1.25rem; align-items:start}
+.roadmap, .panel {background:#fff; border:1px solid var(--academy-line); border-radius:14px; box-shadow:var(--academy-shadow)}
+.roadmap {padding:1rem}
+.roadmap h2 {font-size:1.02rem; margin:0 .2rem .5rem}
+.roadmap a {display:grid; grid-template-columns:3.2rem minmax(0,1fr) auto; align-items:center; gap:.35rem; border-radius:8px; padding:.5rem .45rem; color:var(--academy-ink); text-decoration:none; font-size:.88rem}
+.roadmap a:hover, .roadmap a[aria-current="page"] {background:var(--academy-tint); color:#1e488f}
+.roadmap a b {font-weight:650}
+.state {font-size:.79rem; color:#465671}
+.state[data-pass="true"] {color:#1a6c4b}
+.roadmap p {color:var(--academy-body); font-size:.8rem; margin:1rem .2rem .6rem}
+.roadmap .plain-button {font-size:.87rem}
+.panel {padding:clamp(1rem,3vw,1.75rem); margin-bottom:1rem}
+.panel h2, .panel h3 {line-height:1.32; margin:0 0 .5rem}
+.panel h2 {font-size:clamp(1.5rem,3vw,2rem)}
+.panel h3 {font-size:1.18rem}
+.panel p {margin:.5rem 0}
+.lesson-kicker, .muted {color:var(--academy-body)}
+.lesson-kicker {font-size:.9rem}
+.goal {background:#edf3ff; border-radius:8px; padding:.65rem .85rem; overflow-wrap:anywhere}
+.steps {list-style:none; padding:0; margin:0}
+.steps li {display:grid; grid-template-columns:4.6rem minmax(0,1fr); gap:.8rem; padding:.85rem 0; border-bottom:1px solid var(--academy-line)}
+.steps li:last-child {border-bottom:0; padding-bottom:0}
+.step-time {color:#234d97; font-weight:650; font-size:.92rem}
+.steps strong {display:block}
+.steps p {margin:.22rem 0 0; color:var(--academy-body)}
+.timer {margin:1rem 0}
+.timer output {min-width:3.8rem; font-size:1.2rem; font-variant-numeric:tabular-nums; font-weight:750}
+.prompt {background:#f1f5fd; border-radius:8px; padding:.72rem .9rem; font-weight:650}
+fieldset {margin:1rem 0; padding:0; border:0}
+legend {font-weight:700; padding:0; margin-bottom:.35rem}
+.check {display:flex; gap:.55rem; align-items:baseline; padding:.48rem .3rem; border-bottom:1px solid #eaf0f8}
+.check input {width:1rem; height:1rem; flex:none; accent-color:var(--academy-blue); cursor:pointer}
+textarea {display:block; width:100%; margin:.35rem 0 .6rem; padding:.65rem .75rem; border:1px solid #c9d6eb; border-radius:8px; resize:vertical; color:var(--academy-ink); background:#fff}
+.status {margin-top:.85rem; padding:.7rem .8rem; border-left:4px solid #6487c8; background:#edf3ff; border-radius:4px}
+.status[data-pass="true"] {border-color:#278258; background:#eaf6ef}
+details {margin:.9rem 0 .3rem}
+summary {cursor:pointer; color:#214c94; font-weight:650}
+.footnav {justify-content:space-between}
+.score-grid {display:grid; grid-template-columns:minmax(0,1fr) minmax(9rem,.45fr) minmax(9rem,.45fr); align-items:center; gap:.5rem; padding:.6rem 0; border-bottom:1px solid #eaf0f8}
+.score-grid span {display:block}
+.score-grid label {font-size:.84rem}
+.score-grid select {width:100%; min-height:40px; border:1px solid #c9d6eb; border-radius:6px; background:#fff; color:var(--academy-ink)}
+.score-summary {display:flex; gap:1.5rem; flex-wrap:wrap; margin:.9rem 0; font-weight:750}
+@media(max-width:850px) {
+  .workspace {grid-template-columns:minmax(0,1fr)}
+  .roadmap nav {display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:.15rem}
+}
+@media(max-width:560px) {
+  .shell {width:calc(100% - 1.25rem); margin-top:.75rem}
+  .sprint-hero {grid-template-columns:minmax(0,1fr); gap:.85rem}
+  .hero-progress {padding:.8rem .95rem}
+  .hero-progress p {margin-bottom:0}
+  .roadmap a {font-size:.83rem}
+  .score-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .score-grid > div {grid-column:1/-1}
+}
+
+.guide h4 {margin:1.05rem 0 .35rem; font-size:1.18rem; line-height:1.4}
+.guide h5 {margin:.65rem 0 .32rem; font-size:.98rem}
+.guide-lesson {margin-top:1.1rem; padding-top:.55rem; border-top:1px solid var(--academy-line)}
+.guide-explain {color:var(--academy-body)}
+.guide .guide-flow {padding:.6rem .8rem; border-left:3px solid #698bc9; background:#edf3ff; border-radius:4px; font-weight:650}
+.spoken-example {padding:.65rem .95rem; margin:.8rem 0; border:1px solid #dce6f8; border-radius:10px; background:#f8faff}
+.spoken-example p + p {margin-top:.7rem}
+.guide :is(ol, ul) {margin:.35rem 0 .55rem; padding-inline-start:1.4rem}
+.guide li + li {margin-top:.3rem}
+
+.sprint-tabs {display:flex; flex-wrap:wrap; gap:.4rem; margin:.9rem 0 -.25rem; border-bottom:1px solid var(--academy-line)}
+.sprint-tabs button {background:none; color:var(--academy-ink); border:0; border-bottom:3px solid transparent; padding:.55rem .75rem}
+.sprint-tabs button[aria-pressed="true"] {border-color:var(--academy-blue); color:#204988; font-weight:700}
+.engineering-terms dt {font-weight:700; margin:.75rem 0 .18rem}
+.engineering-terms dd {margin:0; padding:0 0 .65rem; color:var(--academy-body); border-bottom:1px solid var(--academy-line)}
