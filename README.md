@@ -13,6 +13,7 @@
 - [面试题与技术学习](#面试题与技术学习)
 - [技术栈与 OCR](#技术栈与-ocr)
 - [系统架构](#系统架构)
+- [RAG 架构](#rag-架构)
 - [账号与登录流程](#账号与登录流程)
 - [学习流程](#学习流程)
 - [模拟面试架构](#模拟面试架构)
@@ -101,6 +102,47 @@ flowchart LR
 ```
 
 线上部署与本地运行见 [网页说明](web/README.md) 和 [后端说明](server/README.md)。
+
+## RAG 架构
+
+### PDF 知识库问答
+
+上传 PDF 后按页提取文字并分块，扫描页通过 Tesseract OCR 识别。提问时按当前账号和所选文档范围从 Qdrant 召回片段。模型使用这些片段生成答案，用户可以打开原件对应页核对来源。模型未配置或生成失败时，仍可查看命中的原文片段。
+
+```mermaid
+flowchart LR
+    Pdf["上传学习 PDF"] --> Extract["Poppler 提取文字 · 扫描页用 Tesseract"]
+    Pdf --> Mysql[("MySQL · PDF 原件与账号归属")]
+    Extract --> Chunk["按页分块 · 保留页码"] --> Embed["BGE 向量化"]
+    Embed --> Qdrant[("Qdrant · 向量、片段与页码")]
+    Ask["提问 · 可选择单份 PDF"] --> Query["BGE 问题向量"] --> Search["按账号和授权文档过滤检索"]
+    Mysql --> Search
+    Qdrant --> Search
+    Search --> Sources["命中片段与页码"]
+    Search -->|"无匹配片段"| NoMatch["返回无匹配"]
+    Sources --> Generate["模型基于片段回答"] --> Response["答案与来源"]
+    Sources -->|"未配置模型或生成失败"| Response2["仅显示原文来源"]
+```
+
+### JD 匹配的简历证据检索
+
+每次仅对当前账号选中简历的最新版本做召回。关键词和 BGE 语义两路结果用 RRF（倒数排名融合）合并。LangGraph 串联检索、模型评分和引用校验。校验时会剔除无法在召回片段中找到原文的匹配项。BGE 不可用时回退到关键词召回。
+
+```mermaid
+flowchart LR
+    Input["JD 与当前账号的选中简历"] --> Version["读取简历最新版本并分块"]
+    subgraph Graph["LangGraph 工作流"]
+        Keywords["关键词召回"] --> Rrf["RRF 融合"]
+        Semantic["BGE 语义召回"] --> Rrf
+        Rrf --> Score["模型按 JD 和证据片段评分"]
+        Score --> Verify["逐条校验匹配引用原文"]
+    end
+    Version --> Keywords
+    Version --> Semantic
+    Verify --> Report["评分、简历版本、证据和修改建议"]
+```
+
+实现见 [PDF 知识库](server/app/learning_library.py)、[混合召回与 RRF](server/app/evidence_retrieval.py) 和 [JD 匹配工作流](server/app/resume_match.py)。
 
 ## 账号与登录流程
 
