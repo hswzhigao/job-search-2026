@@ -14,7 +14,7 @@ npm run build
 
 开发服务器将同源 `/api` 代理到 `127.0.0.1:8501`。启动后端的方法见 [server/README.md](../../server/README.md)。网站的其他课程仍可按 [网页说明](../README.md) 本地预览。
 
-部署时把 `dist/` 的内容同步到 Nginx 的 `mock-interview/` 静态目录。先发布带内容指纹的 `assets/`，再发布入口 `index.html`。同源 API 路径是 `/api`，页面和 API 的访问方式与已部署站点一致。
+部署时把 `dist/` 的内容同步到 Nginx 的 `mock-interview/` 静态目录。先发布带内容指纹的 `assets/`，再发布入口 `index.html`。页面需要先通过站内账号登录。同源 API 使用 `/api/workspace`，按会话账号读取面试数据。
 
 ## 源码
 
@@ -29,8 +29,8 @@ npm run build
 
 ## API
 
-- `GET /api/providers` 查询可选模型。
-- `GET /api/interviews`、`POST /api/interviews` 和 `GET /api/interviews/{id}` 管理会话。
-- `POST /api/interviews/materials/extract` 提取 PDF 和图片的文字。
+- `GET /api/workspace/providers` 查询可选模型。
+- `GET /api/workspace/interviews`、`POST /api/workspace/interviews` 和 `GET /api/workspace/interviews/{id}` 管理会话。
+- `POST /api/workspace/interviews/materials/extract` 提取 PDF 和图片的文字。
 - 会话的 `ask`、`answer`、`skip`、`finish`、`report` 分别处理追问、作答、换题、结束和生成复盘。
-- `POST /api/tts` 合成朗读，前端用 Blob URL 播放并在结束或切换时释放资源。
+- `POST /api/workspace/tts` 合成朗读，前端用 Blob URL 播放并在结束或切换时释放资源。

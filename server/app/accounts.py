@@ -42,6 +42,9 @@ class UserAccount(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     username: Mapped[str] = mapped_column(String(32), unique=True)
+    display_name: Mapped[str | None] = mapped_column(String(120))
+    email: Mapped[str | None] = mapped_column(String(254))
+    email_verified: Mapped[bool] = mapped_column(default=False, server_default="0")
     password_hash: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -136,11 +139,16 @@ def respond(response: Response, user: UserAccount, request: Request, token: str)
         key=cookie_name(request), value=token, max_age=SESSION_AGE, path="/",
         httponly=True, secure=request.url.scheme == "https", samesite="lax",
     )
-    return public_user(user)
+    return account_profile(user)
 
 
 def public_user(user: UserAccount):
-    return {"id": user.id, "username": user.username, "created_at": user.created_at.isoformat() + "Z"}
+    return {"id": user.id, "username": user.username, "display_name": user.display_name,
+            "created_at": user.created_at.isoformat() + "Z"}
+
+
+def account_profile(user: UserAccount):
+    return {**public_user(user), "email": user.email, "email_verified": user.email_verified}
 
 
 def captcha_digest(challenge_id: str, code: str):
@@ -254,7 +262,7 @@ def require_account(request: Request, db: Session = Depends(get_db)):
 @router.get("/me")
 def current_user(response: Response, user: UserAccount = Depends(require_account)):
     response.headers["Cache-Control"] = "no-store"
-    return public_user(user)
+    return account_profile(user)
 
 
 @router.post("/logout", status_code=204, dependencies=[Depends(ensure_web_origin)])

@@ -154,10 +154,14 @@ onUnmounted(clearCaptcha);
     </div>
     <div class="account-card">
       <div v-if="user">
-        <span class="user-icon" aria-hidden="true">{{ user.username[0].toUpperCase() }}</span>
+        <span class="user-icon" aria-hidden="true">{{ (user.display_name || user.username)[0].toUpperCase() }}</span>
         <h2>已登录</h2>
-        <dl><dt>用户名</dt><dd>{{ user.username }}</dd>
-          <dt>注册日期</dt><dd>{{ new Date(user.created_at).toLocaleDateString('zh-CN') }}</dd></dl>
+        <dl>
+          <dt>用户名</dt><dd>{{ user.username }}</dd>
+          <dt>姓名 / 昵称</dt><dd>{{ user.display_name || '未设置' }}</dd>
+          <dt>邮箱</dt><dd>{{ user.email || '未设置' }}<small v-if="user.email"> · {{ user.email_verified ? '已验证' : '未验证' }}</small></dd>
+          <dt>注册日期</dt><dd>{{ new Date(user.created_at).toLocaleDateString('zh-CN') }}</dd>
+        </dl>
         <div class="workspace-actions"><a href="/" class="primary">返回首页</a><button class="secondary" type="button" :disabled="busy" @click="logout">退出登录</button></div>
       </div>
       <template v-else>

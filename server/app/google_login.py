@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import logging
 import os
+import re
 import secrets
 import time
 from dataclasses import dataclass
@@ -33,6 +34,7 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 REGIONAL_TOKEN_URL = "https://oauth2.googleapis.cn/token"
 GOOGLE_ISSUER = "https://accounts.google.com"
 STATE_AGE = timedelta(minutes=10)
+GENERATED_USERNAME = re.compile(r"google-(?:[0-9a-f]{18}|user-[0-9a-f]{12})")
 router = APIRouter(prefix="/auth/google", tags=["account"])
 
 
@@ -74,6 +76,26 @@ class GoogleSettings:
     redirect_uri: str
     proxy: str | None = None
     direct_regional: bool = False
+
+
+@dataclass(frozen=True)
+class GoogleProfile:
+    subject: str
+    display_name: str | None = None
+    email: str | None = None
+    email_verified: bool = False
+
+    @classmethod
+    def from_claims(cls, subject, claims):
+        name = claims.get("name")
+        email = claims.get("email")
+        name = (name.strip()[:120] or None) if isinstance(name, str) else None
+        email = email.strip() if isinstance(email, str) else ""
+        if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+", email):
+            email = None
+        verification = claims.get("email_verified")
+        verified = email is not None and (verification is True or verification == "true")
+        return cls(subject, name, email, verified)
 
 
 def settings_for(request):
@@ -167,7 +189,7 @@ def consume_state(request, db, state):
     return saved if used.rowcount == 1 else None
 
 
-def verified_google_subject(config, code, nonce, verifier):
+def verified_google_profile(config, code, nonce, verifier):
     endpoint = REGIONAL_TOKEN_URL if config.direct_regional else TOKEN_URL
     with httpx.Client(proxy=config.proxy, trust_env=False, follow_redirects=False, timeout=httpx.Timeout(8.0, connect=4.0)) as client:
         result = client.post(endpoint, data={
@@ -205,28 +227,49 @@ def verified_google_subject(config, code, nonce, verifier):
         raise ValueError("Invalid nonce")
     if claims.get("azp", config.client_id) != config.client_id or not isinstance(subject, str) or not 1 <= len(subject) <= 255:
         raise ValueError("Invalid Google identity")
-    return subject
+    return GoogleProfile.from_claims(subject, claims)
 
 
-def get_or_create_user(db, subject):
-    identity = (GOOGLE_ISSUER, subject)
-    linked = db.get(ExternalIdentity, identity)
-    if linked:
-        return db.get(UserAccount, linked.user_id)
+def username_base(profile):
+    if not profile.email_verified or not profile.email:
+        return None
+    prefix = profile.email.split("@", 1)[0].lower()
+    username = re.sub(r"[^a-z0-9_-]+", "-", prefix).strip("-_")[:32]
+    if len(username) < 3 or GENERATED_USERNAME.fullmatch(username):
+        return None
+    return username
 
-    user = UserAccount(id=str(uuid4()), username="google-" + secrets.token_hex(9), password_hash=None)
-    db.add(user)
-    try:
-        db.flush()
-        db.add(ExternalIdentity(issuer=GOOGLE_ISSUER, subject=subject, user_id=user.id))
-        db.flush()
-    except IntegrityError:
-        db.rollback()
+
+def get_or_create_user(db, profile):
+    identity = (GOOGLE_ISSUER, profile.subject)
+    base = username_base(profile)
+    for attempt in range(5):
         linked = db.get(ExternalIdentity, identity)
-        if linked:
-            return db.get(UserAccount, linked.user_id)
-        raise
-    return user
+        user = db.get(UserAccount, linked.user_id) if linked else None
+        suffix = digest(f"{profile.subject}:{attempt}")[:12]
+        username = base
+        if base and attempt:
+            username = f"{base[:19]}-{suffix}"
+        if user is None:
+            user = UserAccount(id=str(uuid4()), username=username or f"google-user-{suffix}")
+            db.add(user)
+        elif username and user.password_hash is None and GENERATED_USERNAME.fullmatch(user.username):
+            user.username = username
+        if profile.display_name:
+            user.display_name = profile.display_name
+        if profile.email:
+            user.email = profile.email
+            user.email_verified = profile.email_verified
+        try:
+            db.flush()
+            if linked is None:
+                db.add(ExternalIdentity(issuer=GOOGLE_ISSUER, subject=profile.subject, user_id=user.id))
+                db.flush()
+            return user
+        except IntegrityError:
+            db.rollback()
+            if attempt == 4:
+                raise
 
 
 @router.get("/callback")
@@ -243,7 +286,7 @@ def google_callback(request: Request, state: str = "", code: str = "", error: st
         return finish(request, "invalid")
 
     try:
-        subject = verified_google_subject(config, code, attempt.nonce, attempt.verifier)
+        profile = verified_google_profile(config, code, attempt.nonce, attempt.verifier)
     except (httpx.TransportError, requests.RequestException, GoogleAuthError):
         return finish(request, "unavailable")
     except httpx.HTTPStatusError as failure:
@@ -252,7 +295,7 @@ def google_callback(request: Request, state: str = "", code: str = "", error: st
     except (ValueError, TypeError, AttributeError):
         return finish(request, "invalid")
 
-    user = get_or_create_user(db, subject)
+    user = get_or_create_user(db, profile)
     token = add_session(db, user, request)
     db.commit()
     response = finish(request)

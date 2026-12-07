@@ -7,6 +7,7 @@
 - [在线学习](#在线学习)
 - [技术栈与 OCR](#技术栈与-ocr)
 - [系统架构](#系统架构)
+- [账号与登录流程](#账号与登录流程)
 - [学习流程](#学习流程)
 - [模拟面试架构](#模拟面试架构)
 - [多用户与简历架构规划](#多用户与简历架构规划)
@@ -16,7 +17,7 @@
 
 ## 在线学习
 
-[打开学习首页](https://jobsearch.hhao1121.cn/)
+[打开学习首页](https://jobsearch.hhao1121.cn/) · [本站账号注册与登录](https://jobsearch.hhao1121.cn/account/)
 
 | 入口 | 怎么学 | 在线页面 |
 | --- | --- | --- |
@@ -26,15 +27,16 @@
 | 模拟面试 | 教学陪练、真实模拟、问题助手。支持语音转写、截图与 PDF 导入，模型可结合本场材料和已有问答 | [模拟面试](https://jobsearch.hhao1121.cn/mock-interview/) |
 | 岗位冲刺 | 先练岗位相关题，再回到可复核的项目证据和技术讲解 | [达观数据二面](https://jobsearch.hhao1121.cn/daguan-second-round/) · [FDE 复习](https://jobsearch.hhao1121.cn/fde-review/) |
 
-课程和自评支持本地记录。学习首页从当前浏览器读取两条学习路径的进度。需要保存面试会话、复盘或调用 AI 时使用服务端 API。线上私人页面使用站点登录，模型和语音等相关 API 使用单独的访问令牌。
+工作台汇总当前账号可用的模块和近期面试。课程进度按账号保存在当前浏览器。账号版面试、提取材料、模型和语音通过本站会话访问，旧资料入口沿用归档权限。
 
 ## 技术栈与 OCR
 
 | 层 | 技术 | 负责的工作 |
 | --- | --- | --- |
-| 前端 | Vue 3、Composition API、Vite | 模拟面试的配置、历史会话、附件编辑和三种面试模式。首页、课程和播客继续由静态网页提供 |
-| 网关 | Nginx、HTTPS | 静态资源、页面登录、API 反向代理 |
-| API 与存储 | Python、FastAPI、Pydantic、SQLAlchemy、MySQL | 输入校验、会话与历史、面试评分、状态更新与冲突检测 |
+| 前端 | Vue 3、Composition API、Vite | 登录、个人工作台、模拟面试及附件编辑。课程和播客由静态网页提供 |
+| 网关 | Nginx、HTTPS | 页面会话校验、静态资源和 API 反向代理 |
+| API 与存储 | Python、FastAPI、Pydantic、SQLAlchemy、MySQL | 账号资料、会话所有权、输入校验和版本冲突检测 |
+| 登录 | Argon2id、Google OpenID Connect、会话 Cookie | 本站密码与图片验证码登录，Google 首次授权自动建站内账号 |
 | 模型 | HTTPX、OpenAI 兼容 Chat Completions、DeepSeek | 处理面试提问、点评、复盘和结构化参考回答。模型凭据由服务端管理 |
 | 附件识别 | Tesseract 5.3.4（简体中文与英文）、Poppler 24.02 | 截图 OCR、PDF 文本层读取和扫描页转图 |
 | 语音 | 浏览器 Web Speech API、edge-tts、HTML Audio | 浏览器转写成可编辑文字，服务端合成朗读音频；合成失败时可回退到浏览器朗读 |
@@ -49,23 +51,41 @@
 
 ```mermaid
 flowchart LR
-    U["用户浏览器"] --> N["Nginx / HTTPS"]
-    N --> W["静态学习站"]
-    W --> H["首页 · Agent · Java · 题库和播客"]
-    W --> V["Vue 3 模拟面试"]
-    V --> F
-    H --> B[("浏览器存储 · 课程进度")]
-    N --> F["FastAPI · API 鉴权"]
-    F --> D[("MySQL · 会话、自测、笔记")]
-    F --> L["模型服务 · 点评、追问和总结"]
-    F --> A["语音生成 · TTS"]
-    F --> O["Poppler · PDF 文本层与转图"]
-    F --> T["Tesseract · 中英文 OCR"]
-    O -->|扫描页| T
-    M["Markdown / JSON / 音频"] --> W
+    B["用户浏览器"] --> N["Nginx · HTTPS"]
+    N -->|"会话校验"| F["FastAPI"]
+    N --> V["Vue 3 · 登录、个人工作台、模拟面试"]
+    N --> W["静态课程 · Agent / Java"]
+    W --> P[("本地课程进度 · 按账号")]
+    V -->|"同源账号 API"| F
+    F <-->|"授权码与身份资料"| G["Google OIDC"]
+    F --> D[("MySQL · 用户资料、身份绑定、会话与面试归属")]
+    F --> L["模型 · 出题、答题与复盘"]
+    F --> A["edge-tts · 音频"]
+    F --> O["Poppler · PDF 解析"]
+    O -->|"扫描页"| T["Tesseract · OCR"]
+    F -->|"图片"| T
 ```
 
-Java 课程的实验与自测可在静态页面中学习；需要实时模型、服务端语音和附件识别时再连接后端。线上部署结构和依赖见 [网页说明](web/README.md) 与 [后端说明](server/README.md)。
+线上部署与本地运行见 [网页说明](web/README.md) 和 [后端说明](server/README.md)。
+
+## 账号与登录流程
+
+```mermaid
+flowchart TD
+    Visit["访问工作台或受保护模块"] --> Session{"本站会话有效？"}
+    Session -->|是| Home["首页 · 可用模块与个人面试"]
+    Session -->|否| Login["站内登录页"]
+    Login -->|"用户名、密码和图形验证码"| Password["校验凭据或注册本站账号"]
+    Login -->|"使用 Google"| OAuth["Google 授权并返回授权码"]
+    OAuth --> Verify["验证授权状态与身份声明"]
+    Verify --> Lookup["以 issuer + sub 查找绑定账号"]
+    Lookup --> Profile["创建或更新用户资料 · 保持内部用户 ID"]
+    Password --> Cookie["签发本站会话 Cookie"]
+    Profile --> Cookie
+    Cookie --> Home
+```
+
+Google 登录优先用已验证邮箱的 `@` 前缀生成站内用户名。重名时添加后缀，邮箱前缀不可用时生成兜底用户名。姓名或昵称、邮箱和邮箱验证状态保存在用户表，登录后可在账号设置查看。面试数据继续关联内部用户 ID。Google 账号用签发方和 `sub` 识别，邮箱变更后的登录仍关联同一账号。[Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 
 ## 学习流程
 
@@ -95,7 +115,7 @@ Agent 课程使用首尾同题复测和陌生场景评审。Java 课程按机制
 | 真实模拟 | 先完成问答，结束后集中展示讲解和复盘 |
 | 问题助手 | 用户输入或语音转写问题，模型结合本场 JD、简历、补充说明和最近 8 轮问答生成回答，更早轮次保留题目片段 |
 
-会话由后端编排并保存到 SQLAlchemy 的 `interview_session` 模型。一次请求先读取会话版本和材料，再调用模型并校验结构化结果，最后用版本条件写入。多个标签页同时更新时，较晚的旧版本写入会收到冲突响应，由前端重新读取会话。问题助手直接组织同场上下文；达观二面备考页另有基于手册段落的检索问答。
+会话由后端编排并保存到 `interview_session`，`interview_ownership` 保存账号归属。请求先按会话归属读取当前版本和材料，再调用模型并校验结构化结果，最后用版本条件写入。多个标签页同时更新时，较晚的旧版本写入会收到冲突响应，由前端重新读取会话。问题助手直接组织同场上下文；达观二面备考页另有基于手册段落的检索问答。
 
 模拟面试的 Vue 3 前端由会话与 API 状态、材料输入组件、面试会话组件、语音 composable 组成。麦克风识别依赖浏览器能力，识别文本经用户检查后再提交给后端。
 
@@ -111,7 +131,7 @@ sequenceDiagram
     end
     B->>B: 可选麦克风转写，核对问题
     B->>A: 提交问题、追加材料与会话版本
-    A->>D: 读取同场材料与历史
+    A->>D: 按账号归属读取同场材料与历史
     A->>L: 发送当前问题和相关会话上下文
     L-->>A: 口述回答与技术讲解
     A->>D: 按版本提交新轮次
@@ -120,9 +140,9 @@ sequenceDiagram
 
 ## 多用户与简历架构规划
 
-下一阶段先用 Google 登录建立账号与资源归属，再上线个人简历库和首页模型配置。简历支持独立上传、编辑、逐版本保存和删除，也可从模拟面试同步新增。个人默认 20 份独立简历，可在首页按站点额度政策调整。
+本站账号、Google 登录、登录后工作台和面试归属已实现。下一阶段计划上线个人简历库和首页模型配置。简历库拟支持独立上传、编辑、版本保存、删除及面试上传同步，每个账号默认 20 份独立简历。
 
-专用简历 Agent 根据原简历、HR 指南、用户要求和模板生成改写草稿、差异与排版预览，由用户确认后保存版本。Redis 加速个人列表与任务状态读取。跨 Agent 协作先从「用确认过的简历版本练面试」开始。
+规划中的专用简历 Agent 根据原简历、HR 指南、用户要求和模板生成改写草稿、差异与排版预览，由用户确认后保存版本。Redis 加速个人列表与任务状态读取。跨 Agent 协作先从「用确认过的简历版本练面试」开始。
 
 [查看完整架构、MCP 选型、A2A 拆分及分期验收](docs/architecture/accounts-resumes-agents.md)
 
@@ -131,7 +151,8 @@ sequenceDiagram
 | 路径 | 用途 |
 | --- | --- |
 | [docs/architecture/](docs/architecture/) | 账号、简历、模型与 Agent 协作设计 |
-| [web/](web/) | 学习首页、专题和静态交互 |
+| [web/account/](web/account/) | Vue 3 登录、账号资料和工作台 |
+| [web/](web/) | 课程、专题和静态交互 |
 | [web/java-ai-review/](web/java-ai-review/) · [web/java-podcast/](web/java-podcast/) | Java 题库、术语、播客和讲义 |
 | [web/mock-interview/](web/mock-interview/) · [server/](server/) | 模拟面试界面、模型接口、数据存储和测试 |
 | [self-test/](self-test/) · [interview/](interview/) | 原始题库、项目口述和岗位复盘 |
@@ -148,7 +169,7 @@ python3 -m http.server 8080 --directory web
 
 打开 [本地首页](http://localhost:8080/) 浏览仓库中的题库与资料。高级 Agent 和 Java 研修课程从上方在线入口进入。Java 的独立实验基于 JDK 17+，下载后可用 `java 文件名.java` 运行。修改自测题源文件后，按 [网页构建说明](web/README.md) 重新生成首页。在线服务有独立发布流程。
 
-需要会话 API、模型、语音和附件提取时，按 [后端说明](server/README.md) 配置。API 令牌和模型密钥由部署环境提供。
+需要运行登录与工作台时，先按后端说明启动服务，再在 `web/account/` 运行 `npm ci` 和 `npm run dev`。已有账号数据库升级时先执行资料字段迁移。模型密钥和 OAuth 凭据由部署环境提供。[后端说明](server/README.md)
 
 ## 作品与求职资料
 

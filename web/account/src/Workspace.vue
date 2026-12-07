@@ -60,7 +60,7 @@ onMounted(async () => {
         <div>
           <p>面试学习中心</p>
           <h1>学习工作台</h1>
-          <p>你好，{{ workspace.user.username }}。从学习课程继续，或回到自己的面试记录。</p>
+          <p>你好，{{ workspace.user.display_name || workspace.user.username }}。从学习课程继续，或回到自己的面试记录。</p>
         </div>
         <button type="button" :disabled="signingOut" @click="logout">退出登录</button>
       </header>

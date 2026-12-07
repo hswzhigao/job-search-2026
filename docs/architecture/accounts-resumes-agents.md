@@ -15,13 +15,15 @@
 
 | 能力 | 当前状态 |
 | --- | --- |
-| 前端 | 模拟面试使用 Vue 3 + Vite。首页、课程与题库主要是静态页面 |
-| 登录和面试数据 | 网站入口与 API 使用不同凭据。面试 API 使用共享令牌，`interview_session` 目前没有 `owner_id`，由会话版本号处理并发写入 |
+| 前端 | 登录、工作台及模拟面试使用 Vue 3 + Vite。课程与题库为静态页面 |
+| 登录和面试数据 | 支持本站密码加图形验证码、Google OIDC。工作台和面试新入口使用本站会话，`interview_ownership` 记录归属，`revision` 校验并发写入。旧面试走独立归档入口 |
 | 模型 | 后端从全局 `LLM_PROVIDERS` 读取，调用 OpenAI 兼容 API。问题助手使用本场材料和已有问答 |
 | 附件 | Poppler 读取 PDF 文本层或转图，Tesseract 简体中文和英文识别截图与扫描页。模拟面试可以把识别文字存入会话 |
-| 其他个性化数据 | 题库轮次、逐题作答与技术笔记同样缺少账号归属。浏览器中还有学习进度、面试草稿和已保存的 API 连接信息 |
+| 其他个性化数据 | 题库轮次、逐题作答与技术笔记同样缺少账号归属。两门课程按账号在浏览器中保存进度，旧版 API 连接信息由归档入口使用 |
 
-首期沿用 Nginx、FastAPI、SQLAlchemy、MySQL。用同一个 Vue 3 应用区承载账号、简历、模型配置和面试，保留现有 `/mock-interview/` 入口。公开欢迎页只提供介绍、登录和确认可公开的内容。登录后的工作台使用专用 API 拉取个人数据。先核对根首页的内嵌数据、暂存目录、站内 Markdown、PDF、音频和直链，含个人资料的页面和源文件应放在受控区或私有存储。网站登录权限与 GitHub 仓库可见性各自管理。现有代码入口见 [面试编排](../../server/app/interview.py) 和 [数据模型](../../server/app/models.py)。
+当前系统以 Nginx 校验站内会话，工作台和模拟面试由 FastAPI 读取用户与数据归属。未登录访问工作台、课程或模拟面试会前往 `/account/`，登录成功返回首页。旧私人资料走受保护归档入口。已实现的系统图和登录流程见 [项目 README](../../README.md#系统架构)。
+
+下图展示拟扩展的简历和模型架构，其中 Redis、私有文件存储、简历 Worker 与用户模型网关属于后续阶段。
 
 ```mermaid
 flowchart LR
@@ -45,15 +47,15 @@ flowchart LR
 
 ### Google 注册与登录
 
-- 第一阶段用 Google OIDC 做首次注册和后续登录。用 Authlib 的 Starlette 集成接服务端授权码流程，申请 `openid email profile`。回调匹配一次性 `state`、`nonce` 和已登记的精确回调地址，验证签名、`iss`、`aud` 和过期时间。开发、测试和生产使用各自登记的回调。账号以 `issuer + sub` 绑定到内部 `user_id`，邮箱用于资料展示和通知，邮箱相同的身份需要显式验证后才允许绑定。[Google OIDC](https://developers.google.com/identity/openid-connect/openid-connect) · [Authlib Starlette 集成](https://docs.authlib.org/en/v1.7.0/oauth2/client/web/starlette.html)
-- 登录后由本站签发高熵会话标识。浏览器只持有 `HttpOnly`、`Secure`、`SameSite=Lax` 的 Cookie，MySQL 持久化会话摘要、失效时间和撤销状态。回调建立新会话，退出时吊销，写操作使用 CSRF 校验及同源检查。首页提供个人资料、安全设置、退出设备和删除账号。邀请、停用、配额政策属于管理员权限，常规管理界面仅展示运营需要的账号元数据。
-- Google 登录与 Google Drive/Docs 文件授权分别发起。注册不申请云文档权限。是否加邮箱注册、验证与找回可以在账号基础能力落地后单独决定。
+- Google OIDC 走 FastAPI 授权码流程，申请 `openid email profile`，验证一次性 `state`、浏览器绑定、PKCE、`nonce`、签发方、受众及有效期。`account_external_identity` 以 `issuer + sub` 绑定内部 `user_id`。首次登录优先用已验证邮箱前缀生成站内用户名，重名时追加后缀。旧的自动生成用户名在有效资料到来时更新，账号 ID 保持稳定。[Google OIDC](https://developers.google.com/identity/openid-connect/openid-connect)
+- `user_account` 保存 `username`、`display_name`、`email`、`email_verified` 与创建时间。账号设置只向本人返回邮箱。资料缺失时保留已有值，邮箱变化仍通过 `issuer + sub` 找回账号。已有数据库通过独立迁移添加这三个资料字段。
+- 浏览器持有本站 `HttpOnly`、`Secure`、`SameSite=Lax` Cookie，`user_login_session` 保存会话摘要和到期时间，退出吊销会话。写操作还校验同源请求。设备管理、自助删除账号与 Google Drive/Docs 文件授权属于后续能力。
 
 ### 所有权与迁移
 
-- API 从已验证会话取 `user_id`。简历、简历版本、原文件、导出、面试、改写任务、音频、模型配置及状态通知都绑定 `owner_id`。列表过滤与按 ID 查询都在 SQL 层带所有权条件。本人读取才签发下载或实时通道权限。越权对象统一返回 404，未登录返回 401。
-- 保留现有 `revision` 机制。会话更新使用 `WHERE id=? AND owner_id=? AND revision=?`，旧版本收到 409 并重新读取。模型调用和文档渲染放在短事务之外，只在提交时检查版本与授权。后台任务重新读取归属、资源删除状态和租约，保证取消或删除后旧任务无法写回。
-- 上线前先对历史数据加可空归属字段及索引。备份后将确认为站主的数据定向分配，未核对的旧会话归入隔离区。首次有效 Google 登录也不自动接收旧数据。旧前端保留期与新 API 分隔；账号版上线后，旧 `X-Token` 无法访问新私人资源或绕回旧的全量查询。
+- 当前面试 API 从已验证会话取 `user_id`，按 `interview_ownership` 过滤列表、详情和操作。旧私人数据继续由归档入口单独鉴权。后续简历、简历版本、原文件、导出、面试、改写任务、音频、模型配置及状态通知都绑定 `owner_id`。列表过滤与按 ID 查询都在 SQL 层带所有权条件。本人读取才签发下载或实时通道权限。越权对象统一返回 404，未登录返回 401。
+- 保留现有 `revision` 机制。账号版面试先校验会话归属，再按 `id + revision` 提交，旧版本收到 409 并重新读取。模型调用和文档渲染放在短事务之外，只在提交时检查版本与授权。后台任务重新读取归属、资源删除状态和租约，保证取消或删除后旧任务无法写回。
+- 旧会话保留在独立归档入口。将来需要迁移时，可备份并按已确认的归属逐条关联内部账号。首次有效 Google 登录也不自动接收旧数据。旧前端保留期与新 API 分隔；账号版上线后，旧 `X-Token` 无法访问新私人资源或绕回旧的全量查询。
 - 同步梳理技术笔记、题库作答、轮次报告、个性化 TTS、浏览器草稿和音频下载。未完成账号归属的功能留在管理员的旧入口。公共题目保留全局数据，用户新增题与反馈按所有权过滤。登录与退出时切换前端状态命名空间，旧共享令牌和旧草稿经明确选择才导入；共用设备切换账号后不展示前一个账号的页面缓存。
 
 ## 首页配置与 Redis
@@ -95,7 +97,8 @@ MySQL 存配置和加密密钥，服务端使用独立加密主密钥或 KMS 解
 
 | 表或资源 | 关键字段与约束 |
 | --- | --- |
-| `users`、`auth_identities`、`auth_sessions`、`user_settings` | Google 唯一键 `issuer, subject`；账号状态、会话摘要、头像、默认配额、默认模型和列表版本 |
+| `user_account`、`account_external_identity`、`user_login_session` | 已实现。用户名、昵称、邮箱与验证状态，Google 身份键 `issuer, subject`，会话摘要与到期时间 |
+| `user_settings` | 规划。默认配额、默认模型和列表版本 |
 | `model_profiles` | `owner_id`、供应商、模型、用途、配置版本、密钥引用、撤销标记 |
 | `resumes`、`resume_versions`、`assets` | `owner_id`、标题、来源、当前版本、`resume_id + version_no` 唯一键、事实字段、原件/导出引用、内容指纹、删除状态 |
 | `interview_session` | 所有人、来源简历版本、当前材料快照、模型配置版本、已有 `revision`、问答与复盘 |
@@ -105,7 +108,7 @@ MySQL 存配置和加密密钥，服务端使用独立加密主密钥或 KMS 解
 
 | API 草案 | 用途 |
 | --- | --- |
-| `GET /auth/google/start`、`GET /auth/google/callback`、`POST /api/auth/logout` | 登录或首次注册与退出 |
+| `GET /auth/google/start`、`GET /auth/google/callback`、`POST /api/account/logout` | 已实现。Google 登录或首次注册与退出 |
 | `GET /api/v2/me`、`PATCH /api/v2/me/settings`、`/api/v2/model-profiles` | 首页配置、配额、选择和测试模型 |
 | `GET/POST /api/v2/resumes`、`GET/PATCH/DELETE /api/v2/resumes/{id}` | 分页列表、导入、管理详情和删除 |
 | `POST /api/v2/resumes/{id}/versions`、`POST /api/v2/resumes/{id}/rewrite-jobs` | 手工保存、启动改写或排版 |
@@ -194,7 +197,7 @@ flowchart LR
 
 | 阶段 | 产出 | 验收 |
 | --- | --- | --- |
-| 1. 账号与封闭旧入口 | Google 登录、工作台、本人数据 API、数据归属迁移及旧令牌隔离 | 首次登录建号，重登同一账号，退出或撤销后失效。A/B 两账号交换记录 ID、请求缓存、附件地址、任务订阅和 TTS 请求，均无法读取对方资源。旧共享令牌无法读新表或通过旧路由绕开 |
+| 1. 账号与面试隔离（已实现） | 本站和 Google 登录、个人工作台、资料字段、账号版面试与旧入口归档 | 首次 Google 登录建号，重登关联同一 ID，退出后会话失效。两个账号互换记录 ID 时，读取和修改均返回 404。旧共享令牌无法访问新的账号面试 |
 | 2. 简历、模型与接入面试 | 首页模型、配额，简历上传/编辑/版本/删除，面试复用与同步新增 | A/B 默认模型分开，密钥无法回读。默认额度 20，第 19 份后两次并发上传只有一次成功。降低配额无数据丢失；同次上传重试不产生重复简历。一个面试固定版本，新版不会改变旧会话；Redis 停用仍能读本人数据 |
 | 3. 专用简历 Agent | 规则、用户要求、模板、草稿差异、预览、导出、确认 | 带未核实数据的模板生成待确认项，经历与指标有来源。试文字 PDF、扫描件、DOCX、双栏版式和多页导出。并发编辑触发版本冲突；取消或删除期间的任务无权生成可见版本 |
 | 4. MCP 与 A2A | 先按需接 Docs/Drive，再验证两条协作链 | Google 登录无需文件授权，移除连接后不再访问文档；跨 Agent 下载只能访问指定版本，过期/取消不再写入。同一任务重试可复用产物，日志只留必要元数据 |

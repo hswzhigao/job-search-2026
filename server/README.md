@@ -109,6 +109,14 @@ Nginx 为 `/api/listen` 配置与 `/api/tech-notes` 同样的 Basic Auth，覆�
 
 ### Google 登录
 
+升级已有账号数据库时，在发布新代码前从 `server/` 使用生产环境数据库配置运行以下迁移。迁移只添加可空的 `display_name`、`email` 和默认未验证的 `email_verified`。新库由服务启动时创建。
+
+```bash
+python -m app.account_profile_migration
+```
+
+Google 已验证邮箱的前缀归一化为站内用户名，冲突追加后缀。既有 Google 账号下次授权会补齐资料，并可将早期自动分配的用户名替换为该前缀。后续邮箱变更只更新邮箱资料，既有站内用户名和账号 ID 保持稳定。`GET /api/account/me` 通过会话返回本人的邮箱与验证状态。
+
 在 Google Auth Platform 创建 **Web application** 客户端，登记精确回调 `https://jobsearch.hhao1121.cn/auth/google/callback`。服务端读取 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` 与 `GOOGLE_REDIRECT_URI`，申请 `openid email profile`。测试模式需在 Google 控制台添加测试账号。Nginx 将 `/auth/google/` 代理给 FastAPI，并关闭这段路径的查询访问日志。[Google Web OAuth 指南](https://developers.google.com/identity/protocols/oauth2/web-server)
 
 授权码流程使用 PKCE、一次性 `state`、浏览器绑定 Cookie 和 `nonce`。首次成功授权以 Google 的签发方与账号 `sub` 建立独立本站账号，重复授权找回同一个账号。客户端只得到本站会话，Google 访问令牌不保存或转发。
