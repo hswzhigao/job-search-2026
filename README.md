@@ -9,6 +9,7 @@
 - [系统架构](#系统架构)
 - [学习流程](#学习流程)
 - [模拟面试架构](#模拟面试架构)
+- [多用户与简历架构规划](#多用户与简历架构规划)
 - [仓库目录](#仓库目录)
 - [本地运行](#本地运行)
 - [作品与求职资料](#作品与求职资料)
@@ -117,10 +118,19 @@ sequenceDiagram
     A-->>B: 返回回答，可请求朗读
 ```
 
+## 多用户与简历架构规划
+
+下一阶段先用 Google 登录建立账号与资源归属，再上线个人简历库和首页模型配置。简历支持独立上传、编辑、逐版本保存和删除，也可从模拟面试同步新增。个人默认 20 份独立简历，可在首页按站点额度政策调整。
+
+专用简历 Agent 根据原简历、HR 指南、用户要求和模板生成改写草稿、差异与排版预览，由用户确认后保存版本。Redis 加速个人列表与任务状态读取。跨 Agent 协作先从「用确认过的简历版本练面试」开始。
+
+[查看完整架构、MCP 选型、A2A 拆分及分期验收](docs/architecture/accounts-resumes-agents.md)
+
 ## 仓库目录
 
 | 路径 | 用途 |
 | --- | --- |
+| [docs/architecture/](docs/architecture/) | 账号、简历、模型与 Agent 协作设计 |
 | [web/](web/) | 学习首页、专题和静态交互 |
 | [web/java-ai-review/](web/java-ai-review/) · [web/java-podcast/](web/java-podcast/) | Java 题库、术语、播客和讲义 |
 | [web/mock-interview/](web/mock-interview/) · [server/](server/) | 模拟面试界面、模型接口、数据存储和测试 |
