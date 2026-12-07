@@ -1,10 +1,12 @@
 """Site account workspace and scoped read/write access."""
 
-from fastapi import APIRouter, Depends, Request, Response
+import os
+
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .accounts import ensure_web_origin, public_user, require_account
+from .accounts import public_user, workspace_account
 from .db import get_db
 from .interview import scoped_interviews, session_fields
 from .models import InterviewSession
@@ -12,26 +14,40 @@ from .models import InterviewSession
 router = APIRouter(prefix="/api/workspace", tags=["workspace"])
 
 
-def workspace_account(request: Request, user=Depends(require_account)):
-    if request.method not in ("GET", "HEAD"):
-        ensure_web_origin(request)
-    return user
-
-
 @router.get("/verify", status_code=204, dependencies=[Depends(workspace_account)])
 def verify_session():
     return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+
+def can_read_ai_learning(user):
+    return user.id == os.environ.get("AI_APPLICATION_LEARNING_OWNER_ID")
+
+
+@router.get("/verify/ai-learning", status_code=204)
+def verify_ai_learning(user=Depends(workspace_account)):
+    if not can_read_ai_learning(user):
+        raise HTTPException(403, "没有此课程的访问权限。")
+    return Response(status_code=204)
 
 
 @router.get("/home")
 def workspace_home(response: Response, user=Depends(workspace_account), db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     modules = [
+        {"id":"resumes", "title":"简历管理", "description":"上传、编辑和改写简历，保留版本并在面试中复用。", "href":"/?view=resumes"},
+        {"id":"match", "title":"JD 匹配分析", "description":"用简历证据核对岗位要求，找到优先修改的地方。", "href":"/?view=match"},
+        {"id":"model", "title":"模型配置", "description":"配置个人模型地址、模型名称和 API Key。", "href":"/?view=model"},
+        {"id":"library", "title":"PDF 学习资料库", "description":"上传个人 PDF，检索内容并跳到引用页。", "href":"/?view=library"},
+        {"id":"knowledge", "title":"面试知识点", "description":"查阅技术讲解，选择音色并连续听学。", "href":"/daguan-second-round/"},
         {"id":"mock", "title":"AI 模拟面试", "description":"新建面试、语音提问，继续自己的面试记录。", "href":"/mock-interview/"},
         {"id":"agent", "title":"Agent 七天训练", "description":"练习工具契约、混合检索、长任务恢复和灰度上线。", "href":"/ai-agent-sprint/", "total":7, "unit":"天"},
         {"id":"java", "title":"Java 后端研修", "description":"12 课覆盖 JVM、Spring、数据库、消息与 AI 集成。", "href":"/java-learning/", "total":12, "unit":"课"},
         {"id":"account", "title":"账号设置", "description":"查看当前账号和登录状态。", "href":"/account/?view=profile"},
     ]
+    if can_read_ai_learning(user):
+        modules.append({"id":"ai-application", "title":"AI 应用逐题讲解",
+                        "description":"31 道题的原理、口语回答和追问，可逐题听学。",
+                        "href":"/ai-application-learning/"})
     columns = select(InterviewSession.id, InterviewSession.title, InterviewSession.created_at,
                      InterviewSession.finished_at, InterviewSession.revision)
     recent = db.execute(scoped_interviews(columns, user).order_by(

@@ -259,6 +259,12 @@ def require_account(request: Request, db: Session = Depends(get_db)):
     return user
 
 
+def workspace_account(request: Request, user=Depends(require_account)):
+    if request.method not in ("GET", "HEAD"):
+        ensure_web_origin(request)
+    return user
+
+
 @router.get("/me")
 def current_user(response: Response, user: UserAccount = Depends(require_account)):
     response.headers["Cache-Control"] = "no-store"

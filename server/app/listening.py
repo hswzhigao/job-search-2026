@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .accounts import workspace_account
 from .notes import notes_context
 from .tts import VOICES
 
@@ -75,6 +76,12 @@ class TrackManager:
             raise HTTPException(404, 'track not found')
         return json.loads(path.read_text())
 
+    def authorized_job(self, key, owner):
+        job = self.read(key)
+        if job.get("owner") != owner:
+            raise HTTPException(404, "track not found")
+        return job
+
     def public(self, key):
         job = self.read(key)
         return {k: job[k] for k in ['id', 'title', 'status', 'done', 'total', 'duration', 'chapters', 'error']}
@@ -88,9 +95,10 @@ class TrackManager:
         self.tasks[key] = task
         task.add_done_callback(lambda _: self.tasks.pop(key, None))
 
-    def create(self, body):
+    def create(self, body, owner=None):
         payload = body.model_dump()
-        key = hashlib.sha256(('continuous-mp3-v1\n' + json.dumps(payload, sort_keys=True, ensure_ascii=False)).encode()).hexdigest()
+        namespace = 'continuous-mp3-v1\n' if owner is None else f'account-track-v1:{owner}\n'
+        key = hashlib.sha256((namespace + json.dumps(payload, sort_keys=True, ensure_ascii=False)).encode()).hexdigest()
         directory = self.directory(key)
         if (directory / 'job.json').is_file():
             job = self.read(key)
@@ -102,14 +110,14 @@ class TrackManager:
             raise HTTPException(429, '音频任务较多，请稍后重试')
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.root.chmod(0o700)
-        job = dict(id=key, title=body.title, request=payload, status='queued', done=0,
+        job = dict(id=key, title=body.title, request=payload, owner=owner, status='queued', done=0,
                    total=sum((len(c.text)+899)//900 for c in body.chapters), duration=0, chapters=[], error='')
         atomic_json(directory / 'job.json', job)
         self.start(key)
         return self.public(key)
 
-    def status(self, key):
-        job = self.read(key)
+    def status(self, key, owner=None):
+        job = self.authorized_job(key, owner)
         if job['status'] in ['queued', 'building'] and key not in self.tasks:
             self.start(key)  # 服务重启后按已存请求恢复；正文不发回浏览器。
         return self.public(key)
@@ -223,13 +231,37 @@ def build_listening_router(auth_dependency):
 
     @router.api_route('/tracks/{key}/file', methods=['GET', 'HEAD'])
     async def track_file(key: str):
-        job = manager.read(key)
-        path = manager.directory(key) / 'track.mp3'
-        if job['status'] != 'ready' or not path.is_file():
-            raise HTTPException(409, '音频尚未生成完成')
-        return FileResponse(path, media_type='audio/mpeg', headers={
-            'Cache-Control':'private, no-store',
-            'Content-Disposition': 'inline; filename="listening-'+key[:12]+'.mp3"',
-        })
+        return track_response(key, None)
 
     return router
+
+
+def track_response(key, owner):
+    job = manager.authorized_job(key, owner)
+    path = manager.directory(key) / 'track.mp3'
+    if job['status'] != 'ready' or not path.is_file():
+        raise HTTPException(409, '音频尚未生成完成')
+    return FileResponse(path, media_type='audio/mpeg', headers={
+        'Cache-Control':'private, no-store',
+        'Content-Disposition': 'inline; filename="listening-'+key[:12]+'.mp3"',
+    })
+
+
+workspace_listening = APIRouter(prefix="/api/workspace/listen", tags=["learning audio"])
+
+
+@workspace_listening.post("/tracks")
+async def create_workspace_track(body: TrackIn, user=Depends(workspace_account)):
+    if len(body.chapters) > 40 or sum(len(item.text) for item in body.chapters) > 20_000:
+        raise HTTPException(422, "一次最多朗读 20,000 字，请分批生成。")
+    return manager.create(body, user.id)
+
+
+@workspace_listening.get("/tracks/{key}")
+async def workspace_track_status(key: str, user=Depends(workspace_account)):
+    return manager.status(key, user.id)
+
+
+@workspace_listening.api_route("/tracks/{key}/file", methods=["GET", "HEAD"])
+async def workspace_track_file(key: str, user=Depends(workspace_account)):
+    return track_response(key, user.id)

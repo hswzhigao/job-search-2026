@@ -23,14 +23,19 @@ def chat(provider: dict, system: str, user: str, timeout: float = 60.0) -> str:
     }
     headers = {"Authorization": f"Bearer {provider['api_key']}"}
     last_err: Exception | None = None
+    transport = provider.get("transport")
     for _ in range(2):
         try:
-            resp = httpx.post(url, json=payload, headers=headers, timeout=timeout)
-            if resp.status_code >= 500:
-                raise LLMError(f"llm http {resp.status_code}: {resp.text[:200]}")
+            if transport is None:
+                resp = httpx.post(url, json=payload, headers=headers, timeout=timeout)
+            else:
+                resp = transport(url, payload, headers, timeout)
             resp.raise_for_status()
-            return resp.json()["choices"][0]["message"]["content"]
-        except (httpx.HTTPError, LLMError, KeyError, IndexError) as e:
+            text = resp.json()["choices"][0]["message"]["content"]
+            if not isinstance(text, str):
+                raise LLMError("模型未返回文本。")
+            return text
+        except (httpx.HTTPError, LLMError, ValueError, KeyError, IndexError, TypeError) as e:
             last_err = e
     raise LLMError(f"llm call failed after retry: {last_err}")
 

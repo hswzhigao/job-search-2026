@@ -58,3 +58,86 @@ dd {margin:0; overflow-wrap:anywhere}
 @media(max-width:540px) {
   .workspace-hero {align-items:flex-start; flex-direction:column}
 }
+
+.tools-shell h1 {margin:1rem 0}
+.tools-panel {background:#fff;border:1px solid var(--academy-line);border-radius:12px;padding:1.15rem;margin-bottom:1rem;min-width:0}
+.tools-panel fieldset {border:0;margin:0;padding:0;min-width:0}
+.tools-panel legend {font-weight:700;font-size:1.1rem;margin-bottom:.6rem}
+.tools-panel label {display:grid;gap:.3rem;margin:.7rem 0}
+.tools-panel small {color:var(--academy-muted)}
+.tools-panel input:not([type=file]),.tools-panel textarea,.tools-panel select {box-sizing:border-box;width:100%;padding:.6rem;border:1px solid #b7c5d4;border-radius:7px;background:#f8fafc;color:inherit;font:inherit}
+.tools-panel button {font:inherit;padding:.5rem .7rem;border-radius:7px;border:1px solid #b7c5d4;background:#f7fafc;color:#233955;cursor:pointer}
+.tools-panel button.primary {background:#17365e;color:white;border-color:#17365e}
+.tools-panel button:disabled {opacity:.55;cursor:default}
+.tools-panel .tools-actions {display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:.75rem 0 .15rem}
+.tools-panel .upload-label {display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+.tools-panel input[type=file] {max-width:100%;min-width:0}
+.resume-grid {display:grid;grid-template-columns:minmax(185px,1fr) minmax(0,2.6fr);gap:1rem;align-items:start}
+.resume-list {display:grid;gap:.35rem}
+.resume-list button {text-align:left;overflow-wrap:anywhere}
+.resume-list button[aria-current] {background:#e6f1ff}
+.resume-list small {display:block}
+@media(max-width:700px) {.resume-grid {grid-template-columns:minmax(0,1fr)}}
+
+.seeker-home {color:#142b43}
+.seeker-nav {display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}
+.seeker-nav nav {display:flex;flex-wrap:wrap;gap:.45rem 1.4rem}
+.seeker-nav nav a,.seeker-account summary {color:#314c66;font-size:.91rem;text-decoration:none}
+.seeker-nav nav a:hover {text-decoration:underline}
+.seeker-account {position:relative;max-width:36%;z-index:2}
+.seeker-account summary {cursor:pointer;overflow-wrap:anywhere;font-weight:700}
+.seeker-account-menu {position:absolute;right:0;top:calc(100% + .45rem);width:10rem;padding:.45rem;border:1px solid #d7e1eb;border-radius:10px;background:white;box-shadow:0 10px 24px #152b4320}
+.seeker-account-menu :is(a,button) {display:block;width:100%;text-align:left;text-decoration:none;padding:.48rem;border:0;background:white;font-size:.88rem}
+.seeker-account-menu :is(a,button):hover {background:#edf3f8}
+.seeker-hero {display:flex;align-items:flex-end;justify-content:space-between;gap:1.6rem;padding:clamp(1.55rem,4vw,3.45rem);border-radius:20px;background:radial-gradient(ellipse at 94% 0%,#24617b,transparent 65%),#162f4c;color:white}
+.seeker-hero h1 {font-size:clamp(2.05rem,5vw,3.4rem);line-height:1.13;margin:0 0 .65rem;letter-spacing:-.035em}
+.seeker-hero p {margin:0;color:#dfedf5;max-width:38rem}
+.seeker-hero .seeker-primary {display:inline-flex;gap:.65rem;align-items:center;justify-content:space-between;background:#fff;color:#173956;padding:.65rem .9rem;border-radius:9px;white-space:nowrap;text-decoration:none}
+.seeker-section {margin-top:1.7rem;scroll-margin-top:5rem}
+.seeker-section h2 {margin:0 0 .85rem;font-size:1.26rem}
+.seeker-workflow {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem}
+.seeker-workflow .seeker-task {display:flex;flex-direction:column;text-decoration:none;border:1px solid #dce5ee;background:white;border-radius:13px;padding:1.1rem;color:#172f49}
+.seeker-workflow .seeker-task:hover {border-color:#829eaf;background:#fcfefe}
+.seeker-task h3 {margin:.65rem 0 .27rem;font-size:1.12rem}
+.seeker-task p {margin:0 0 .85rem;color:#4a5f73;font-size:.91rem;font-weight:400}
+.seeker-icon {width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#e7f1f4;color:#1b596c}
+.seeker-icon svg {width:21px;height:21px}
+.seeker-task-link {margin-top:auto;color:#236175;font-size:.89rem}
+.seeker-lower {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:.85rem}
+.seeker-panel {min-width:0;background:white;border:1px solid #dce5ee;border-radius:13px;padding:1.1rem}
+.seeker-panel p {margin:.1rem 0 .65rem;color:#506477;font-size:.91rem}
+.seeker-section-heading,.seeker-list li {display:flex;gap:.55rem 1rem;justify-content:space-between;align-items:center}
+.seeker-section-heading h2 {margin:0}
+.seeker-section-heading {margin-bottom:.8rem}
+.seeker-list {list-style:none;margin:0;padding:0}
+.seeker-list li {padding:.64rem 0;border-top:1px solid #e4ecf2;overflow-wrap:anywhere}
+.seeker-list li small {display:block;margin-top:.15rem}
+.seeker-list li > small {white-space:nowrap}
+.seeker-progress {min-width:4.8rem;text-align:right}
+.seeker-progress progress,.match-axes progress,.upload-entries progress {width:100%;accent-color:#286c81}
+.match-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.match-heading {display:flex;align-items:center;gap:1em}
+.match-heading strong {font-size:2.2rem;color:#1a6377}
+.match-heading :is(h2,p) {margin:0}
+.match-axes,.upload-entries {list-style:none;padding:0}
+.match-axes label {display:flex;justify-content:space-between;flex-wrap:wrap}
+.match-findings li p,.match-findings ul {margin:.2rem 0 .6rem}
+.pdf-queue h2,.pdf-dialog h2 {margin:0;font-size:1.13rem}
+.upload-entries {margin:.5rem 0 0}
+.upload-entries li {padding:.56rem 0;border-top:1px solid #e0e9ef}
+.upload-file,.pdf-dialog-bar,.pdf-version-actions {display:flex;align-items:center;justify-content:space-between;gap:.35rem .9rem;flex-wrap:wrap}
+.upload-file strong {overflow-wrap:anywhere}
+.upload-file span {font-size:.82rem;color:#4d6379}
+.pdf-version-actions {justify-content:flex-start;background:#f2f7fa;border-radius:8px;padding:.65rem;margin:.75rem 0}
+.pdf-dialog {width:min(1000px,calc(100vw - 1.5rem));max-height:94vh;padding:.75rem;border:1px solid #d3e1e9;border-radius:12px}
+.pdf-dialog::backdrop {background:#102a47ad}
+.pdf-dialog iframe {display:block;width:100%;height:76vh;margin-top:.75rem;border:1px solid #e0e7ee;border-radius:7px}
+@media(max-width:680px) {
+  .seeker-workflow,.seeker-lower,.match-fields {grid-template-columns:minmax(0,1fr)}
+  .seeker-hero {align-items:flex-start;flex-direction:column}
+  .seeker-nav nav {gap:.4rem .75rem}
+  .seeker-nav nav a,.seeker-account summary {font-size:.8rem}
+  .seeker-task {min-height:0}
+}
+
+.source-text {white-space:pre-wrap;overflow-wrap:anywhere}

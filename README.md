@@ -17,7 +17,7 @@
 - [多用户与简历架构规划](#多用户与简历架构规划)
 - [仓库目录](#仓库目录)
 - [本地运行](#本地运行)
-- [关联项目与整合计划](#关联项目与整合计划)
+- [关联项目与检索评测](#关联项目与检索评测)
 
 ## 从上传简历到模拟面试
 
@@ -27,7 +27,7 @@
 
 ### JD 与简历匹配度分析
 
-选择简历，粘贴招聘 JD 文字或截图，也可上传岗位 PDF。核对 OCR 识别结果后，查看职责、技能和项目证据的参考分，找出简历里已经体现的要求、缺口和优先修改项。[分析 JD 匹配度](https://jobsearch.hhao1121.cn/?view=match)
+选择简历，粘贴招聘 JD 文字或截图，也可上传岗位 PDF。核对 OCR 识别结果后，查看职责、技能和项目证据的参考分。系统用 BGE 向量与关键词混合召回选中简历的片段，报告中的证据可定位到原文，便于核对缺口和优先修改项。[分析 JD 匹配度](https://jobsearch.hhao1121.cn/?view=match)
 
 ### AI 模拟面试与复盘
 
@@ -39,6 +39,7 @@
 
 - **Java 后端面试学习**覆盖 JVM、并发、Spring、MySQL、Redis、Kafka 和模型集成，包含可运行实验、闭卷题和逐题朗读。[Java 后端研修](https://jobsearch.hhao1121.cn/java-learning/)
 - **AI 应用和 Agent 面试训练**覆盖工具调用契约、混合检索、上下文、权限、长任务恢复、评估和灰度发布。[Agent 七天训练](https://jobsearch.hhao1121.cn/ai-agent-sprint/)
+- **PDF 知识库与 RAG 问答**支持上传文字或扫描 PDF，按账号保存资料。选择某份 PDF 或搜索全部资料，问答结果可跳到原件对应页。[PDF 学习资料库](https://jobsearch.hhao1121.cn/?view=library)
 
 ## 技术栈与 OCR
 
@@ -48,6 +49,7 @@
 | 网关 | Nginx、HTTPS | 页面会话校验、静态资源和 API 反向代理 |
 | API 与存储 | Python、FastAPI、Pydantic、SQLAlchemy、MySQL | 账号资料、会话所有权、输入校验和版本冲突检测 |
 | 登录 | Argon2id、Google OpenID Connect、会话 Cookie | 本站密码与图片验证码登录，Google 首次授权自动建站内账号 |
+| 检索与编排 | BGE、FastEmbed、Qdrant、RRF、LangGraph | PDF 问答引用原件页码，JD 匹配按简历版本检索并核对引用 |
 | 模型 | HTTPX、OpenAI 兼容 Chat Completions | 处理面试提问、点评、复盘和结构化参考回答。个人 API Key 由服务端使用 Fernet 加密保存 |
 | PDF 与附件 | ReportLab、Tesseract、Poppler | 原件预览、版本导出、截图 OCR、PDF 文本层与扫描页转图 |
 | 语音 | Web Speech API、Edge TTS、FFmpeg、HTML Audio | 浏览器转写成可编辑文字，服务端合成并合并连续 MP3；合成失败时可回退到浏览器朗读 |
@@ -73,6 +75,10 @@ flowchart LR
     F --> D[("MySQL · 用户、会话、面试、模型配置与简历版本")]
     F --> L["模型 · 出题、答题与复盘"]
     F --> A["edge-tts · 音频"]
+    F --> G2["BGE · PDF 与简历片段向量化"]
+    G2 --> Q[("Qdrant · 账号隔离的 PDF 学习索引")]
+    G2 --> R["RRF · JD 简历证据融合"]
+    R --> M["LangGraph · 评分与引用校验"]
     F --> E["ReportLab · 简历 PDF 导出"]
     F --> O["Poppler · PDF 解析"]
     O -->|"扫描页"| T["Tesseract · OCR"]
@@ -189,7 +195,9 @@ python3 -m http.server 8080 --directory web
 
 需要运行登录与工作台时，先按后端说明启动服务，再在 `web/account/` 运行 `npm ci` 和 `npm run dev`。已有账号数据库升级时先执行资料字段迁移。模型密钥和 OAuth 凭据由部署环境提供。[后端说明](server/README.md)
 
-## 关联项目与整合计划
+## 关联项目与检索评测
 
-- **文档知识库与问答**。将 PDF 按页解析、BGE 向量检索、Qdrant 及页码引用接入学习模块。接入前给文档、分片和原件下载增加账号归属校验，并使用已有 OCR 补足扫描件识别。[ChigoTechStation](https://github.com/hswzhigao/chigoTechStation)
-- **简历证据检索**。复用混合召回、RRF、LangGraph 和检索评测，在评分前从当前账号选中的简历版本定位证据。覆盖召回准确性、引用正确性和跨账号隔离。现有 JD 分析使用所选简历正文生成结构化匹配报告。[Resume Agent Demo](https://github.com/hswzhigao/resume-agent-demo)
+- **PDF 知识库**复用按页切分、BGE 检索与 Qdrant 的路径。原件和索引按账号管理，文本抽取增加扫描页 OCR。[ChigoTechStation](https://github.com/hswzhigao/chigoTechStation)
+- **简历证据检索**复用向量与关键词混合召回、RRF 和 LangGraph 流程。检索范围为本次选中的简历版本，输出的证据逐条校验是否出现在引用片段里。[Resume Agent Demo](https://github.com/hswzhigao/resume-agent-demo)
+
+从 `server/` 运行 `python -m scripts.evaluate_resume_retrieval -k 3` 可复跑合成简历检索，查看 Hit@3、MRR@3 和各题排名。PDF 知识库索引和 BGE 模型部署说明见 [后端文档](server/README.md)。

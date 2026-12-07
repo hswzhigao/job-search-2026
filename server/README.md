@@ -122,3 +122,30 @@ Google 已验证邮箱的前缀归一化为站内用户名，冲突追加后缀�
 授权码流程使用 PKCE、一次性 `state`、浏览器绑定 Cookie 和 `nonce`。首次成功授权以 Google 的签发方与账号 `sub` 建立独立本站账号，重复授权找回同一个账号。客户端只得到本站会话，Google 访问令牌不保存或转发。
 
 默认使用 Google 全局端点交换令牌并验证签名。设置 `GOOGLE_OIDC_CHANNEL=regional-direct` 时，服务端通过固定的 Google 区域 HTTPS 端点直接交换授权码，验证 TLS 服务器身份、签发方、受众、有效期、`nonce` 与 `sub`。该模式要求直接连接且禁止代理和重定向，浏览器只能提交授权码。标准模式可选用服务端配置的可信出站代理 `GOOGLE_OAUTH_PROXY`。[Google OIDC 文档](https://developers.google.com/identity/openid-connect/openid-connect) · [OpenID Connect Core 验证要求](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation)
+
+
+### 个人模型、简历和连续语音
+
+`GET/PUT/DELETE /api/workspace/model` 管理当前账号的 OpenAI 兼容模型，`POST /api/workspace/model/test` 只发送连接测试文字。部署时设置单独的 Fernet 密钥 `MODEL_PROFILE_ENCRYPTION_KEY`，同一部署的各实例使用同一密钥。迁移或恢复数据库时同时保留该密钥。地址使用公网 HTTPS 443，禁止重定向，按解析 IP 建连并按原始域名校验 TLS。
+
+`/api/workspace/resumes` 管理当前账号的资料、原始文件、文字版本和改写草稿。`/api/workspace/resume-quota` 管理额度。选用简历时，模拟面试保存当时的文字快照。个人模型和简历新增表由服务启动创建。
+
+`/api/workspace/listen/tracks` 生成账号专属的连续 MP3。任务和音频读取均校验归属。Edge TTS、FFmpeg 和原生播放器组成播放链路。安装站点的 Nginx 工作台配置后，课程可加载共享播放器，旧的站主音频入口保持独立。
+
+
+### 简历 PDF、分片上传与 JD 匹配
+
+`POST /api/workspace/resume-pdf-uploads` 每次初始化 1 至 5 份 PDF，记录文件摘要和大小。上传端按服务器当前确认的偏移量发送最高 512 KiB 的分片。重传已提交分片时返回当前偏移；完成接口核对 SHA-256 并在事务中建简历，重复完成仍返回原记录。中断后在 24 小时内重选同名、同内容文件继续。单份文件上限 10 MB、8 页。
+
+`GET /api/workspace/resumes/{id}/pdf` 预览已保存的版本，`original=true` 读取上传原件，`download=true` 强制下载。生产安装 `fonts-droid-fallback` 以嵌入中文字体，也可通过 `RESUME_PDF_FONT` 配置其他支持中文的 TTF。上传与 PDF 服务均检查账号归属。
+
+`POST /api/workspace/jd-match` 读取当前用户简历的最新版本，从正文分块，对关键词和 BGE 的召回结果做 RRF 融合，再把命中的证据和 JD 发给所选模型。后端按岗位职责 40%、技术实践 35%、项目证据 25% 汇总模型分项，并返回简历证据、缺口和修改建议。
+
+
+### PDF 学习资料库与简历证据检索
+
+`/api/workspace/library/` 提供 PDF 入库、检索问答、删除与原件访问。文件按页提取文本，扫描页由 Tesseract 补充识别。MySQL 保存账号归属和原件，Qdrant 保存 BGE 向量、片段和页码。检索同时约束账号和已授权文档，原件读取独立验证账号。
+
+生产将 Qdrant 数据目录置于静态站点之外。使用本地 Qdrant 时，同一目录对应一个服务进程。将 FastEmbed 兼容的 `BAAI/bge-small-zh-v1.5` ONNX 发布件及 tokenizer 文件放到 `RAG_BGE_DIR`，默认 `server/.rag/bge/`。模型文件应包含 `model_optimized.onnx`。BGE 文件缺失时，JD 匹配仍可跑关键词召回，PDF 库提示模型未安装。
+
+JD 匹配通过 LangGraph 执行片段检索、评分和引用校验。使用 `python -m scripts.evaluate_resume_retrieval -k 3` 回归合成案例。评测集独立于账号和实际简历。

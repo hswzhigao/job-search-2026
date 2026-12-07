@@ -18,6 +18,9 @@ const connection = ref(initialConnection);
 const connectionDraft = reactive({...initialConnection});
 const connectionOpen = ref(legacy && !initialConnection.token);
 const providers = ref([]);
+const resumes = ref([]);
+const resumeChoice = ref('');
+const saveResume = ref(false);
 const historyList = ref([]);
 const current = ref(null);
 const busy = ref(false);
@@ -111,9 +114,22 @@ async function run(message, job, focus = false) {
 async function connect() {
   await run('正在连接服务器…', async () => {
     providers.value = await api('/providers');
+    if (!legacy) resumes.value = await api('/resumes');
     historyList.value = await api(interviewPath);
     if (!providers.value.some((item) => item.name === setup.provider)) setup.provider = providers.value[0]?.name || '';
-    const id = new URLSearchParams(location.search).get('session');
+    const params = new URLSearchParams(location.search);
+    const id = params.get('session');
+    const resumeId = params.get('resume');
+    if (!legacy && !id && resumes.value.some((row) => row.id === resumeId)) {
+      resumeChoice.value = resumeId;
+      setup.resume = (await api('/resumes/' + resumeId)).text;
+      if (params.get('from') === 'match') {
+        const {user} = await api('/home');
+        const handoff = `jobsearch:match-jd:${user.id}:${resumeId}`;
+        setup.jd = read(sessionStorage,handoff);
+        write(sessionStorage,handoff,'');
+      }
+    }
     if (id && historyList.value.some((item) => item.id === id)) showSession(await api(`${interviewPath}/${id}`));
     connectionOpen.value = false;
   });
@@ -160,14 +176,27 @@ function loadSession(id) {
   }, true);
 }
 
+function applyResume() {
+  if (!resumeChoice.value) return;
+  return run('正在载入简历…', async () => {
+    const row = await api('/resumes/' + resumeChoice.value);
+    setup.resume = row.text;
+    saveResume.value = false;
+    logs.resume = [];
+  });
+}
+
 function start() {
-  const data = {...setup};
+  const data = {...setup, ...(!legacy && saveResume.value && setup.resume.trim() ? {save_resume:true} : {})};
   return run(data.mode === 'assistant' ? '正在创建问题助手会话…' : '正在分析 JD 和简历，准备第一题…', async () => {
     showSession(await api(interviewPath, data));
     selectSession(current.value.id);
     Object.assign(setup, blankSetup(), {provider:data.provider});
     logs.jd = [];
     logs.resume = [];
+    resumeChoice.value = '';
+    saveResume.value = false;
+    if (data.save_resume) resumes.value = await api('/resumes');
   }, true);
 }
 
@@ -317,7 +346,7 @@ onBeforeUnmount(() => {
             <label>目标岗位<input name="title" v-model="setup.title" maxlength="120" placeholder="例如：高级 Java 工程师" required></label>
             <label>面试模型<select name="provider" id="provider" v-model="setup.provider" required>
               <option v-if="!providers.length" value="">{{ connection.token ? '暂无可用模型' : '请先连接服务器' }}</option>
-              <option v-for="provider in providers" :key="provider.name" :value="provider.name">{{ provider.name }} · {{ provider.model }}</option>
+              <option v-for="provider in providers" :key="provider.name" :value="provider.name">{{ provider.label || provider.name }} · {{ provider.model }}</option>
             </select></label>
             <label>面试级别<select name="level" v-model="setup.level">
               <option v-for="level in ['初级','中级','高级','架构师']" :key="level">{{ level }}</option>
@@ -333,6 +362,13 @@ onBeforeUnmount(() => {
               <span><strong>{{ label }}</strong><small>{{ description }}</small></span>
             </label>
           </fieldset>
+          <label v-if="!legacy">从简历库选用
+            <select v-model="resumeChoice" @change="applyResume">
+              <option value="">选择已保存的简历</option>
+              <option v-for="resume in resumes" :key="resume.id" :value="resume.id">{{ resume.title }} · v{{ resume.revision }}</option>
+            </select>
+            <small><a href="/?view=resumes">管理简历</a> · 选用后可在本场编辑文字</small>
+          </label>
           <div class="form-grid materials">
             <MaterialField id="jd" label="招聘 JD" v-model="setup.jd" :limit="materialLimits.jd"
               :log="logs.jd" required placeholder="粘贴岗位职责、任职要求或多张 JD 截图"
@@ -341,6 +377,9 @@ onBeforeUnmount(() => {
               :log="logs.resume" optional placeholder="粘贴简历文字或多张简历截图"
               hint="可多选图片，或直接把截图粘贴到上方。也支持 PDF、TXT、MD。" @files="queueAttachments('resume', $event)" />
           </div>
+          <label v-if="!legacy && setup.resume.trim()" style="display:flex;align-items:center;gap:.5rem">
+            <input type="checkbox" v-model="saveResume" style="width:auto"> 将本场简历正文同时存入简历库
+          </label>
           <label>补充说明 <span class="muted">（选填）</span>
             <textarea name="notes" v-model="setup.notes" rows="3" maxlength="5000" placeholder="例如：优先用 Java 举例，重点追问这个项目的并发设计"></textarea>
           </label>

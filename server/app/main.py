@@ -11,7 +11,14 @@ from sqlalchemy.orm import Session
 from . import llm, schemas, sync as syncmod, tts as ttsmod
 from .accounts import router as accounts_router
 from .google_login import router as google_login_router
-from .workspace import router as workspace_router, workspace_account
+from .workspace import router as workspace_router
+from .accounts import workspace_account
+from .model_profiles import router as model_profiles_router
+from .resumes import router as resumes_router
+from .resume_pdf import router as resume_pdf_router
+from .learning_library import router as learning_library_router
+from .resume_match import router as resume_match_router
+from .resume_pdf_uploads import router as resume_pdf_uploads_router
 from .config import settings
 from .db import SessionLocal, get_db, init_db
 from .interview import build_interview_router
@@ -50,8 +57,15 @@ app.include_router(accounts_router)
 app.include_router(google_login_router)
 app.include_router(build_notes_router(require_token))
 app.include_router(listening.build_listening_router(require_token))
+app.include_router(listening.workspace_listening)
 app.include_router(build_interview_router(require_token))
 app.include_router(workspace_router)
+app.include_router(model_profiles_router)
+app.include_router(resumes_router)
+app.include_router(resume_pdf_router)
+app.include_router(resume_match_router)
+app.include_router(learning_library_router)
+app.include_router(resume_pdf_uploads_router)
 app.include_router(build_interview_router(workspace_account, prefix="/api/workspace/interviews"))
 app.include_router(build_study_router(require_token))
 
@@ -239,7 +253,6 @@ def bulk_attempts(rid: int, body: schemas.BulkIn, db: Session = Depends(get_db))
     return {"updated": n, "roundId": rid}
 
 
-@app.get("/api/workspace/providers", dependencies=[Depends(workspace_account)])
 @app.get("/api/providers", dependencies=[Depends(require_token)])
 def providers():
     return [{"name": p["name"], "model": p["model"]} for p in settings.llm_providers]

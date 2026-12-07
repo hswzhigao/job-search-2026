@@ -27,6 +27,10 @@ def material_extension(content_type, prefix):
 
 
 def extract_material(data, content_type):
+    return check_extracted("\n\n".join(filter(None, extract_pages(data, content_type))))
+
+
+def extract_pages(data, content_type):
     extension = material_extension(content_type, data[:12])
     deadline = time.monotonic() + 45
 
@@ -63,12 +67,17 @@ def extract_material(data, content_type):
                             "-singlefile", "-png", str(attachment), str(image))
                     page = ocr(image.with_suffix(".png")) or page
                 extracted.append(page)
-            result = "\n\n".join(filter(None, extracted))
+            return [normalize_text(page) for page in extracted]
         else:
-            result = ocr(attachment)
+            return [normalize_text(ocr(attachment))]
 
+def check_extracted(result):
     if not result.strip():
         raise HTTPException(422, "未识别到文字，请换清晰截图或直接粘贴文字。")
     if len(result) > MAX_TEXT:
         raise HTTPException(422, "提取的文字过长，请缩减材料或拆分上传。")
+    return result
+
+
+def normalize_text(result):
     return re.sub(r"(?<=[\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])", "", result)

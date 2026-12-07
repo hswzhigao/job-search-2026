@@ -13,7 +13,8 @@ from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from . import llm
-from .config import settings
+from .model_profiles import provider_config
+from .resumes import create_resume
 from .db import Base, get_db
 from .models import InterviewSession
 from .interview_materials import IMAGE_TYPES, MAX_UPLOAD, extract_material
@@ -55,6 +56,10 @@ class StartIn(MaterialAdditions):
     level: Literal["初级", "中级", "高级", "架构师"] = "高级"
     mode: Literal["coach", "mock", "assistant"] = "coach"
     max_turns: int = Field(default=8, ge=1, le=20)
+
+
+class InterviewStart(StartIn):
+    save_resume: bool = False
 
 
 class ChangeIn(BaseModel):
@@ -121,16 +126,6 @@ class InvalidModelOutput(ValueError):
 
 def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
-
-
-def provider_for(name):
-    try:
-        provider = settings.provider(name)
-    except ValueError as exc:
-        raise HTTPException(422, "该模型未配置，请检查服务器 LLM_PROVIDERS。") from exc
-    if "api_key" not in provider:
-        raise HTTPException(422, "该模型缺少 api_key 配置。")
-    return provider
 
 
 def ask_model(schema, provider, task, context, validate=None, *, system=SYSTEM):
@@ -248,7 +243,7 @@ def practice_context(turns):
     ]
 
 
-def advance(db, row, revision, answer):
+def advance(db, row, revision, answer, user):
     check_revision(row, revision)
     state = row.state
     question = state["current_question"]
@@ -277,6 +272,7 @@ def advance(db, row, revision, answer):
             raise InvalidModelOutput("切换主题时，请从 topics 中选择一个与当前题目不同的主题。")
 
     # Release the read transaction before calling a potentially slow provider.
+    provider = provider_config(row.materials["provider"], db, user) if not skipped or remaining else None
     db.rollback()
     if skipped:
         if remaining:
@@ -284,7 +280,7 @@ def advance(db, row, revision, answer):
                 validate_next(result, "SWITCH_TOPIC")
 
             next_question = ask_model(
-                Question, provider_for(context["interview"]["provider"]),
+                Question, provider,
                 "候选人要求换题。移到另一考察主题；只有一个主题时换一个知识点。只生成一道新题。",
                 context, validate_skip,
             )
@@ -299,7 +295,7 @@ def advance(db, row, revision, answer):
                 raise InvalidModelOutput("这是最后一题，请将 next_question 与 next_action 都设为 null。")
 
         model_result = ask_model(
-            TurnResult, provider_for(context["interview"]["provider"]),
+            TurnResult, provider,
             "先评价当前回答。spoken_feedback 是可直接朗读的中文导师讲解，包含评分依据、关键纠正与参考说法。"
             "remaining 为零时两项 next 字段均为 null，否则选择一个动作并给出一道新题。"
             "真实模拟避免教学式提问。连续围绕一个主题多轮时，优先考察尚未覆盖的主题。",
@@ -349,14 +345,18 @@ def build_interview_router(authenticate, prefix="/api/interviews"):
         return {"text": await run_in_threadpool(extract_material, data, content_type)}
 
     @router.post("", status_code=201)
-    def start(body: StartIn, db: Session = Depends(get_db), user=Depends(authenticate)):
+    def start(body: InterviewStart, db: Session = Depends(get_db), user=Depends(authenticate)):
         def validate_opening(result):
             if len(set(result.topics)) != len(result.topics):
                 raise InvalidModelOutput("topics 中的主题名称必须各不相同。")
             check_question(result.question, result.topics, [])
 
-        materials = body.model_dump()
-        provider = provider_for(body.provider)
+        if body.save_resume and (user is None or not body.resume):
+            raise HTTPException(422, "请登录并添加简历正文后再保存。")
+        materials = body.model_dump(exclude={"save_resume"})
+        provider = provider_config(body.provider, db, user)
+        user_id = user.id if user is not None else None
+        db.rollback()
         state = {"topics": [], "current_question": None, "turns": []}
         if body.mode == "assistant":
             state["assistant_turns"] = []
@@ -372,9 +372,11 @@ def build_interview_router(authenticate, prefix="/api/interviews"):
             state=state,
         )
         db.add(row)
-        if user is not None:
+        if user_id is not None:
             db.flush()
-            db.add(InterviewOwnership(interview_id=row.id, user_id=user.id))
+            db.add(InterviewOwnership(interview_id=row.id, user_id=user_id))
+            if body.save_resume:
+                create_resume(db, user_id, body.title, body.resume)
         db.commit()
         return public_session(row)
 
@@ -403,9 +405,10 @@ def build_interview_router(authenticate, prefix="/api/interviews"):
             ],
             "question": body.question,
         }
+        provider = provider_config(materials["provider"], db, user)
         db.rollback()
         reply = ask_model(
-            AssistantReply, provider_for(materials["provider"]),
+            AssistantReply, provider,
             "回答当前问题，必要时结合最近问答说明沿用了什么假设。", context, system=ASSISTANT_SYSTEM,
         )
         updated = [*turns, {"question": body.question, **reply}]
@@ -416,11 +419,11 @@ def build_interview_router(authenticate, prefix="/api/interviews"):
 
     @router.post("/{session_id}/answer")
     def answer(session_id: str, body: AnswerIn, db: Session = Depends(get_db), user=Depends(authenticate)):
-        return advance(db, get_session(db, session_id, user), body.revision, body.answer)
+        return advance(db, get_session(db, session_id, user), body.revision, body.answer, user)
 
     @router.post("/{session_id}/skip")
     def skip(session_id: str, body: ChangeIn, db: Session = Depends(get_db), user=Depends(authenticate)):
-        return advance(db, get_session(db, session_id, user), body.revision, None)
+        return advance(db, get_session(db, session_id, user), body.revision, None, user)
 
     @router.post("/{session_id}/finish")
     def finish(session_id: str, body: ChangeIn, db: Session = Depends(get_db), user=Depends(authenticate)):
@@ -446,9 +449,10 @@ def build_interview_router(authenticate, prefix="/api/interviews"):
             raise HTTPException(422, "这场面试没有可评分的作答。")
         materials = row.materials
         revision = row.revision
+        provider = provider_config(materials["provider"], db, user)
         db.rollback()
         summary = ask_model(
-            Report, provider_for(materials["provider"]),
+            Report, provider,
             "根据实际问答复盘，引用具体表现和题目，列出优先补齐的岗位差距和可执行练习。"
             "区分已观察到的能力、遗漏、未考察主题，避免把假设场景或参考回答当作真实经历。",
             {"interview": materials, "topics": state["topics"], "turns": practice_context(state["turns"])},
