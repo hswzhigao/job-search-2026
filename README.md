@@ -1,33 +1,44 @@
-# 2026 求职与技术研修
+# 求职研习｜AI 简历优化、JD 匹配与模拟面试
 
-面向 Java 后端、AI 应用开发和工程交付的学习站。以工程案例串起原理学习、可复现实验、闭卷验收和模拟面试。
+**Job Search Studio** 是一套面向求职者的 AI 求职工作台，支持 PDF 简历优化、岗位匹配分析、AI 模拟面试和面试题自测。用同一份简历和岗位 JD 找到需要补足的项目证据，再练习口述与追问。
+
+[在线体验](https://jobsearch.hhao1121.cn/) · [简历管理](https://jobsearch.hhao1121.cn/?view=resumes) · [JD 匹配分析](https://jobsearch.hhao1121.cn/?view=match) · [AI 模拟面试](https://jobsearch.hhao1121.cn/mock-interview/)
 
 ## 目录
 
-- [在线学习](#在线学习)
+- [从上传简历到模拟面试](#从上传简历到模拟面试)
+- [面试题与技术学习](#面试题与技术学习)
 - [技术栈与 OCR](#技术栈与-ocr)
 - [系统架构](#系统架构)
 - [账号与登录流程](#账号与登录流程)
 - [学习流程](#学习流程)
 - [模拟面试架构](#模拟面试架构)
+- [个人模型、简历与听学](#个人模型简历与听学)
 - [多用户与简历架构规划](#多用户与简历架构规划)
 - [仓库目录](#仓库目录)
 - [本地运行](#本地运行)
-- [作品与求职资料](#作品与求职资料)
+- [关联项目与整合计划](#关联项目与整合计划)
 
-## 在线学习
+## 从上传简历到模拟面试
 
-[打开学习首页](https://jobsearch.hhao1121.cn/) · [本站账号注册与登录](https://jobsearch.hhao1121.cn/account/)
+### AI 简历优化与 PDF 导出
 
-| 入口 | 怎么学 | 在线页面 |
-| --- | --- | --- |
-| 高级 Agent 七天训练 | 从招聘工具接入出发，逐天练工具契约、混合检索、长任务恢复、上下文与权限、评估、灰度及设计评审 | [Agent 七天训练](https://jobsearch.hhao1121.cn/ai-agent-sprint/) |
-| Java 后端研修 | 12 课覆盖 Java 机制、JVM、并发、Spring、MySQL、Redis、Kafka、交付和模型集成。每课有故障例、实验与闭卷自测 | [Java 后端研修](https://jobsearch.hhao1121.cn/java-learning/) |
-| 题库与听学 | 自测 186 题，含 32 道定向题。Java 专题另有复习题库和沿原录音分章的听学内容 | [Java 题库](https://jobsearch.hhao1121.cn/java-ai-review/) · [Java 播客](https://jobsearch.hhao1121.cn/java-podcast/) |
-| 模拟面试 | 教学陪练、真实模拟、问题助手。支持语音转写、截图与 PDF 导入，模型可结合本场材料和已有问答 | [模拟面试](https://jobsearch.hhao1121.cn/mock-interview/) |
-| 岗位冲刺 | 先练岗位相关题，再回到可复核的项目证据和技术讲解 | [达观数据二面](https://jobsearch.hhao1121.cn/daguan-second-round/) · [FDE 复习](https://jobsearch.hhao1121.cn/fde-review/) |
+一次最多导入 5 份 PDF 简历，支持断点续传、原件预览和历史版本。简历改写结合 HR 建议、目标岗位和参考模板，生成可编辑草稿。确认后可以导出 PDF 投递版。[打开简历管理](https://jobsearch.hhao1121.cn/?view=resumes)
 
-工作台汇总当前账号可用的模块和近期面试。课程进度按账号保存在当前浏览器。账号版面试、提取材料、模型和语音通过本站会话访问，旧资料入口沿用归档权限。
+### JD 与简历匹配度分析
+
+选择简历，粘贴招聘 JD 文字或截图，也可上传岗位 PDF。核对 OCR 识别结果后，查看职责、技能和项目证据的参考分，找出简历里已经体现的要求、缺口和优先修改项。[分析 JD 匹配度](https://jobsearch.hhao1121.cn/?view=match)
+
+### AI 模拟面试与复盘
+
+从匹配结果带着简历和 JD 开始面试。支持教学陪练、真实模拟和问题助手，提供多轮追问、作答点评与待复练知识点。可以用麦克风转写问题，也可以播放参考答案。[开始模拟面试](https://jobsearch.hhao1121.cn/mock-interview/)
+
+## 面试题与技术学习
+
+做一次基线自测，根据面试失分点选课，做实验并闭卷复答，再用陌生题检查能否迁移。
+
+- **Java 后端面试学习**覆盖 JVM、并发、Spring、MySQL、Redis、Kafka 和模型集成，包含可运行实验、闭卷题和逐题朗读。[Java 后端研修](https://jobsearch.hhao1121.cn/java-learning/)
+- **AI 应用和 Agent 面试训练**覆盖工具调用契约、混合检索、上下文、权限、长任务恢复、评估和灰度发布。[Agent 七天训练](https://jobsearch.hhao1121.cn/ai-agent-sprint/)
 
 ## 技术栈与 OCR
 
@@ -37,9 +48,9 @@
 | 网关 | Nginx、HTTPS | 页面会话校验、静态资源和 API 反向代理 |
 | API 与存储 | Python、FastAPI、Pydantic、SQLAlchemy、MySQL | 账号资料、会话所有权、输入校验和版本冲突检测 |
 | 登录 | Argon2id、Google OpenID Connect、会话 Cookie | 本站密码与图片验证码登录，Google 首次授权自动建站内账号 |
-| 模型 | HTTPX、OpenAI 兼容 Chat Completions、DeepSeek | 处理面试提问、点评、复盘和结构化参考回答。模型凭据由服务端管理 |
-| 附件识别 | Tesseract 5.3.4（简体中文与英文）、Poppler 24.02 | 截图 OCR、PDF 文本层读取和扫描页转图 |
-| 语音 | 浏览器 Web Speech API、edge-tts、HTML Audio | 浏览器转写成可编辑文字，服务端合成朗读音频；合成失败时可回退到浏览器朗读 |
+| 模型 | HTTPX、OpenAI 兼容 Chat Completions | 处理面试提问、点评、复盘和结构化参考回答。个人 API Key 由服务端使用 Fernet 加密保存 |
+| PDF 与附件 | ReportLab、Tesseract、Poppler | 原件预览、版本导出、截图 OCR、PDF 文本层与扫描页转图 |
+| 语音 | Web Speech API、Edge TTS、FFmpeg、HTML Audio | 浏览器转写成可编辑文字，服务端合成并合并连续 MP3；合成失败时可回退到浏览器朗读 |
 
 ### 附件识别链路
 
@@ -57,10 +68,12 @@ flowchart LR
     N --> W["静态课程 · Agent / Java"]
     W --> P[("本地课程进度 · 按账号")]
     V -->|"同源账号 API"| F
+    V --> P2["简历管理 · JD 匹配 · 个人模型"]
     F <-->|"授权码与身份资料"| G["Google OIDC"]
-    F --> D[("MySQL · 用户资料、身份绑定、会话与面试归属")]
+    F --> D[("MySQL · 用户、会话、面试、模型配置与简历版本")]
     F --> L["模型 · 出题、答题与复盘"]
     F --> A["edge-tts · 音频"]
+    F --> E["ReportLab · 简历 PDF 导出"]
     F --> O["Poppler · PDF 解析"]
     O -->|"扫描页"| T["Tesseract · OCR"]
     F -->|"图片"| T
@@ -91,7 +104,10 @@ Google 登录优先用已验证邮箱的 `@` 前缀生成站内用户名。重�
 
 ```mermaid
 flowchart TD
-    Home["学习首页"] --> Choose{"选择准备方向"}
+    Home["求职工作台"] --> CV["导入并完善简历"]
+    CV --> Match["分析 JD 与简历匹配度"]
+    Match -->|"回到简历补足证据"| CV
+    Match -->|"进入面试准备"| Choose{"选择准备方向"}
     Choose --> Agent["Agent 七天训练"]
     Choose --> Java["Java 后端研修"]
     Agent --> Learn["学习机制与案例"]
@@ -115,7 +131,7 @@ Agent 课程使用首尾同题复测和陌生场景评审。Java 课程按机制
 | 真实模拟 | 先完成问答，结束后集中展示讲解和复盘 |
 | 问题助手 | 用户输入或语音转写问题，模型结合本场 JD、简历、补充说明和最近 8 轮问答生成回答，更早轮次保留题目片段 |
 
-会话由后端编排并保存到 `interview_session`，`interview_ownership` 保存账号归属。请求先按会话归属读取当前版本和材料，再调用模型并校验结构化结果，最后用版本条件写入。多个标签页同时更新时，较晚的旧版本写入会收到冲突响应，由前端重新读取会话。问题助手直接组织同场上下文；达观二面备考页另有基于手册段落的检索问答。
+会话由后端编排并保存到 `interview_session`，`interview_ownership` 保存账号归属。请求先按会话归属读取当前版本和材料，再调用模型并校验结构化结果，最后用版本条件写入。多个标签页同时更新时，较晚的旧版本写入会收到冲突响应，由前端重新读取会话。问题助手从当前会话组织 JD、简历和问答上下文。
 
 模拟面试的 Vue 3 前端由会话与 API 状态、材料输入组件、面试会话组件、语音 composable 组成。麦克风识别依赖浏览器能力，识别文本经用户检查后再提交给后端。
 
@@ -138,11 +154,15 @@ sequenceDiagram
     A-->>B: 返回回答，可请求朗读
 ```
 
+## 个人模型、简历与听学
+
+- [个人模型与额度](https://jobsearch.hhao1121.cn/?view=model)支持 OpenAI 兼容的公网 HTTPS 地址、模型名称和加密保存的 API Key。个人模型默认排在本人模拟面试与简历改写的模型列表首位。连接测试只发测试文字。
+- [简历管理](https://jobsearch.hhao1121.cn/?view=resumes)支持 PDF、图片和文本，保留原始上传文件与可编辑的文字版本。新账号默认存 20 份，可以在首页设置。模拟面试可以选用或保存简历正文。AI 改写依据 HR 指南、用户要求和参考模板生成草稿，确认并保存后可下载版本 PDF。中断后在 24 小时内重选同一份 PDF 可接着上传。
+- Agent、Java 课程支持选音色、生成连续音频、调节倍速和后台收听。Java 课程的知识点和自测题可以逐项播放。
+
 ## 多用户与简历架构规划
 
-本站账号、Google 登录、登录后工作台和面试归属已实现。下一阶段计划上线个人简历库和首页模型配置。简历库拟支持独立上传、编辑、版本保存、删除及面试上传同步，每个账号默认 20 份独立简历。
-
-规划中的专用简历 Agent 根据原简历、HR 指南、用户要求和模板生成改写草稿、差异与排版预览，由用户确认后保存版本。Redis 加速个人列表与任务状态读取。跨 Agent 协作先从「用确认过的简历版本练面试」开始。
+后续规划包括 Redis 读缓存、自定义模板排版、MCP 外部文档和 A2A 跨 Agent 任务。当前个人模型、简历、版本及面试的数据归属由 MySQL 和账号 API 管理。
 
 [查看完整架构、MCP 选型、A2A 拆分及分期验收](docs/architecture/accounts-resumes-agents.md)
 
@@ -155,9 +175,7 @@ sequenceDiagram
 | [web/](web/) | 课程、专题和静态交互 |
 | [web/java-ai-review/](web/java-ai-review/) · [web/java-podcast/](web/java-podcast/) | Java 题库、术语、播客和讲义 |
 | [web/mock-interview/](web/mock-interview/) · [server/](server/) | 模拟面试界面、模型接口、数据存储和测试 |
-| [self-test/](self-test/) · [interview/](interview/) | 原始题库、项目口述和岗位复盘 |
-| [resume/](resume/) · [简历升级/](简历升级/) | 按方向归档的简历和修改依据 |
-| [roles/](roles/) · [assessment/](assessment/) · [plan/](plan/) | 目标岗位、自评、投递跟进和工作方式评估 |
+| `self-test/` | 课程题库与逐题讲解 |
 
 ## 本地运行
 
@@ -171,8 +189,7 @@ python3 -m http.server 8080 --directory web
 
 需要运行登录与工作台时，先按后端说明启动服务，再在 `web/account/` 运行 `npm ci` 和 `npm run dev`。已有账号数据库升级时先执行资料字段迁移。模型密钥和 OAuth 凭据由部署环境提供。[后端说明](server/README.md)
 
-## 作品与求职资料
+## 关联项目与整合计划
 
-- **简历检索作品**：以合成数据演示 RAG 混合检索、LangGraph 编排和 MCP。小样本结果用于验证过程和观察坏案例。[代码](https://github.com/hswzhigao/resume-agent-demo) · [在线演示](https://hhao1121.cn/demo/)
-- **定向准备**：先练岗位必考和项目问答，再按面试反馈更新自评和投递策略。[32 道定向题](self-test/08-定向求职必练.md) · [准备与投递](interview/2026-11-15/7天面试准备与投递.md) · [技能自评矩阵](assessment/技能自评矩阵.md)
-- **求职跟进**：结合岗位差距选简历方向，用投递表记录进度。[岗位与差距](roles/) · [简历入口](resume/README.md) · [投递追踪](plan/投递追踪.md)
+- **文档知识库与问答**。将 PDF 按页解析、BGE 向量检索、Qdrant 及页码引用接入学习模块。接入前给文档、分片和原件下载增加账号归属校验，并使用已有 OCR 补足扫描件识别。[ChigoTechStation](https://github.com/hswzhigao/chigoTechStation)
+- **简历证据检索**。复用混合召回、RRF、LangGraph 和检索评测，在评分前从当前账号选中的简历版本定位证据。覆盖召回准确性、引用正确性和跨账号隔离。现有 JD 分析使用所选简历正文生成结构化匹配报告。[Resume Agent Demo](https://github.com/hswzhigao/resume-agent-demo)

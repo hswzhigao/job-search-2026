@@ -1,4 +1,7 @@
-resume/~$*.docx
+# Local resume documents and the generated personal study page
+/resume/
+/简历升级/
+/web/index.html
 .DS_Store
 __pycache__/
 *.py[cod]

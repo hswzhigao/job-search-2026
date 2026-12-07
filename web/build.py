@@ -161,8 +161,6 @@ def main() -> None:
     data["portal"] += [
         {"group":"笔记与评估", "title":"技术名词笔记", "description":"MySQL 云端保存 · 多行编辑、搜索与连续听笔记", "url":"/tech-notes/", "reader":"notes"},
         {"group":"笔记与评估", "title":"工作方式适配评估", "description":"办公室研发、客户沟通与出差交付的适配分析", "url":"/web/work-fit.html", "reader":"html"},
-        {"group":"笔记与评估", "title":"简历数据支撑看板", "description":"2026-11-11 历史数据口径与项目运行分析", "url":"/简历升级/简历数据支撑看板-2026-11-11.html", "reader":"html"},
-        {"group":"简历资料", "title":"完整简历", "description":"2026-11-21 · 四页、五段经历、十个项目", "url":"/resume/2026-11-21/廖志高-完整简历-2026-11-21.pdf", "word":"/resume/2026-11-21/廖志高-完整简历-2026-11-21.docx", "text":(ROOT/"resume/2026-11-21/廖志高-完整简历-2026-11-21.md").read_text()},
     ]
     for filename, set_id in SETS:
         data["sets"].append(parse_set(SELF_TEST / filename, set_id))
