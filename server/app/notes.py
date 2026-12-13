@@ -1,6 +1,7 @@
 """技术笔记：文本按原样保存，所有修改以 revision 做原子条件更新。"""
 from datetime import datetime, timezone
-from uuid import UUID
+from urllib.parse import quote, unquote
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -9,7 +10,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .db import get_db
-from .models import AccountNote, TechNote
+from .models import AccountNote, NoteAttachment, TechNote
+from .interview_materials import MAX_UPLOAD
 from .accounts import workspace_account
 from .model_profiles import provider_config
 from . import llm
@@ -62,6 +64,8 @@ def build_notes_router(auth_dependency, *, personal=False):
         return {"owner_id": owner} if personal else {}
 
     if personal:
+        router.include_router(attachment_router)
+
         @router.post("/translate", dependencies=[Depends(note_owner)])
         def translate(body: Translation, user=Depends(workspace_account), db: Session = Depends(get_db)):
             provider = provider_config(body.provider, db, user)
@@ -122,3 +126,80 @@ def build_notes_router(auth_dependency, *, personal=False):
         return note_json(db.get(model, {"id": key, **filters}))
 
     return router
+
+
+# Attachments belong to a saved personal note and do not participate in text revisions.
+attachment_router = APIRouter(prefix="/{note_id}/attachments")
+
+
+def attachment_scope(note_id: UUID, request: Request, owner=Depends(note_owner), db: Session = Depends(get_db)):
+    statement = select(AccountNote.deleted).filter_by(owner_id=owner, id=str(note_id))
+    if request.method in {"POST", "DELETE"}:
+        statement = statement.with_for_update()
+    deleted = db.scalar(statement)
+    if deleted is None:
+        raise HTTPException(404, "笔记不存在。")
+    if deleted and request.method != "GET":
+        raise HTTPException(409, "请先从回收站恢复笔记。")
+    return {"owner_id": owner, "note_id": str(note_id)}
+
+
+def file_info(row):
+    return {"id": row.id, "name": row.filename, "size": row.size,
+            "createdAt": row.created_at.replace(tzinfo=timezone.utc).isoformat()}
+
+
+@attachment_router.get("")
+def attachments(scope=Depends(attachment_scope), db: Session = Depends(get_db)):
+    query = select(NoteAttachment).filter_by(**scope).order_by(NoteAttachment.created_at, NoteAttachment.id)
+    return [file_info(row) for row in db.scalars(query)]
+
+
+async def incoming_file(request: Request, _owner=Depends(note_owner)):
+    try:
+        name = unquote(request.headers.get("X-File-Name", ""), errors="strict").strip()
+    except UnicodeDecodeError:
+        name = ""
+    if (not name or len(name) > 255 or name in (".", "..") or "/" in name or "\\" in name
+            or any(ord(c) < 32 or ord(c) == 127 for c in name)):
+        raise HTTPException(422, "请使用不含路径、最多 255 个字符的文件名。")
+    data = bytearray()
+    async for part in request.stream():
+        if len(data) + len(part) > MAX_UPLOAD:
+            raise HTTPException(413, "单个附件不能超过 10 MB。")
+        data.extend(part)
+    if not data:
+        raise HTTPException(422, "不能上传空文件。")
+    return name, bytes(data)
+
+
+@attachment_router.post("", status_code=201)
+def upload_attachment(upload=Depends(incoming_file), scope=Depends(attachment_scope), db: Session = Depends(get_db)):
+    name, data = upload
+    row = NoteAttachment(**scope, id=str(uuid4()), filename=name, size=len(data), data=data,
+                         created_at=datetime.now(timezone.utc).replace(tzinfo=None))
+    db.add(row)
+    db.commit()
+    return file_info(row)
+
+
+def owned_file(file_id: UUID, scope=Depends(attachment_scope), db: Session = Depends(get_db)):
+    row = db.scalar(select(NoteAttachment).filter_by(**scope, id=str(file_id)))
+    if row is None:
+        raise HTTPException(404, "附件不存在或已删除。")
+    return row
+
+
+@attachment_router.get("/{file_id}")
+def download_attachment(row=Depends(owned_file)):
+    return Response(row.data, media_type="application/octet-stream", headers={
+        "Content-Disposition": "attachment; filename*=UTF-8''" + quote(row.filename, safe=""),
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+    })
+
+
+@attachment_router.delete("/{file_id}", status_code=204)
+def remove_attachment(row=Depends(owned_file), db: Session = Depends(get_db)):
+    db.delete(row)
+    db.commit()

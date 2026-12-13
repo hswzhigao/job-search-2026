@@ -33,3 +33,59 @@ def test_profile_and_personal_notes(client, db, monkeypatch):
         monkeypatch.setattr(llm, "chat", lambda provider, prompt, text, timeout: "译文")
         result = alice.post(root + "/translate", json={"provider":"mock", "text":"Hello", "target":"简体中文"})
         assert result.json() == {"text":"译文"}
+
+
+def test_note_files_roundtrip_trash_and_isolation(client, db, monkeypatch):
+    from urllib.parse import quote
+    from app import notes
+
+    with account_client(db, "a") as a, account_client(db, "b") as b:
+        def path(browser):
+            return "/api/workspace/notes/" + browser.get("/api/account/me").json()["id"] + "/"
+
+        note_id = str(uuid4())
+        note = path(a) + note_id
+        files = note + "/attachments"
+        other = path(b) + note_id
+        second = path(a) + str(uuid4())
+        encoded = quote('笔记 + 草稿 1.pdf')
+        headers = {"X-File-Name": encoded}
+        data = b"%PDF-1.7\x00\xff"
+
+        def upload(user=a, payload=data):
+            return user.post(files, content=payload, headers=headers)
+
+        assert client.get(files).status_code == 401
+        assert upload().status_code == 404
+        for user, target in [(a, note), (a, second), (b, other)]:
+            assert user.put(target, json={"revision":0, "body":"test"}).is_success
+        assert upload(b).status_code == 403
+        assert upload(payload=b"").status_code == 422
+        assert a.post(files, content=data, headers={"X-File-Name":"..%2Ffile"}).status_code == 422
+        monkeypatch.setattr(notes, "MAX_UPLOAD", len(data))
+        assert upload(payload=data+b"x").status_code == 413
+        created = upload()
+        assert created.status_code == 201
+        first = created.json()
+        assert first["size"] == len(data) and first["name"] == "笔记 + 草稿 1.pdf"
+        assert a.get(files).json() == [first]
+        assert a.get(note).json()["revision"] == 1
+        assert upload(payload=b"second").json()["id"] != first["id"]
+        assert len(a.get(files).json()) == 2
+        url = files + "/" + first["id"]
+        response = a.get(url)
+        assert response.content == data
+        assert response.headers["content-disposition"] == "attachment; filename*=UTF-8''" + encoded
+        assert response.headers["content-type"] == "application/octet-stream"
+        assert "no-store" in response.headers["cache-control"]
+        assert b.get(url).status_code == 403
+        for user, target in [(a, second), (b, other)]:
+            wrong = target + "/attachments/" + first["id"]
+            assert user.get(wrong).status_code == user.delete(wrong).status_code == 404
+        assert a.put(note, json={"revision":1, "deleted":True}).is_success
+        assert a.get(url).content == data
+        assert upload().status_code == a.delete(url).status_code == 409
+        assert a.put(note, json={"revision":2, "deleted":False}).is_success
+        assert a.delete(url).status_code == 204
+        assert a.get(url).status_code == 404
+        assert len(a.get(files).json()) == 1

@@ -1,8 +1,8 @@
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, ForeignKeyConstraint, Integer, LargeBinary, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.dialects.mysql import MEDIUMTEXT
+from sqlalchemy.dialects.mysql import MEDIUMBLOB, MEDIUMTEXT
 
 from .db import Base
 
@@ -83,6 +83,22 @@ class TechNote(NoteFields, Base):
 class AccountNote(NoteFields, Base):
     __tablename__ = "account_note"
     owner_id: Mapped[str] = mapped_column(ForeignKey("user_account.id", ondelete="CASCADE"), primary_key=True)
+
+
+class NoteAttachment(Base):
+    __tablename__ = "account_note_attachment"
+    __table_args__ = (
+        ForeignKeyConstraint(["owner_id", "note_id"], ["account_note.owner_id", "account_note.id"],
+                             ondelete="CASCADE"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(String(36))
+    note_id: Mapped[str] = mapped_column(String(36))
+    filename: Mapped[str] = mapped_column(String(255))
+    size: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    data: Mapped[bytes] = mapped_column(LargeBinary().with_variant(MEDIUMBLOB(), "mysql", "mariadb"),
+                                        deferred=True)
 
 
 class InterviewSession(Base):

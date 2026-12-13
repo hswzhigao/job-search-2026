@@ -1,4 +1,5 @@
 'use strict';
+import {noteFiles} from './attachments.js?v=files1';
 (async () => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,7 +14,7 @@
   const audio = import('/shared/background-audio.js?v=workspace-3').catch(() => null);
   let notes = new Map(), drafts = {}, selected = '', trash = false, preview = false;
   let loading = true, importing = false, toastTimer;
-  const busy = new Set(), errors = {}, conflicts = {}, timers = new Map();
+  const busy = new Map(), errors = {}, conflicts = {}, timers = new Map();
   try { const raw = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const [id,d] of Object.entries(raw)) if (d && d.id===id && typeof d.title==='string' && typeof d.body==='string' && Number.isInteger(d.revision) && d.revision>=0) drafts[id]=d; } catch {}
   const date = value => value ? new Date(value).toLocaleString('zh-CN', {hour12:false}) : '尚未同步';
   const fields = n => ({revision:n.revision,title:n.title,body:n.body,deleted:!!n.deleted});
@@ -50,6 +51,12 @@
     $('#append').disabled=!!n.deleted;
     $('#title').readOnly=!!n.deleted; $('#body').readOnly=!!n.deleted; $('#bullet').disabled=!!n.deleted;
   }
+  const files=noteFiles(API, async id=>{
+    if (!notes.has(id)) await save(id);
+    if (!notes.has(id) || conflicts[id] || current(id)?.deleted) {
+      throw Error('请先保存笔记并解决同步冲突，再上传文件。');
+    }
+  }, toast);
   function editor(fill=true) {
     if (fill || current()?.deleted) resetTranslation();
     const review = $('#review-source');
@@ -57,7 +64,9 @@
     const source = session(current());
     review.hidden = !source;
     if (source) review.href = '/mock-interview/?session=' + source;
-    const n=current(); $('#welcome').hidden=!!n; $('#editor').hidden=!n;
+    const n=current();
+    files.show(n,fill);
+    $('#welcome').hidden=!!n; $('#editor').hidden=!n;
     if (!n) return;
     if (fill) { $('#title').value=n.title; $('#body').value=n.body; }
     $('#body').hidden=preview; $('#preview').hidden=!preview; $('#preview').textContent=n.body||'这条笔记还没有内容。';
@@ -71,10 +80,17 @@
   }
   function schedule(id) { clearTimeout(timers.get(id)); timers.set(id,setTimeout(()=>void save(id),900)); }
   function edit() { const d=makeDraft(); d.title=$('#title').value; d.body=$('#body').value; d.localUpdatedAt=new Date().toISOString(); delete errors[selected]; persist(); list(); status(); schedule(selected); }
-  async function save(id) {
+  function save(id) {
+    if (busy.has(id)) return busy.get(id);
+    if (!drafts[id] || conflicts[id]) return Promise.resolve(false);
+    const task = saveDraft(id);
+    busy.set(id,task);
+    if (selected===id) status();
+    return task;
+  }
+  async function saveDraft(id) {
     clearTimeout(timers.get(id));
-    if (!drafts[id] || busy.has(id) || conflicts[id]) return false;
-    const snapshot={...drafts[id]}; busy.add(id); delete errors[id]; if (selected===id) status();
+    const snapshot={...drafts[id]}; delete errors[id];
     try {
       let record;
       try { record=await request('/'+id,{method:'PUT',body:JSON.stringify(fields(snapshot))}); }
@@ -239,6 +255,10 @@
   }
   $('#listen-note').onclick=()=>{const n=current();if(n)listenNotes([n]);};
   $('#listen-all').onclick=()=>listenNotes(all());
+  audio.then(() => {
+    const launcher=$('#bg-launch');
+    if (launcher) $('#listen-all').after(launcher);
+  });
   audio.then(() => window.BackgroundAudio?.setReader(()=>{const n=current();return {title:n?.title||'技术笔记',chapters:n?[{label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+n.body}]:[]};}));
   $('#new').onclick=$('#first-note').onclick=newNote;
   $('#search').oninput=list; $('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)choose(b.dataset.id);};
