@@ -94,7 +94,7 @@ body.academy{margin:0}
 .lab-shell aside .lab-plan summary{font-size:14px}
 .lab-shell aside .lab-plan:not([open]){padding-bottom:0}
 body.academy .lab-shell .sprint-hero{background:transparent}
-.lab-shell .lab-steps button:disabled{color:#667977;opacity:1}
+.lab-shell .lab-steps button:not([aria-current]):hover{background:#edf8f4;color:var(--brand)}
 .lab-shell .lab-primary:disabled{background:#5f7b76;opacity:1}
 @media(max-width:560px){
  .lab-shell .sprint-hero p{font-size:14px}

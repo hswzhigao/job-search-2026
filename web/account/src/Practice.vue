@@ -45,7 +45,7 @@ const finished = computed(()=>book.entries.filter(item=>item.done).length);
 const due = computed(()=>book.entries.findIndex(item=>item.done && Date.now()-item.done>=86400000 && !item.retested));
 const missing = computed(()=>book.entries.findIndex(item=>!item.done));
 const link = page=>page===8 ? '#review' : (project.value?'#project-':'#lab-')+page;
-const started = computed(()=>book.entries.some(e=>e.guess!==null || e.evidence) || book.answers.length);
+const started = computed(()=>book.entries.some(e=>e.stage!==0 || e.guess!==null || e.fill || e.answer || e.tested || e.done || e.evidence) || book.answers.length);
 function save() {
   try {
     localStorage.setItem(key,JSON.stringify(book));
@@ -60,7 +60,6 @@ watch(project,save);
 watch(book,save,{deep:true,immediate:true});
 const steps = ['对照实验','Python 实操','面试追问'];
 const ran = computed(()=>entry.value.rows.every(Boolean));
-const unlocked = computed(()=>entry.value.passed ? 2 : ran.value ? 1 : 0);
 const panel = ref();
 const roadmap = ref();
 function showActive(){
@@ -145,7 +144,7 @@ function stepBack(i) {
 function retryOral(index) {
   book.entries[index].stage=2;
   book.entries[index].compare=false;
-  book.entries[index].blind=true;
+  book.entries[index].blind=!!book.entries[index].answer.trim();
   go(index+1);
 }
 </script>
@@ -211,7 +210,7 @@ function retryOral(index) {
         </div>
         <h2>{{ lesson.title }}</h2>
         <div class="lab-steps">
-          <button v-for="(label,i) in steps" :key="label" :disabled="i>unlocked" :aria-current="i===entry.stage?'step':null" @click="step(i)">{{ marks(entry)[i]?"✓ ": "" }}{{ label }}</button>
+          <button v-for="(label,i) in steps" :key="label" :aria-current="i===entry.stage?'step':null" @click="step(i)">{{ marks(entry)[i]?"✓ ": "" }}{{ label }}</button>
         </div>
         <PracticeHelp :number="n" :stage="entry.stage" :threads="threads" @open-project="go(n,true)"/>
         <section v-if="entry.stage===0">
@@ -239,7 +238,7 @@ function retryOral(index) {
           </template>
           <p role="alert" v-if="entry.error">{{ entry.error }}</p>
         </section>
-        <section v-else-if="entry.stage===1">
+        <section v-show="entry.stage===1">
           <h3>从熟悉的 Java 想起</h3><p>{{ lesson.java }}</p>
           <h3>读懂这几行 Python</h3><p>{{ lesson.python }}</p>
           <pre><small>server/app/{{ lesson.file }} · 教学节选</small><code>{{ lesson.code.replace('____',entry.passed ? lesson.answer : '____') }}</code></pre>
@@ -252,10 +251,10 @@ function retryOral(index) {
           <template v-else><p role="status">填对了。接下来试着在本地写完函数并运行测试。</p>
           </template>
           <CodeLab :entry="entry" :number="n"/>
-          <button v-if="entry.passed" class="lab-primary" @click="step(2)">{{ entry.tested?'开始脱稿练习':'先练口述，稍后补实操' }} <ArrowRight :size="16"/></button>
+          <button class="lab-primary" @click="step(2)">{{ marks(entry)[1]?'开始脱稿练习':'先练口述，稍后补实操' }} <ArrowRight :size="16"/></button>
           <details><summary>再动手 · 本地改一个条件</summary>{{ lesson.change }}</details>
         </section>
-        <OralPractice v-else :entry="entry" :lesson="lesson" :number="n" :last="finished===7 || (finished===6 && !entry.done)" @next="next"/>
+        <OralPractice v-if="entry.stage===2" :entry="entry" :lesson="lesson" :number="n" :last="finished===7 || (finished===6 && !entry.done)" @next="next"/>
         </template>
       </article>
       <article v-else>
@@ -278,7 +277,7 @@ function retryOral(index) {
             <p>{{ item.quiz[3] }}</p>
             <button v-if="book.answers[i]!==item.quiz[2]" class="lab-outline" @click="go(i+1,true)">补练项目 · {{ guides[i].task }}</button>
             <button class="lab-text" @click="stepBack(i)">回看实验</button>
-            <button class="lab-text" @click="retryOral(i)" v-if="book.entries[i].passed">脱稿复述</button>
+            <button class="lab-text" @click="retryOral(i)">脱稿复述</button>
           </section>
           <button class="lab-outline" v-if="unfinished>=0" @click="resumeGap">补练第 {{ unfinished+1 }} 个专题 · {{ lessons[unfinished].topic }}</button>
           <h3>最后做一次现场演示</h3>

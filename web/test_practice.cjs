@@ -36,6 +36,22 @@ const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scro
 await page.goto(url+course);
 await page.waitForSelector('.sprint-hero');
 await fits();
+// Enter oral practice before doing either prerequisite, then revisit both directions.
+const tab=label=>page.locator('.lab-steps button').filter({hasText:label}).click();
+const answer=page.getByLabel('我的回答',{exact:true});
+await tab('面试追问');
+await answer.fill('先练回答');
+await tab('Python 实操');
+await page.fill('#python','未提交');
+await tab('对照实验');
+await tab('面试追问');
+assert.equal(await answer.inputValue(),'先练回答');
+await page.reload();
+assert.equal(await answer.inputValue(),'先练回答');
+assert.equal(await page.locator('.lab-count span').innerText(),'0 / 21 项');
+await tab('Python 实操');
+assert.equal(await page.inputValue('#python'),'未提交');
+await tab('对照实验');
 const closeTutor=()=>page.getByRole('button',{name:'关闭指导'}).click();
 await button('我卡住了');
 await button('我完全没懂');
@@ -69,6 +85,10 @@ for(let i=0;i<7;i++){
   await page.fill('#python','错误');
   await button('检查答案');
   await page.waitForSelector('form [role=alert]');
+  await tab('面试追问');
+  await answer.waitFor();
+  await tab('Python 实操');
+  assert.equal(await page.inputValue('#python'),'错误');
   await page.fill('#python',['model_validate','1','&','1','.42','in','<'][i]);
   await button('检查答案');
   await page.waitForSelector('.code-lab textarea');
