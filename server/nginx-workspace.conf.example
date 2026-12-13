@@ -136,3 +136,18 @@ location ^~ /api/workspace/ {
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
 }
+location = /tech-notes {
+    auth_basic off;
+    return 301 /tech-notes/;
+}
+
+location ^~ /tech-notes/ {
+    auth_basic off;
+    auth_request /_workspace_session;
+    error_page 401 = @workspace_login;
+    add_header Cache-Control "private, no-store" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    autoindex off;
+    index index.html;
+    try_files $uri $uri/ =404;
+}

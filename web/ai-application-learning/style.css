@@ -1,0 +1,10 @@
+.ai-study {width:min(820px,calc(100% - 2rem));margin:2rem auto 3rem}
+.ai-study label {display:block;margin:.7rem 0 .2rem}
+.ai-study input {width:min(100%,25rem);padding:.55rem;font:inherit;border:1px solid #9fb4c9;border-radius:8px}
+.ai-question {background:white;border:1px solid #dbe5ed;border-radius:12px;padding:1rem;margin-bottom:.75rem;overflow-wrap:anywhere}
+.ai-question h3,.ai-question h4 {margin:0 0 .55rem}
+.ai-question summary {cursor:pointer;font-weight:650;color:#204a68;margin:.7rem 0}
+.ai-question [data-part] {margin-top:1.1rem}
+.ai-question button {color:#21596b;background:#eef6f8;border:1px solid #bad5dd;border-radius:8px;padding:.35rem .7rem;font:inherit;cursor:pointer}
+.ai-question button:hover {background:#dceff3}
+.ai-question [hidden],.ai-study [hidden] {display:none}

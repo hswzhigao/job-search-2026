@@ -48,7 +48,6 @@ function saveQuota() {
 
 <template>
   <div class="workspace-shell tools-shell">
-    <a href="/">← 返回工作台</a>
     <h1>个人模型与额度</h1>
     <p v-if="message" class="status" :data-error="failure" role="status">{{ message }}</p>
     <form class="tools-panel" @submit.prevent="save">

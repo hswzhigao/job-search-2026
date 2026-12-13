@@ -1,0 +1,34 @@
+<script setup>
+import {defineAsyncComponent, onMounted, ref} from 'vue';
+import Navigation from './Navigation.vue';
+import {context, modules, loadContext} from './portal.js';
+
+const views = {
+  home:defineAsyncComponent(() => import('./Workspace.vue')),
+  model:defineAsyncComponent(() => import('./ModelSettings.vue')),
+  resumes:defineAsyncComponent(() => import('./ResumeLibrary.vue')),
+  match:defineAsyncComponent(() => import('./JdMatch.vue')),
+  library:defineAsyncComponent(() => import('./LearningLibrary.vue')),
+  account:defineAsyncComponent(() => import('./Accounts.vue')),
+};
+const query = new URLSearchParams(location.search).get('view');
+const accountPage = location.pathname.startsWith('/account');
+const view = accountPage ? 'account' : Object.hasOwn(views,query) ? query : 'home';
+const error = ref('');
+onMounted(async () => {
+  if (accountPage) return;
+  try {
+    await loadContext(view === 'home');
+    document.title = (modules.value[view]?.title || '工作台') + ' · 求职研习';
+  } catch (e) {
+    error.value = e.message;
+  }
+});
+</script>
+<template>
+  <Navigation :active="view"/>
+  <p v-if="error" role="alert" class="workspace-shell">{{ error }} <a href="/">重新加载</a></p>
+  <component v-else-if="accountPage || (context && (view === 'home' || modules[view]))"
+    :is="views[view]" v-bind="['match','resumes'].includes(view) ? {accountId:context.user.id} : {}"/>
+  <p v-else role="status" class="workspace-shell">{{ context ? '当前账号没有此模块权限。' : '正在加载工作台…' }}</p>
+</template>

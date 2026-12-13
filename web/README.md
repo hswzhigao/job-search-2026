@@ -1,4 +1,19 @@
-# 网页版题库
+# 求职研习前端
+
+工作台使用站内会话，登录后访问 [工作台](https://jobsearch.hhao1121.cn/)。工作台和模拟面试分别打包，共用 `shared/workspace-api.js`、`shared/match-brief.js` 和导航。发布时先部署后端，再部署两套构建资源与个人笔记，最后切换页面入口。主流程和数据边界见[系统架构](../README.md#系统架构)。
+
+在仓库根目录执行以下回归。前两步要求已安装对应项目依赖，最后一步需要可用的 Playwright 和 Chrome。脚本在浏览器内拦截请求，使用虚构的简历、评分和笔记，不调用真实模型。
+
+```bash
+npm --prefix web/account run build
+npm --prefix web/mock-interview run build
+node --test web/account/test-resume-check.mjs
+node web/test_workspace_journey.cjs
+```
+
+预览依赖 `web/account/dist/pdfjs/` 的字体、CMap、解码器与许可文件。部署时保留该目录及 `assets/` 里的 PDF Worker。原件与生成版均通过同源账号接口读取，预览不依赖外部文档服务。
+
+## 归档题库与历史部署记录
 
 2026-11-22：`/#overview` 为统一入口，关联四个面试／学习专题、技术笔记、工作方式评估、历史数据看板、最新完整简历、六份准备文档、AI 讲解与轮次工具，并保留八套题库进度。专题可直接在总览选择轨道播放已有完整 MP3；笔记、评估、看板与简历可生成后台音频。专题音频支持倍速、章节、下载与刷新后续听；打开独立页面使用新标签页，保留总览播放器。生成型音频准备完成并开始播放后再切后台，手机系统限制仍以设备表现为准。
 
@@ -49,7 +64,7 @@ location /prep/ {
   （薄弱知识点 / 下轮重点 / 与上轮对比）。AI 功能需要在服务器 `.env` 配置 `LLM_PROVIDERS`
   （DeepSeek 等 OpenAI 兼容模型均可），未配置时自评照常可用，只是没有 AI 反馈。
 
-站点登录使用 HTTP Basic Auth，API 访问令牌单独配置；换设备后需重新连接同一后端并选择对应轮次。后端与部署细节见 [server/README.md](../server/README.md)。
+归档题库曾使用 HTTP Basic Auth，API 访问令牌单独配置；换设备后需重新连接同一后端并选择对应轮次。后端与部署细节见 [server/README.md](../server/README.md)。
 
 ## 工作方式评估页
 
@@ -57,13 +72,13 @@ location /prep/ {
 
 ## AI 模拟面试
 
-从总览点击「开始 AI 模拟面试」，或打开 `/mock-interview/`。沿用「轮次与 AI」的 API 地址和访问令牌，模型下拉读取服务器的 `LLM_PROVIDERS`。选择模型、岗位级别和题目上限，粘贴 JD 与简历，也可以导入 UTF-8 的 `.txt` 或 `.md` 文件。
+打开 `/mock-interview/` 或从 JD 报告进入。登录后选择模型、岗位级别和题目上限，可粘贴 JD 与简历或导入附件。手机上点「历史面试」展开列表。已评分的面试结束后可主动将复盘存入个人笔记。
 
 教学陪练每题先给评分、讲解和参考回答，再点「继续下一题」。真实模拟在结束后统一展示点评。可随时换题或结束，历史记录支持续练和逐题回看。结束后自动生成 AI 复盘，包含岗位差距和后续练习。模型暂时不可用时，仍可查看已保存作答，并重试生成复盘。
 
 「听题」和「听讲解」使用现有自然人声服务，服务失败时尝试浏览器朗读。「语音输入」依赖浏览器的 Web Speech API 与麦克风权限，建议在 HTTPS 或 localhost 的兼容浏览器中使用。先核对转写，再提交。浏览器可能把音频交给自己的识别服务，本站后端只接收确认后的文字。
 
-本地先按 [后端 README](../server/README.md#本地开发) 启动配置好模型的 API，再从项目根目录运行 `python3 -m http.server 8773 --bind 127.0.0.1 --directory web`，打开 `http://127.0.0.1:8773/mock-interview/`。上线时需一起发布 `web/index.html`、`web/mock-interview/` 和新版后端。
+开发环境需将 `/api/workspace/` 与账号接口代理至后端。部署使用 `web/mock-interview/dist/` 和 `web/account/dist/`，并保留 `/account/navigation.js` 及公共样式资源。
 
 ## Java 全栈 + AI 模拟面试复习
 
@@ -108,3 +123,7 @@ location /prep/ {
 完整队列先生成一条原生 MP3；收起播放器、在题库内部换页签或调整筛选不会暂停已有音频。换收听模式后再次点连续听才生成新内容，播放期间调整选择不会打断当前音频。首次合成需要等待，音频就绪并开始播放后再切后台；可倍速、断点续听、下载。普通网页跨整页导航仍会结束当前文档中的播放器。
 
 验证：`server/venv/bin/python -m pytest web/test_build.py server/tests/test_listening.py -q`；浏览器回归见 `web/test_background_audio.cjs`（本地 API 代理与确定性音频夹具），覆盖完整 186 题、四种模式、隐藏回答、从本题开始、薄弱题过滤、AI 讲解、脚本暂停期间跨章节播放、换页签、收起、倍速与手机宽度，以及四个专题的原生播放器和音频 Range 响应。桌面 Chromium 验证通过；真实手机锁屏表现仍应以实际设备为准。
+
+## 模拟面试 Vue 前端
+
+`mock-interview/` 使用 Vue 3 与 Vite。运行开发服务器或发布静态构建产物的方法见[模拟面试前端说明](mock-interview/README.md)。

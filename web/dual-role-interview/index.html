@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#133a32">
+  <title>达观数据二面备考</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="study.css?v=4">
+  <script src="study.js?v=4" defer></script>
+  <script src="ask.js?v=2" defer></script>
+<link rel="stylesheet" href="/daguan-second-round/academy.css">
+  <script type="module" src="workspace-listening.js"></script>
+  <link rel="stylesheet" href="/account/portal.css">
+  <script type="module" src="/account/navigation.js"></script>
+</head>
+<body class="academy academy-daguan">
+<div data-portal="knowledge"><a href="/">求职研习</a></div>
+  <header class="hero">
+    <div class="shell heading">
+      <div>
+        <h1>达观数据二面备考</h1>
+        <p>Python 后端、文档智能与客户交付</p>
+      </div>
+      <div class="hero-actions">
+        <button class="listen-focus" id="listen-focus" type="button" hidden>从二面开场连续听</button>
+        <a class="outline" href="handbook.md" download="达观数据二面备考手册.md">下载完整手册</a>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="roadmap" class="route" aria-label="备考路线"></section>
+    <nav id="filters" class="filters" aria-label="备考范围"></nav>
+    <div class="search">
+      <label for="query">搜题与口述</label>
+      <input id="query" type="search" placeholder="输入题号、项目或关键词">
+      <p id="summary" role="status">正在载入手册…</p>
+    </div>
+    <section class="route" aria-label="AI 追问">
+      <details>
+        <summary>AI 追问 · 生成答案和语音</summary>
+        <p>根据备考手册生成回答。使用原题库的 API 令牌，普通搜题无需令牌。</p>
+        <form id="ask-form">
+          <p><label for="ask-question">问题</label><br>
+            <textarea id="ask-question" rows="2" minlength="2" maxlength="300" required placeholder="例如：Outbox 和消费 ACK 怎么配合？"></textarea></p>
+          <p><label for="ask-token">API 令牌</label><br>
+            <input id="ask-token" type="password" maxlength="256" autocomplete="off" required></p>
+          <button id="ask-submit" type="submit">生成回答</button>
+        </form>
+        <p id="ask-status" role="status"></p>
+        <div id="ask-result" hidden>
+          <h3>30 秒面试回答</h3>
+          <p id="ask-short"></p>
+          <details id="ask-detail-box"><summary>展开技术讲解</summary><p id="ask-detail"></p></details>
+          <p id="ask-sources"></p>
+          <button id="ask-speak" type="button" hidden>朗读这条回答</button>
+          <audio id="ask-audio" controls hidden aria-label="AI 回答语音"></audio>
+        </div>
+      </details>
+    </section>
+    <div id="cards"></div>
+    <section id="reference" class="route" aria-label="覆盖索引与参考"></section>
+  </main>
+  <section id="player" aria-label="连续听学播放器" class="player" hidden>
+    <div class="shell console">
+      <div class="now">
+        <strong id="now-title">连续听学</strong>
+        <small id="notice" role="status">用原生播放器开始播放，再切后台。语音由系统合成。</small>
+      </div>
+      <div class="transport">
+        <button id="prev" type="button" aria-label="上一节">上一节</button>
+        <button id="next" type="button" aria-label="下一节">下一节</button>
+        <button id="resume" type="button">继续上次</button>
+        <label class="speed" for="speed">倍速
+          <select id="speed">
+            <option value="0.85">0.85×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="1.75">1.75×</option>
+          </select>
+        </label>
+        <a id="download" download="达观数据二面-连续听学.m4a">下载音频</a>
+      </div>
+      <audio id="audio" controls preload="metadata" aria-label="达观数据二面备考连续音轨"></audio>
+    </div>
+  </section>
+</body>
+</html>

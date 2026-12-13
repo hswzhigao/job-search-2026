@@ -49,6 +49,14 @@ class UserAccount(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class ProfileEdits(Base):
+    __tablename__ = "account_profile_edits"
+    user_id: Mapped[str] = mapped_column(ForeignKey("user_account.id", ondelete="CASCADE"), primary_key=True)
+    display_name: Mapped[bool] = mapped_column(default=False)
+    email: Mapped[bool] = mapped_column(default=False)
+    username: Mapped[bool] = mapped_column(default=False)
+
+
 class UserSession(Base):
     __tablename__ = "user_login_session"
 
@@ -87,6 +95,8 @@ class AccountRoute(APIRoute):
             try:
                 return await handler(request)
             except RequestValidationError:
+                if request.url.path.endswith("/profile"):
+                    raise HTTPException(422, "请检查用户名、昵称长度和邮箱格式。") from None
                 raise HTTPException(422, "请检查用户名、密码和图片验证码的格式。", headers={"Cache-Control": "no-store"}) from None
 
         return without_invalid_input
@@ -263,6 +273,40 @@ def workspace_account(request: Request, user=Depends(require_account)):
     if request.method not in ("GET", "HEAD"):
         ensure_web_origin(request)
     return user
+
+
+class ProfileInput(BaseModel):
+    account_id: str
+    username: Username
+    display_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+    email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=254,
+                                            pattern=r"^([^@\s]+@[^@\s]+\.[^@\s]+)?$")]
+
+
+@router.post("/profile")
+def update_profile(body: ProfileInput, response: Response, user=Depends(workspace_account),
+                   db: Session = Depends(get_db)):
+    if body.account_id != user.id:
+        raise HTTPException(409, "登录账号已切换，请刷新。")
+    edits = db.get(ProfileEdits, user.id) or ProfileEdits(user_id=user.id)
+    if user.username != body.username.lower():
+        user.username = body.username.lower()
+        edits.username = True
+    if user.display_name != (body.display_name or None):
+        user.display_name = body.display_name or None
+        edits.display_name = True
+    if user.email != (body.email or None):
+        user.email = body.email or None
+        user.email_verified = False
+        edits.email = True
+    db.add(edits)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "用户名已被使用，请换一个或刷新后重试。") from None
+    response.headers["Cache-Control"] = "no-store"
+    return account_profile(user)
 
 
 @router.get("/me")

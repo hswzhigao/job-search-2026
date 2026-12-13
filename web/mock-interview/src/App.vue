@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { loadBrief } from '../../shared/match-brief.js';
 import MaterialField from './MaterialField.vue';
 import SessionView from './SessionView.vue';
 import { extractAttachment, interviewPath, legacy, loadConnection, materialLimits, prefix, read, request, write } from './api.js';
@@ -20,8 +21,13 @@ const connectionOpen = ref(legacy && !initialConnection.token);
 const providers = ref([]);
 const resumes = ref([]);
 const resumeChoice = ref('');
+const selectedVersion = ref(null);
+const accountId = ref('');
+const matchHint = ref('');
+const importedTopics = ref('');
 const saveResume = ref(false);
 const historyList = ref([]);
+const historyOpen = ref(false);
 const current = ref(null);
 const busy = ref(false);
 const pendingAttachments = ref(0);
@@ -82,7 +88,9 @@ function showSession(session) {
 }
 
 function selectSession(id) {
+  historyOpen.value = false;
   const url = new URL(location.href);
+  for (const key of ['resume','revision','from','brief']) url.searchParams.delete(key);
   if (id) url.searchParams.set('session', id);
   else url.searchParams.delete('session');
   window.history.replaceState(null, '', url);
@@ -113,28 +121,41 @@ async function run(message, job, focus = false) {
 
 async function connect() {
   await run('正在连接服务器…', async () => {
-    providers.value = await api('/providers');
-    if (!legacy) resumes.value = await api('/resumes');
-    historyList.value = await api(interviewPath);
+    const [models, list, sessions, nav] = await Promise.all([
+      api('/providers'), legacy ? [] : api('/resumes'), api(interviewPath), legacy ? null : api('/navigation'),
+    ]);
+    providers.value = models;
+    resumes.value = list;
+    historyList.value = sessions;
+    accountId.value = nav?.user.id || '';
     if (!providers.value.some((item) => item.name === setup.provider)) setup.provider = providers.value[0]?.name || '';
     const params = new URLSearchParams(location.search);
     const id = params.get('session');
     const resumeId = params.get('resume');
-    if (!legacy && !id && resumes.value.some((row) => row.id === resumeId)) {
-      resumeChoice.value = resumeId;
-      setup.resume = (await api('/resumes/' + resumeId)).text;
+    if (!legacy && !id && resumeId) {
+      if (!resumes.value.some(row => row.id === resumeId)) throw new Error('原简历已不可用，请重新选择。');
+      const revision = params.get('revision');
+      const row = await api('/resumes/' + encodeURIComponent(resumeId) + (revision ? '?revision=' + encodeURIComponent(revision) : ''));
+      setResume(row);
       if (params.get('from') === 'match') {
-        const {user} = await api('/home');
-        const handoff = `jobsearch:match-jd:${user.id}:${resumeId}`;
-        setup.jd = read(sessionStorage,handoff);
-        write(sessionStorage,handoff,'');
+        const data = loadBrief(accountId.value, resumeId, params.get('brief'));
+        if (data && data.revision === row.selected.revision) {
+          setup.jd = data.jd;
+          importedTopics.value = '请优先追问以下内容：\n' + data.topics.join('\n');
+          setup.notes = importedTopics.value;
+          const available = models.some(item => item.name === data.provider);
+          if (available) setup.provider = data.provider;
+          matchHint.value = '已带入简历 v' + data.revision + '、JD 和建议追问。请填写目标岗位，核对材料后开始。'
+            + (available ? '' : '原模型已不可用，请重新确认模型。');
+        } else matchHint.value = '已载入简历，未找到对应的匹配材料，请手动补充 JD 和追问。';
       }
     }
+    if (id && !historyList.value.some(item => item.id === id)) throw new Error('找不到这场面试，请从历史记录重新选择。');
     if (id && historyList.value.some((item) => item.id === id)) showSession(await api(`${interviewPath}/${id}`));
     connectionOpen.value = false;
   });
   if ((!legacy || connection.value.token) && !providers.value.length && !statusText.value) {
-    status('服务器还未配置面试模型，请检查 LLM_PROVIDERS。', true);
+    if (legacy) status('服务器还未配置面试模型，请检查 LLM_PROVIDERS。', true);
   }
 }
 
@@ -158,8 +179,23 @@ function applyConnection() {
   void connect();
 }
 
+function reloadProviders() {
+  return run('正在刷新模型…',async () => {
+    providers.value = await api('/providers');
+    setup.provider = providers.value[0]?.name || '';
+    if (!setup.provider) throw new Error('仍未找到模型，请先保存配置。');
+  });
+}
+
 function newSession() {
   if (locked.value) return;
+  if (!current.value && [setup.title,setup.resume,setup.jd,setup.notes].some(text => text.trim())) {
+    if (!window.confirm('新建面试会清空当前设置和材料，继续吗？')) return;
+    Object.assign(setup,blankSetup(),{provider:setup.provider});
+    setResume(null);
+    logs.jd = [];
+    matchHint.value = importedTopics.value = '';
+  }
   cancelDictation();
   stopPlayback();
   current.value = null;
@@ -176,13 +212,23 @@ function loadSession(id) {
   }, true);
 }
 
-function applyResume() {
-  if (!resumeChoice.value) return;
-  return run('正在载入简历…', async () => {
-    const row = await api('/resumes/' + resumeChoice.value);
-    setup.resume = row.text;
-    saveResume.value = false;
-    logs.resume = [];
+function setResume(row) {
+  resumeChoice.value = row?.id || '';
+  selectedVersion.value = row?.selected || null;
+  setup.resume = row?.text || '';
+  saveResume.value = false;
+  logs.resume = [];
+}
+function applyResume(event) {
+  const id = event.target.value;
+  event.target.value = resumeChoice.value;
+  if (setup.resume.trim() && !window.confirm('将替换本场简历正文，保留 JD。继续吗？')) return;
+  return run('正在更新简历…', async () => {
+    const row = id ? await api('/resumes/' + encodeURIComponent(id)) : null;
+    setResume(row);
+    if (importedTopics.value && setup.notes === importedTopics.value) setup.notes = '';
+    importedTopics.value = matchHint.value = '';
+    selectSession(null);
   });
 }
 
@@ -194,7 +240,8 @@ function start() {
     Object.assign(setup, blankSetup(), {provider:data.provider});
     logs.jd = [];
     logs.resume = [];
-    resumeChoice.value = '';
+    setResume(null);
+    matchHint.value = importedTopics.value = '';
     saveResume.value = false;
     if (data.save_resume) resumes.value = await api('/resumes');
   }, true);
@@ -307,10 +354,13 @@ onBeforeUnmount(() => {
 
 <template>
   <aside class="sidebar">
-    <a class="back" href="/">← 返回学习首页</a>
+    <a class="back" href="/">← 返回工作台</a>
     <button type="button" id="new" class="new" :disabled="locked" @click="newSession">＋ 新建面试</button>
-    <h2>历史面试</h2>
-    <nav id="history" aria-label="历史面试">
+    <h2 class="history-heading">历史面试</h2>
+    <button type="button" class="history-toggle" aria-controls="history" :aria-expanded="historyOpen" @click="historyOpen = !historyOpen">
+      {{ historyOpen ? '收起历史面试' : '历史面试 · ' + historyList.length }} {{ historyOpen ? '⌃' : '⌄' }}
+    </button>
+    <nav id="history" :class="{expanded:historyOpen}" aria-label="历史面试">
       <button v-for="session in historyList" :key="session.id" type="button" :data-session="session.id"
         :aria-current="session.id === current?.id ? 'true' : undefined" :disabled="locked" @click="loadSession(session.id)">
         {{ session.title }}<small>{{ new Date(session.created_at).toLocaleDateString('zh-CN') }} · {{ session.finished_at ? '已结束' : '进行中' }}</small>
@@ -340,12 +390,14 @@ onBeforeUnmount(() => {
 
     <section v-if="!current" id="setup" class="panel" aria-labelledby="setup-title">
       <h2 id="setup-title" tabindex="-1" ref="setupHeading">设置本场面试</h2>
+      <p v-if="matchHint" class="status" role="status">{{ matchHint }}</p>
+      <p v-if="!legacy && !busy && !providers.length">请先<a href="/?view=model" target="_blank" rel="noopener">配置面试模型 ↗</a>，再 <button type="button" @click="reloadProviders">刷新模型列表</button></p>
       <form id="setup-form" @submit.prevent="start">
         <fieldset id="setup-fields" :disabled="busy">
           <div class="form-grid">
             <label>目标岗位<input name="title" v-model="setup.title" maxlength="120" placeholder="例如：高级 Java 工程师" required></label>
             <label>面试模型<select name="provider" id="provider" v-model="setup.provider" required>
-              <option v-if="!providers.length" value="">{{ connection.token ? '暂无可用模型' : '请先连接服务器' }}</option>
+              <option v-if="!providers.length" value="">{{ !legacy || connection.token ? '暂无可用模型' : '请先连接服务器' }}</option>
               <option v-for="provider in providers" :key="provider.name" :value="provider.name">{{ provider.label || provider.name }} · {{ provider.model }}</option>
             </select></label>
             <label>面试级别<select name="level" v-model="setup.level">
@@ -363,9 +415,9 @@ onBeforeUnmount(() => {
             </label>
           </fieldset>
           <label v-if="!legacy">从简历库选用
-            <select v-model="resumeChoice" @change="applyResume">
-              <option value="">选择已保存的简历</option>
-              <option v-for="resume in resumes" :key="resume.id" :value="resume.id">{{ resume.title }} · v{{ resume.revision }}</option>
+            <select :value="resumeChoice" :disabled="locked" @change="applyResume">
+              <option value="">{{ resumeChoice ? '清空本场简历' : '选择已有简历或手动输入' }}</option>
+              <option v-for="resume in resumes" :key="resume.id" :value="resume.id">{{ resumeChoice === resume.id ? selectedVersion.title : resume.title }} · v{{ resumeChoice === resume.id ? selectedVersion.revision : resume.revision }}</option>
             </select>
             <small><a href="/?view=resumes">管理简历</a> · 选用后可在本场编辑文字</small>
           </label>
@@ -390,7 +442,7 @@ onBeforeUnmount(() => {
         </fieldset>
       </form>
     </section>
-    <SessionView v-else :key="current.id" :session="current" :draft="draft" :supplements="supplements" :logs="logs"
+    <SessionView v-else :key="current.id" :session="current" :account-id="accountId" :draft="draft" :supplements="supplements" :logs="logs"
       :busy="busy" :locked="locked" :supports-recognition="supportsRecognition" :dictating="dictating"
       :stopping="stopping" :mic-message="micMessage" :coach-open="coachOpen" :materials-open="materialsOpen"
       @draft="updateDraft" @supplement="(field, value) => supplements[field] = value"

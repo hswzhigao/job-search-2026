@@ -23,7 +23,7 @@ from .config import settings
 from .db import SessionLocal, get_db, init_db
 from .interview import build_interview_router
 from .models import Attempt, Question, QuestionSet, Round, RoundSummary
-from .notes import build_notes_router
+from .notes import build_notes_router, note_owner
 from .study_qa import build_study_router
 from . import listening
 
@@ -56,6 +56,7 @@ def require_token(x_token: str = Header(default="")):
 app.include_router(accounts_router)
 app.include_router(google_login_router)
 app.include_router(build_notes_router(require_token))
+app.include_router(build_notes_router(note_owner, personal=True))
 app.include_router(listening.build_listening_router(require_token))
 app.include_router(listening.workspace_listening)
 app.include_router(build_interview_router(require_token))

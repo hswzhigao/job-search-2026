@@ -63,3 +63,16 @@ def test_workspace_scopes_interviews_and_rejects_legacy_credentials(db, client):
                 json={"revision": 1, "question": "Why?", "answer": "Trade-offs"},
             )
             assert response.status_code == 404, action
+
+
+def test_home_resume_summaries_and_navigation_are_scoped(db, client):
+    with account_client(db, "candidate") as candidate, account_client(db, "other") as other:
+        response = candidate.post("/api/workspace/resumes", json={"title":"Java", "text":"private body"})
+        assert response.status_code == 201
+        home = candidate.get("/api/workspace/home").json()
+        assert home["recent_resumes"][0]["title"] == "Java"
+        assert "text" not in home["recent_resumes"][0]
+        assert other.get("/api/workspace/home").json()["recent_resumes"] == []
+        navigation = candidate.get("/api/workspace/navigation").json()
+        assert navigation == {"user":home["user"], "modules":home["modules"]}
+        assert client.get("/api/workspace/navigation").status_code == 401

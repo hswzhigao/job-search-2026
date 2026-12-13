@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { workspaceRequest } from './workspace-api.js';
 
+import {FileUp} from '@lucide/vue';
 defineProps({disabled:Boolean});
 const emit = defineEmits(['imported','busy']);
 const endpoint = '/resume-pdf-uploads';
@@ -67,7 +68,7 @@ async function run(items) {
     await initialize(items);
     for (const entry of items) await upload(entry);
     const successes = items.filter((item) => item.state === 'done');
-    if (successes.length) emit('imported',successes.at(-1).resume_id);
+    if (successes.length) emit('imported',successes.at(-1).resume_id,entries.value.every(item => item.state === 'done'));
   } catch (failure) {
     for (const item of items) {
       item.state = 'failed';
@@ -110,13 +111,12 @@ async function discard(job) {
 </script>
 
 <template>
-  <section class="tools-panel pdf-queue" aria-labelledby="pdf-upload-heading">
-    <h2 id="pdf-upload-heading">批量导入 PDF</h2>
-    <label class="upload-label">
-      选择 PDF 简历
+  <section class="pdf-queue" aria-label="批量导入 PDF">
+    <label class="file-pick">
+      <FileUp/>选择 PDF 简历
       <input type="file" multiple accept=".pdf,application/pdf" :disabled="disabled || uploading" @change="choose">
     </label>
-    <small>一次最多 5 份，每份不超过 10 MB、8 页，按选中顺序上传。</small>
+    <small>最多 5 份，每份 10 MB、8 页以内。逐份上传，失败可续传。</small>
     <p v-if="error" role="alert" class="status" data-error="true">{{ error }}</p>
     <p v-if="entries.length" role="status">已选择 {{ entries.length }} 份简历 · 已完成 {{ finished }} 份</p>
     <ul v-if="entries.length" class="upload-entries">

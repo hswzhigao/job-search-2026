@@ -1,5 +1,53 @@
 <script setup>
+import { UserRound, Settings2, Check, ChevronRight, CalendarDays, Mail } from '@lucide/vue';
+import { clearBriefs } from '../../shared/match-brief.js';
+import {context, loadContext} from './portal.js';
 import {computed, onMounted, onUnmounted, ref} from 'vue';
+
+const profile = ref({});
+const checking = ref(true);
+const modified = computed(() => user.value && (profile.value.username !== user.value.username ||
+  profile.value.display_name !== (user.value.display_name || '') || profile.value.email !== (user.value.email || '')));
+const problems = computed(() => ({
+  username: /^[a-zA-Z0-9_-]{3,32}$/.test(profile.value.username || '') ? '' : '请输入 3–32 位英文字母、数字、下划线或短横线。',
+  email: !profile.value.email || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(profile.value.email) ? '' : '请输入完整邮箱地址，例如 name@example.com，或留空。',
+}));
+function confirmLeave(event) {
+  if (!modified.value) return;
+  if (event.type === 'beforeunload') {
+    event.preventDefault();
+    event.returnValue = '';
+  } else if (!window.confirm('资料尚未保存，确定退出吗？')) event.preventDefault();
+}
+function unprotect() {
+  window.removeEventListener('beforeunload',confirmLeave);
+  window.removeEventListener('workspace:beforelogout',confirmLeave);
+  window.removeEventListener('workspace:logout',unprotect);
+}
+function resetProfile() {
+  const {id, username, display_name, email} = user.value;
+  profile.value = {account_id:id, username, display_name:display_name || '', email:email || ''};
+}
+
+async function saveProfile() {
+  if (busy.value || !modified.value) return;
+  if (problems.value.username || problems.value.email) {
+    document.querySelector(problems.value.username ? '#profile-name' : '#contact')?.focus();
+    return;
+  }
+  busy.value = true;
+  status();
+  try {
+    user.value = await call('profile', {...profile.value, display_name:profile.value.display_name.trim()});
+    resetProfile();
+    if (context.value) context.value.user = user.value;
+    status('基本信息已保存。');
+  } catch (e) {
+    status(e.status === 401 ? '登录已失效，请刷新并重新登录。' : e.message, true);
+  } finally {
+    busy.value = false;
+  }
+}
 
 const mode = ref('login');
 const busy = ref(true);
@@ -101,23 +149,6 @@ async function submit() {
   }
 }
 
-async function logout() {
-  if (busy.value) return;
-  busy.value = true;
-  status('正在退出…');
-  try {
-    await call('logout', {});
-    user.value = null;
-    mode.value = 'login';
-    status('已退出登录。');
-    await refreshCaptcha();
-  } catch (e) {
-    status(e.message || '退出失败，请重试。', true);
-  } finally {
-    busy.value = false;
-  }
-}
-
 onMounted(async () => {
   const url = new URL(location.href);
   const googleStatus = url.searchParams.get('google');
@@ -133,38 +164,87 @@ onMounted(async () => {
   }
   try {
     user.value = await call('me');
+    resetProfile();
     if (new URL(location.href).searchParams.get('view') !== 'profile') location.replace('/');
+    else {
+      document.title = '个人资料 · 求职研习';
+      window.addEventListener('beforeunload',confirmLeave);
+      window.addEventListener('workspace:beforelogout',confirmLeave);
+      window.addEventListener('workspace:logout',unprotect);
+      await loadContext();
+    }
   }
   catch (e) {
     if (e.status !== 401) status(e.message, true);
   } finally {
+    checking.value = false;
     if (!user.value) await refreshCaptcha();
     busy.value = false;
   }
 });
+onUnmounted(unprotect);
 onUnmounted(clearCaptcha);
 </script>
 
 <template>
-  <section class="account-shell">
+  <p v-if="checking" role="status" class="workspace-shell">正在读取账号…</p>
+  <main v-else-if="user" class="studio">
+    <header class="studio-head"><h1>账号设置</h1></header>
+    <div class="studio-layout">
+      <aside class="paper profile-side">
+        <div class="identity">
+          <b>{{ Array.from(user.display_name || user.username)[0].toUpperCase() }}</b>
+          <div><strong>{{ user.display_name || user.username }}</strong><small>@{{ user.username }}</small></div>
+        </div>
+        <nav aria-label="设置分类">
+          <span aria-current="page"><UserRound/>个人资料</span>
+          <a href="/?view=model"><Settings2/>模型与额度<ChevronRight/></a>
+        </nav>
+      </aside>
+      <section class="paper profile-main">
+        <div class="paper-title">
+          <h2>个人资料</h2>
+          <small><CalendarDays/>注册于 {{ new Date(user.created_at).toLocaleDateString('zh-CN') }}</small>
+        </div>
+        <form @submit.prevent="saveProfile" @input="status()" novalidate>
+          <div class="profile-row">
+            <label for="nickname">姓名或昵称</label>
+            <div>
+              <input id="nickname" v-model="profile.display_name" autocomplete="nickname" placeholder="输入你希望展示的名字" maxlength="120" :disabled="busy">
+              <small>显示在工作台和账号菜单中，留空时显示用户名。</small>
+            </div>
+          </div>
+          <div class="profile-row">
+            <label for="profile-name">用户名</label>
+            <div>
+              <input id="profile-name" v-model.trim="profile.username" autocomplete="username" required maxlength="32"
+                autocapitalize="none" :aria-invalid="!!problems.username" aria-describedby="username-tip" :disabled="busy">
+              <small id="username-tip" :class="{invalid:problems.username}">{{ problems.username || '保存时转为小写。使用密码登录时，请输入新的用户名。' }}</small>
+            </div>
+          </div>
+          <div class="profile-row">
+            <label for="contact">联系邮箱</label>
+            <div>
+              <div class="mail-field"><Mail/><input id="contact" type="email" v-model.trim="profile.email" maxlength="254" autocomplete="email"
+                :aria-invalid="!!problems.email" aria-describedby="email-tip" placeholder="name@example.com" :disabled="busy"></div>
+              <small id="email-tip" :class="{invalid:problems.email}">{{ problems.email || ((profile.email ? (user.email_verified && user.email === profile.email ? '已验证。' : '未验证。') : '') + '修改联系邮箱不会更换 Google 登录账号。') }}</small>
+            </div>
+          </div>
+          <footer class="studio-actions">
+            <span class="save-feedback" role="status" :class="{invalid:error}">{{ message || (modified ? '有未保存的修改' : '') }}</span>
+            <button type="button" :disabled="busy || !modified" @click="resetProfile(); status()">撤销修改</button>
+            <button type="submit" class="solid" :disabled="busy || !modified"><Check/>{{ busy ? '正在保存…' : '保存修改' }}</button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  </main>
+  <section v-else class="account-shell">
     <div class="account-intro">
-      <p>面试学习中心</p>
-      <h1>你的学习账号</h1>
-      <p>用本站账号登录，在这里查看自己的登录状态。</p>
+      <h1>准备下一场面试</h1>
+      <p>从修改简历、分析岗位要求，到模拟面试和复盘，接着上次的进度继续。</p>
     </div>
     <div class="account-card">
-      <div v-if="user">
-        <span class="user-icon" aria-hidden="true">{{ (user.display_name || user.username)[0].toUpperCase() }}</span>
-        <h2>已登录</h2>
-        <dl>
-          <dt>用户名</dt><dd>{{ user.username }}</dd>
-          <dt>姓名 / 昵称</dt><dd>{{ user.display_name || '未设置' }}</dd>
-          <dt>邮箱</dt><dd>{{ user.email || '未设置' }}<small v-if="user.email"> · {{ user.email_verified ? '已验证' : '未验证' }}</small></dd>
-          <dt>注册日期</dt><dd>{{ new Date(user.created_at).toLocaleDateString('zh-CN') }}</dd>
-        </dl>
-        <div class="workspace-actions"><a href="/" class="primary">返回首页</a><button class="secondary" type="button" :disabled="busy" @click="logout">退出登录</button></div>
-      </div>
-      <template v-else>
         <div class="mode-choice" aria-label="账号操作">
           <button :aria-pressed="!register" type="button" @click="select('login')">登录</button>
           <button :aria-pressed="register" type="button" @click="select('register')">注册</button>
@@ -200,7 +280,6 @@ onUnmounted(clearCaptcha);
           <button class="primary" type="submit" :disabled="busy || !captchaId">{{ register ? '注册并登录' : '登录' }}</button>
         </form>
         <a class="google-login" href="/auth/google/start">使用 Google 登录</a>
-      </template>
       <p v-if="message" class="status" :data-error="error" role="status">{{ message }}</p>
     </div>
   </section>

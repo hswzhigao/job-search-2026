@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from app import resume_match, resume_pdf_uploads
-from app.resume_pdf import render_pdf
+from app.resume_pdf import imported_layout, render_pdf
 from app.resume_pdf_uploads import CHUNK_BYTES, PdfChunk
 from .test_workspace import account_client
 
@@ -71,6 +71,8 @@ def test_batch_upload_resumes_at_committed_offset_and_finalization_is_idempotent
 def test_pdf_render_is_stable_for_separate_range_requests():
     args = ("后端工程师简历", "# 项目经历\n- Java、Redis 与 MySQL")
     assert render_pdf(*args) == render_pdf(*args)
+    content = "# 林晓\n专业技能\n- Java / Python\n## 工作经历\n负责系统上线"
+    assert render_pdf("内部文件名称", content) == render_pdf("林晓", content)
 
 
 def test_jd_match_uses_only_owned_resume_and_aggregates_scores(client, db, monkeypatch):
@@ -87,4 +89,19 @@ def test_jd_match_uses_only_owned_resume_and_aggregates_scores(client, db, monke
         response = alice.post(ROOT+"/jd-match", json=payload)
         assert response.status_code == 200
         assert response.json()["score"] == 80
+        assert response.json()["resume_revision"] == 1
         assert bob.post(ROOT+"/jd-match", json=payload).status_code == 404
+        updated = alice.put(ROOT+"/resumes/"+saved["id"], json={"title":"新版","text":"新的履历内容","revision":1})
+        assert updated.is_success
+        pinned = {**payload, "resume_revision":1}
+        assert alice.post(ROOT+"/jd-match", json=pinned).json()["resume_revision"] == 1
+        assert bob.post(ROOT+"/jd-match", json=pinned).status_code == 404
+        assert alice.post(ROOT+"/jd-match", json={**payload, "resume_revision":3}).status_code == 404
+
+
+def test_imported_pdf_uses_document_heading_and_keeps_unrelated_numbers():
+    source = "林晓 · AI 工程师\n工作经历\n示例内容\n\n      1\n\n项目经历\n示例内容\n\n      2"
+    title, body = imported_layout("内部草稿", source, "内部草稿.pdf")
+    assert title == "林晓 · AI 工程师"
+    assert "1" not in body and "2" not in body
+    assert imported_layout("手动标题", "个人优势\n\n2", "内部草稿.pdf") == ("手动标题", "个人优势\n\n2")

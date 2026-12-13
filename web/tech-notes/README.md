@@ -1,18 +1,18 @@
-# 技术名词笔记 · 2026-11-17
+# 个人学习与面试复盘笔记
 
 [线上页面](https://jobsearch.hhao1121.cn/tech-notes/)，从[专项学习页](https://jobsearch.hhao1121.cn/learning-agent-20261117/)也可进入。
 
 - 名词标题与多行正文，Enter 换行、Tab 缩进、插入条目、纯文本阅读预览、搜索。
-- 输入约 900ms 后自动保存；只有 API 成功后才显示“已保存到 MySQL”。按 Ctrl/Cmd+S 可立即保存。
-- 使用现有站点 HTTP Basic Auth，通过受保护的 Nginx notes 代理进入现有 FastAPI；API 令牌由 root-only 配置注入，不下发给网页。
-- MySQL 表 `tech_note`：UUID 主键、标题、MEDIUMTEXT 正文、版本、软删除与 UTC 时间。所有修改以 revision 条件更新；跨设备旧版本返回 409，保留草稿，允许复制为新笔记或采用云端版本。
-- 私人站点为一个共享笔记本，所有获准登录的访问者共享；没有实现每个 Basic 用户独立的笔记空间。
-- 未同步草稿存在 `tech-notes-mysql-drafts-v1` localStorage；刷新可恢复，联网后尝试同步。读取云端失败时仅展示本机草稿并明确提示，不伪装已经完成云端保存。
+- 输入后自动保存，只有 API 成功后才显示“已保存到云端”。按 Ctrl/Cmd+S 可立即保存。
+- 通过工作台登录及会话校验，所有注册用户可使用。正文工具支持选区或全文复制、纯文本粘贴、翻译预览、复制译文和追加译文。点击开始翻译后，后端将所选文字发送给指定模型。
+- 在已评分的面试中点击“保存复盘到我的笔记”，可以保留当前得分、复盘要点和逐题记录链接。每场面试对应一条笔记，在同一账号内通过 `/tech-notes/?id=会话ID` 定位。再次保存遇到已编辑或已删除的笔记时，保留现有内容。
+- 个人笔记使用 account_note 表，以账号 ID 和笔记 UUID 作为联合主键。旧 tech_note 表继续保留在独立的旧接口中。冲突时保留草稿，可另存副本。
+- 未同步草稿存在 `tech-notes-mysql-drafts-v2:<账号 ID>` localStorage；刷新可恢复，联网后尝试同步。读取云端失败时仅展示本机草稿并明确提示，不伪装已经完成云端保存。
 - 删除移到回收站，可恢复；无物理删除入口。
 - 导出包含全部正常笔记和未同步草稿，不含回收站。JSON 导入先整体校验，再新增条目，重复标题＋正文跳过，不覆盖原记录；同步失败保留未完成的本机草稿。
 - 换设备先确认“已保存到 MySQL”；若仍待同步，保持当前设备并重试，或先导出。
 
-部署静态目录 `/var/www/jobsearch/tech-notes`。后端见 `server/app/notes.py`，代理示例见 `server/nginx-tech-notes.conf.example`。首次随服务启动 `create_all` 新增表，不改变原有题库、轮次与作答表。
+部署静态目录 `/var/www/jobsearch/tech-notes`。后端见 `server/app/notes.py`，代理示例见 `server/nginx-workspace.conf.example`。首次随服务启动 `create_all` 新增表，不改变原有题库、轮次与作答表。
 
 验证：31 项后端测试；浏览器验证多行／空行／emoji、第二个独立浏览器读取、旧版本冲突保留副本、断网草稿恢复、软删除恢复、导出导入、搜索、390px 布局及纯文本预览。
 

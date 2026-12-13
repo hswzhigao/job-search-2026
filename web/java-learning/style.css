@@ -62,3 +62,6 @@ textarea {display:block; resize:vertical; margin:.3rem 0 .7rem}
 @media(max-width:540px) {
   .catalog nav {max-height:11rem; overflow-y:auto}
 }
+
+#chapter button.lesson-listen {padding:.32rem .68rem; color:#21596b; background:#eef6f8; border:1px solid #bad5dd; border-radius:8px; font-size:.88rem}
+#chapter button.lesson-listen:hover {background:#dceff3}

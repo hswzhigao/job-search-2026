@@ -1,0 +1,48 @@
+body.academy {
+  --academy-blue:#087467; --academy-ink:#182e31; --academy-navy:#103f3c;
+  --academy-body:#526667; --academy-muted:#526667; --academy-line:#dce6e4;
+  --academy-tint:#e7f6f1; --academy-canvas:#f5f8f8;
+  background:var(--academy-canvas); color:var(--academy-ink);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+[data-portal] {grid-column:1/-1;min-width:0}
+.js-bar {position:relative;z-index:50;background:white;border-bottom:1px solid #e2eae8;line-height:1.5}
+.js-bar .js-inner,.js-bar nav,.js-bar a,.js-bar button,.js-bar i,.js-bar b {
+  display:flex;align-items:center;gap:8px;margin:0;padding:0;border:none;background:none;
+  color:#475a5d;font:500 15px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  text-decoration:none;cursor:pointer;white-space:nowrap
+}
+.js-bar .js-inner {cursor:default;width:min(1160px,92%);margin:auto;height:72px;gap:clamp(20px,5vw,80px)}
+.js-bar .js-brand {font-size:21px;font-weight:750;letter-spacing:.03em;color:#123d38}
+.js-brand i,.js-bar b {justify-content:center;width:35px;height:35px;background:#076e60;color:white;border-radius:11px}
+.js-bar b {border-radius:50%;background:#def2eb;color:#146659;font-weight:700}
+.js-bar nav {gap:clamp(15px,2.3vw,36px);height:100%;overflow:visible;flex-wrap:nowrap}
+.js-bar nav>a {height:100%;border-bottom:3px solid transparent;box-sizing:border-box;padding-top:3px}
+.js-bar nav>a[aria-current],.js-bar :is(a,button):hover,.js-bar .here {color:#006f5f;border-color:#087467}
+.js-bar .js-menu {position:relative}
+.js-user {margin-left:auto}
+.js-user span {max-width:105px;overflow:hidden;text-overflow:ellipsis}
+.js-pop {position:absolute;top:calc(100% + 12px);right:0;padding:6px;background:#fff;border:1px solid #dce6e4;box-shadow:0 10px 32px #17363018;border-radius:12px;min-width:175px}
+.js-bar .js-pop :is(a,button) {padding:10px 12px;width:100%;box-sizing:border-box;border-radius:7px;font-size:14px}
+.js-bar .js-pop :is(a,button):hover {background:#eef8f5}
+.js-bar .js-toggle {display:none}
+body.academy .java-hero,body.academy .sprint-hero,body.academy-tools .sidebar {background:#104e49}
+body.academy-tools .sidebar button,body.academy-tools .sidebar nav button:is(:hover,[aria-current=true]) {background:#17645d;border-color:#5b9990}
+body.academy-tools {grid-template-rows:auto 1fr}
+body.academy-notes .translation {background:#eaf6f3}
+body.academy-notes .heading h1 {font-size:clamp(26px,3vw,36px)}
+@media(max-width:960px) {
+  .js-bar .js-inner {height:62px;gap:16px}
+  .js-user span,.js-bar nav {display:none}
+  .js-bar .js-toggle {display:flex}
+  .js-bar nav.expanded {display:grid;position:absolute;top:100%;left:0;width:100%;box-sizing:border-box;background:#fff;height:auto;padding:12px 5%;gap:0;box-shadow:0 10px 25px #18352e18;max-height:80vh;overflow:auto}
+  .js-bar nav>a,.js-bar nav>.js-menu>button {padding:10px 0;border:none}
+  .js-bar nav .js-pop {position:static;box-shadow:none;border:none}
+}
+@media print {.js-bar {display:none}}
+
+body.academy-tools .sidebar :is(.back,h2,small) {color:#d4eae5}
+body.academy-tools .page-heading h1 {font-size:clamp(26px,3vw,34px)}
+body.academy-notes .sidebar {background:#f3f8f7}
+body.academy-notes .heading .eyebrow {display:none}
+body.academy .js-bar nav button {min-height:auto;text-align:left}

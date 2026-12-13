@@ -139,7 +139,7 @@ Google 已验证邮箱的前缀归一化为站内用户名，冲突追加后缀�
 
 `GET /api/workspace/resumes/{id}/pdf` 预览已保存的版本，`original=true` 读取上传原件，`download=true` 强制下载。生产安装 `fonts-droid-fallback` 以嵌入中文字体，也可通过 `RESUME_PDF_FONT` 配置其他支持中文的 TTF。上传与 PDF 服务均检查账号归属。
 
-`POST /api/workspace/jd-match` 读取当前用户简历的最新版本，从正文分块，对关键词和 BGE 的召回结果做 RRF 融合，再把命中的证据和 JD 发给所选模型。后端按岗位职责 40%、技术实践 35%、项目证据 25% 汇总模型分项，并返回简历证据、缺口和修改建议。
+`POST /api/workspace/jd-match` 先确认当前账号拥有该简历，再按可选的 `resume_revision` 正整数读取版本。省略时使用最新版，指定版本不存在返回 404。服务端将正文分块，对关键词和 BGE 的召回结果做 RRF 融合，再把命中的证据和 JD 发给所选模型。后端按岗位职责 40%、技术实践 35%、项目证据 25% 汇总模型分项，并返回简历证据、缺口和修改建议。
 
 
 ### PDF 学习资料库与简历证据检索

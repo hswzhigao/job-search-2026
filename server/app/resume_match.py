@@ -22,6 +22,7 @@ Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 
 
 class MatchInput(BaseModel):
+    resume_revision: int | None = Field(default=None, ge=1)
     resume_id: Annotated[str, StringConstraints(min_length=1, max_length=36)]
     provider: Annotated[str, StringConstraints(min_length=1, max_length=120)]
     jd: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=20000)]
@@ -106,7 +107,9 @@ workflow = _workflow.compile()
 @router.post("/jd-match")
 def evaluate(body: MatchInput, user=Depends(workspace_account), db: Session = Depends(get_db)):
     resume = owned(db, user.id, body.resume_id)
-    version = db.get(ResumeVersion, (resume.id, resume.revision))
+    version = db.get(ResumeVersion, (resume.id, body.resume_revision or resume.revision))
+    if version is None:
+        raise HTTPException(404, "找不到指定的简历版本，请重新选择。")
     profile = provider_config(body.provider, db, user)
     text, version_number = version.text, version.revision
     db.rollback()

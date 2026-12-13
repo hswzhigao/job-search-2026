@@ -1,11 +1,12 @@
 <script setup>
-import { computed } from 'vue';
+import { workspaceRequest } from '../../shared/workspace-api.js';
+import { computed, ref } from 'vue';
 import MaterialField from './MaterialField.vue';
 import FeedbackPanel from './FeedbackPanel.vue';
 import { clipboardImages, materialLimits } from './api.js';
 
 const props = defineProps({
-  session:Object, draft:String, supplements:Object, logs:Object, locked:Boolean, busy:Boolean,
+  accountId:String, session:Object, draft:String, supplements:Object, logs:Object, locked:Boolean, busy:Boolean,
   supportsRecognition:Boolean, dictating:Boolean, stopping:Boolean, micMessage:String,
   coachOpen:Boolean, materialsOpen:Boolean,
 });
@@ -36,6 +37,34 @@ const reportSections = computed(() => {
     ['优先回看', gaps.value], ['主题覆盖', coverage.value],
   ].filter(([, items]) => items?.length);
 });
+const saving = ref(false);
+const saved = ref(false);
+const noteStatus = ref('');
+async function saveReview() {
+  const session = props.session;
+  if (saving.value || saved.value || !props.accountId) return;
+  saving.value = true;
+  noteStatus.value = '';
+  const body = [
+    '## 面试复盘',
+    '已作答 ' + evaluated.value.length + ' 题 · 均分 ' + mean(evaluated.value) + ' / 10',
+    session.report?.overview,
+    ...reportSections.value.map(([label, items]) => '## ' + label + '\n' + items.map(text => '- ' + text).join('\n')),
+    '回看逐题记录 ' + location.origin + '/mock-interview/?session=' + encodeURIComponent(session.id),
+  ].filter(Boolean).join('\n\n');
+  try {
+    await workspaceRequest('/notes/' + props.accountId + '/' + session.id, 'PUT', {
+      title:'面试复盘 · ' + session.title, body, revision:0,
+    });
+    saved.value = true;
+    noteStatus.value = '已保存到我的笔记。';
+  } catch (error) {
+    saved.value = error.status === 409;
+    noteStatus.value = saved.value ? '这场复盘已有笔记，未覆盖。若已删除，可在回收站恢复。' : error.message;
+  } finally {
+    saving.value = false;
+  }
+}
 const microphoneLabel = computed(() => props.dictating ? '停止语音输入' : assistant.value ? '录音提问' : '语音输入');
 const microphoneHint = computed(() => props.micMessage || (props.supportsRecognition
   ? (assistant.value ? '允许麦克风后说出问题，停录后核对文字再生成，也可直接粘贴 JD 截图。' : '允许麦克风后开始转写，确认文字再提交。')
@@ -123,6 +152,11 @@ function pasteQuestion(event) {
           <p v-else>本场没有已评分的作答。</p>
           <p v-if="session.report" class="text">{{ session.report.overview }}</p>
           <button v-else-if="evaluated.length" type="button" :disabled="locked" @click="emit('action', 'report')">生成 AI 复盘</button>
+          <div v-if="accountId && evaluated.length" class="actions">
+            <button v-if="!saved" type="button" :disabled="locked || saving" @click="saveReview">{{ saving ? '保存中…' : '保存复盘到我的笔记' }}</button>
+            <small role="status">{{ noteStatus || '保存当前得分和复盘要点，不复制简历或 JD 原文。' }}</small>
+            <a v-if="saved" :href="'/tech-notes/?id=' + session.id">打开笔记 →</a>
+          </div>
           <template v-for="[title, items] in reportSections" :key="title">
             <h3>{{ title }}</h3>
             <ul><li v-for="(item, i) in items" :key="i" class="text">{{ item }}</li></ul>

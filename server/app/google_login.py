@@ -26,6 +26,7 @@ from sqlalchemy import DateTime, ForeignKey, String, delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from .accounts import ProfileEdits
 from .accounts import LOOPBACK, UserAccount, add_session, respond, utcnow
 from .db import Base, get_db
 
@@ -250,14 +251,15 @@ def get_or_create_user(db, profile):
         username = base
         if base and attempt:
             username = f"{base[:19]}-{suffix}"
+        edits = db.get(ProfileEdits, user.id) if user else None
         if user is None:
             user = UserAccount(id=str(uuid4()), username=username or f"google-user-{suffix}")
             db.add(user)
-        elif username and user.password_hash is None and GENERATED_USERNAME.fullmatch(user.username):
+        elif username and not (edits and edits.username) and user.password_hash is None and GENERATED_USERNAME.fullmatch(user.username):
             user.username = username
-        if profile.display_name:
+        if profile.display_name and not (edits and edits.display_name):
             user.display_name = profile.display_name
-        if profile.email:
+        if profile.email and not (edits and edits.email):
             user.email = profile.email
             user.email_verified = profile.email_verified
         try:

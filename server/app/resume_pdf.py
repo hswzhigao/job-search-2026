@@ -14,7 +14,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import Paragraph, SimpleDocTemplate
 from sqlalchemy.orm import Session
 
 from .accounts import workspace_account
@@ -45,38 +45,84 @@ def styled_text(value: str) -> str:
     return "".join(parts)
 
 
+def imported_layout(title: str, text: str, filename: str) -> tuple[str, str]:
+    """For PDF-derived text only. Do not edit the stored resume or original attachment."""
+    lines = text.splitlines()
+    # Poppler emits right-aligned footers as separate lines. Require a complete
+    # sequence ending at EOF rather than discarding all isolated numeric lines.
+    numbered = [(i, line.strip()) for i, line in enumerate(lines)
+                if re.fullmatch(r"\s*[1-8]\s*", line)]
+    if (len(numbered) >= 2 and numbered[-1][0] == len(lines) - 1
+            and all(value == str(n) for n, (_, value) in enumerate(numbered, 1))
+            and all(i > 0 and not lines[i - 1].strip() for i, _ in numbered)):
+        for i, _ in numbered:
+            lines[i] = ""
+    if title == filename[:-4][:120].strip():
+        title = "个人简历"
+        first = lines[0].strip() if lines else ""
+        if first and len(first) <= 42 and not re.search(r"[@:：#。]|[0-9]{5}", first):
+            if re.fullmatch(r"[\u4e00-\u9fff]{2,4}", first) or re.search(
+                r"工程师|开发|经理|设计师|顾问|分析师|运营|应聘|简历|[·|]|engineer|developer", first, re.I
+            ):
+                if first not in {"工作经历", "自我评价", "专业技能", "个人简介", "个人优势", "基本信息", "个人信息", "教育经历", "项目经历", "求职意向"}:
+                    title = first
+    return title, "\n".join(lines)
+
+
 def render_pdf(title: str, text: str) -> bytes:
     title = "".join(char for char in title if char >= " ").strip() or "简历"
     output = BytesIO()
     doc = SimpleDocTemplate(output, pagesize=A4, title=title, invariant=1,
                             leftMargin=49, rightMargin=49, topMargin=47, bottomMargin=44)
-    palette = {"title":"#14283e", "section":"#17475b", "body":"#263747"}
+    palette = {"title":"#123834", "section":"#08685e", "role":"#193c40", "body":"#293b42"}
     styles = {
         key: ParagraphStyle(key, fontName=FONT_NAME, fontSize=size, leading=leading, wordWrap="CJK",
                             textColor=colors.HexColor(palette[key]), spaceBefore=before, spaceAfter=after,
                             keepWithNext=key != "body")
         for key, size, leading, before, after in (
-            ("title", 23, 32, 0, 15), ("section", 13, 20, 9, 4), ("body", 10.5, 17, 0, 3),
+            ("title", 22, 30, 0, 9), ("section", 13, 20, 9, 5), ("role", 11.5, 18, 5, 3),
+            ("body", 10.5, 17, 0, 3),
         )
     }
+    styles["bullet"] = ParagraphStyle("bullet", parent=styles["body"], leftIndent=13, firstLineIndent=-12)
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    # Prefer a supplied document heading over filenames such as "投递版-v3".
+    if lines:
+        first = re.sub(r"^#\s+", "", lines[0]).strip()
+        if first == title or (lines[0].startswith("# ") and len(first) <= 60) or (
+            re.fullmatch(r"[\u4e00-\u9fff]{2,4}", first) and first in title
+        ):
+            title = first
+            lines.pop(0)
+    doc.title = title
     parts = [Paragraph(styled_text(title), styles["title"])]
-    for line in text.splitlines():
-        line = line.strip()
-        if not line:
-            parts.append(Spacer(1, 4))
-            continue
-        heading = re.match(r"^#{1,6}\s+(.+)", line)
-        if heading and heading[1] == title and len(parts) == 1:
-            continue
-        label = heading[1] if heading else re.sub(r"^[-*]\s+", "• ", line)
+    common = re.compile(r"^(个人(优势|简介|信息|总结)|基本信息|求职意向|专业技能|核心技能|技术栈|技能清单|"
+                        r"(教育|工作|实习|项目)(经历|背景|经验)|代表项目|个人项目|自我评价|荣誉证书|"
+                        r"skills|experience|education|work experience|projects|summary|profile)[:：]?$", re.I)
+    for line in lines:
+        heading = re.match(r"^(#{1,6})\s+(.+)", line)
+        label = heading[2] if heading else line
         label = re.sub(r"\*\*([^*]+)\*\*|\x60([^\x60]+)\x60", lambda match: match[1] or match[2], label)
         label = "".join(character for character in label if character >= " " or character == "\t")
-        parts.append(Paragraph(styled_text(label), styles["section" if heading else "body"]))
+        if heading:
+            key = "section" if len(heading[1]) <= 2 else "role"
+        elif common.fullmatch(re.sub(r"\s+", " ", label)):
+            key = "section"
+        elif re.match(r"^([-*]\s+|[•●▪])", label):
+            label = re.sub(r"^([-*]\s+|[•●▪]\s*)", "•  ", label)
+            key = "bullet"
+        else:
+            key = "body"
+        parts.append(Paragraph(styled_text(label), styles[key]))
 
     def page_number(canvas, _):
-        canvas.setFillColor(colors.HexColor("#52647b"))
-        canvas.setFont("Helvetica", 8)
-        canvas.drawRightString(A4[0] - 49, 26, str(canvas.getPageNumber()))
+        canvas.setFillColor(colors.HexColor("#08685e"))
+        canvas.rect(55, A4[1] - 37, A4[0] - 110, 2.4, stroke=0, fill=1)
+        canvas.setStrokeColor(colors.HexColor("#d6e2df"))
+        canvas.line(55, 35, A4[0] - 55, 35)
+        canvas.setFillColor(colors.HexColor("#52676b"))
+        canvas.setFont("Helvetica", 8.5)
+        canvas.drawRightString(A4[0] - 55, 20, str(canvas.getPageNumber()))
 
     doc.build(parts, onFirstPage=page_number, onLaterPages=page_number)
     return output.getvalue()
@@ -116,6 +162,8 @@ def pdf(resume_id: str, request: Request, original: bool = False, download: bool
         if not version:
             raise HTTPException(404, "找不到该简历版本。")
         title, text, number = version.title, version.text, version.revision
+        if row.content_type == "application/pdf" and row.filename:
+            title, text = imported_layout(title, text, row.filename)
         db.rollback()
         filename = f"{title}-v{number}.pdf"
         data = render_pdf(title, text)

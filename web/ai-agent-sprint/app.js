@@ -385,3 +385,9 @@ window.addEventListener('hashchange', () => {
 roadmap();
 render();
 if (location.hash) requestAnimationFrame(() => lesson.scrollIntoView({block: 'start'}));
+
+import {attachWorkspaceListening} from '../shared/workspace-listening.js';
+void attachWorkspaceListening(accountScope, () => [{
+  label: lesson.querySelector('h2')?.innerText || document.title,
+  section: lesson.querySelector('#phase-study:not([hidden])') || lesson,
+}]).catch(console.error);

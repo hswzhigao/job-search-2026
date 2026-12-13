@@ -1,5 +1,5 @@
 <script setup>
-import {onMounted, ref} from 'vue';
+import {nextTick, onMounted, ref, watch} from 'vue';
 import {workspaceRequest} from './workspace-api';
 
 const documents = ref([]);
@@ -11,6 +11,8 @@ const busy = ref(false);
 const message = ref('');
 const error = ref(false);
 const result = ref(null);
+const answer = ref(null);
+watch([question, selected, provider], () => { result.value = null; });
 
 async function perform(action) {
   busy.value = true;
@@ -33,6 +35,7 @@ function upload(event) {
   event.target.value = '';
   if (!file) return;
   void perform(async () => {
+    result.value = null;
     message.value = '正在提取 PDF 文字并建立索引…';
     const doc = await workspaceRequest('/library/documents','POST',file,{
       'Content-Type':'application/pdf', 'X-Document-Name':encodeURIComponent(file.name),
@@ -57,6 +60,9 @@ function search() {
     result.value = await workspaceRequest('/library/ask','POST',{
       question:question.value, provider:provider.value || null, document_id:selected.value || null,
     });
+    await nextTick();
+    answer.value?.focus({preventScroll:true});
+    answer.value?.scrollIntoView({block:'start'});
   });
 }
 const pdf = (id,page) => '/api/workspace/library/documents/' + encodeURIComponent(id) + '/pdf' + (page ? '#page=' + page : '');
@@ -64,7 +70,6 @@ const pdf = (id,page) => '/api/workspace/library/documents/' + encodeURIComponen
 
 <template>
   <main class="workspace-shell tools-shell">
-    <a href="/#learn">← 返回学习与自测</a>
     <h1>PDF 学习资料库</h1>
     <p>上传学习资料，围绕内容提问，并打开引用所在的 PDF 页。</p>
     <p v-if="message" class="status" :data-error="error" role="status">{{ message }}</p>
@@ -72,6 +77,7 @@ const pdf = (id,page) => '/api/workspace/library/documents/' + encodeURIComponen
       <h2>我的资料</h2>
       <label class="upload-label">上传 PDF <input type="file" accept=".pdf,application/pdf" :disabled="busy" @change="upload"></label>
       <small>支持文字和扫描件。每份最多 10 MB、8 页，每个账号最多 20 份。</small>
+      <p v-if="!busy && !documents.length">还没有资料。上传第一份 PDF 后，试着问「文档中如何解释某个概念？」</p>
       <ul v-if="documents.length" class="seeker-list">
         <li v-for="doc in documents" :key="doc.id">
           <span><a :href="pdf(doc.id)" target="_blank" rel="noopener">{{ doc.name }}</a><small>{{ doc.pages }} 页 · {{ doc.chunks }} 个片段</small></span>
@@ -82,6 +88,7 @@ const pdf = (id,page) => '/api/workspace/library/documents/' + encodeURIComponen
     <form class="tools-panel" @submit.prevent="search">
       <fieldset :disabled="busy || !documents.length">
         <legend>检索与问答</legend>
+        <small v-if="!providers.length">无需模型即可检索原文。要生成回答，请<a href="/?view=model">配置模型</a>。</small>
         <div class="match-fields">
           <label>检索范围<select v-model="selected"><option value="">我的全部资料</option>
             <option v-for="doc in documents" :key="doc.id" :value="doc.id">{{ doc.name }}</option>
@@ -91,10 +98,10 @@ const pdf = (id,page) => '/api/workspace/library/documents/' + encodeURIComponen
           </select></label>
         </div>
         <label>问题<textarea v-model.trim="question" required minlength="2" maxlength="1200" rows="3"></textarea></label>
-        <button class="primary" type="submit">{{ busy ? '正在处理…' : '检索' }}</button>
+        <button class="primary" type="submit">{{ busy ? '正在处理…' : provider ? '提问并查看引用' : '检索原文' }}</button>
       </fieldset>
     </form>
-    <section v-if="result" class="tools-panel" aria-live="polite">
+    <section v-if="result" ref="answer" tabindex="-1" class="tools-panel journey-target" aria-live="polite">
       <h2>{{ result.answer ? '回答与来源' : '检索结果' }}</h2>
       <p v-if="result.answer" class="source-text">{{ result.answer }}</p>
       <p v-else-if="result.status === 'generation_failed'">模型暂时未能生成回答，可先查看命中的片段。</p>

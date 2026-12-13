@@ -1,0 +1,73 @@
+:root {
+  color-scheme: light;
+  --ink: #142721;
+  --muted: #425750;
+  --deep: #133a32;
+  --green: #15664d;
+  --paper: #f3f7f4;
+  --line: #cbdad3;
+  --gold: #f4cb76;
+  font: 100%/1.6 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+* {box-sizing: border-box}
+body {margin: 0; background: var(--paper); color: var(--ink); padding-bottom: 13rem}
+[hidden] {display: none !important}
+.shell {width: min(100% - 2.5rem, 70rem); margin-inline: auto}
+.hero {background: var(--deep); color: #f9fffb; padding: clamp(2rem, 5vw, 4rem) 0}
+.heading {display: flex; justify-content: space-between; gap: 1.25rem; align-items: flex-end}
+h1 {font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.15; margin: 0 0 .7rem}
+.hero p {margin: 0; color: #d4e7dc}
+a, button, input, select {font: inherit}
+a {color: var(--green)}
+button, .outline, select {min-height: 2.65rem; border-radius: .55rem}
+button {border: 1px solid var(--line); background: white; color: var(--deep); cursor: pointer; padding: .38rem .8rem}
+button:hover:not(:disabled), button[aria-pressed="true"] {background: var(--deep); border-color: var(--deep); color: white}
+button:disabled {opacity: .55; cursor: default}
+:focus-visible {outline: 3px solid #bd7400; outline-offset: 3px}
+.outline {color: white; border: 1px solid #83aa98; padding: .45rem .9rem; text-decoration: none; white-space: nowrap}
+.outline:hover {background: #285749}
+.route, .search {margin: 1.4rem 0; padding: 1rem 1.2rem; background: white; border: 1px solid var(--line); border-radius: .8rem}
+.route h2, .route summary {margin: 0; font-weight: 700; font-size: 1.15rem}
+.route li + li {margin-top: .35rem}
+.route details {padding: .5rem 0}
+.route details + details {border-top: 1px solid var(--line)}
+.filters {display: flex; flex-wrap: wrap; gap: .55rem; margin: 1.3rem 0}
+.search {display: grid; align-items: center; gap: .75rem; grid-template-columns: auto 1fr auto}
+.search label {font-weight: 700}
+.search input {width: 100%; padding: .55rem .7rem; border: 1px solid #889e94; border-radius: .5rem; min-height: 2.7rem}
+.search p {margin: 0; color: var(--muted)}
+.group-title {font-size: 1.35rem; margin: 1.6rem 0 .5rem}
+.card {scroll-margin-top: 1rem; background: white; border: 1px solid var(--line); border-radius: .7rem; margin: .55rem 0}
+.card summary {padding: .77rem .95rem; cursor: pointer}
+.card summary::marker {color: var(--green)}
+.card-title {font-weight: 750}
+.code {font: 700 .875rem/1.5 ui-monospace, monospace; color: var(--green); margin: 0 .7rem 0 .2rem}
+.card-body {padding: .1rem 1rem 1rem}
+.card-body h3 {font-size: 1rem; margin: .75rem 0 .2rem; color: var(--green)}
+.card-body p {margin: 0; overflow-wrap: anywhere}
+.card-body button {margin: .85rem 0 .15rem}
+.player {position: fixed; bottom: 0; inset-inline: 0; z-index: 2; background: #fff; border-top: 2px solid var(--green); box-shadow: 0 -.4rem 1.2rem #133a3214; padding: .65rem 0 max(.5rem, env(safe-area-inset-bottom))}
+.console {display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .38rem .8rem}
+.now strong, .now small {display: block}
+.now small {color: var(--muted); font-size: .87rem}
+.transport {display: flex; align-items: center; gap: .35rem; flex-wrap: wrap}
+.transport a {padding: .25rem .4rem; white-space: nowrap}
+.speed select {background: white; color: var(--ink); border: 1px solid var(--line); margin-left: .2rem}
+audio {width: 100%; grid-column: 1 / -1; height: 2.8rem}
+@media (max-width: 730px) {
+  .shell {width: calc(100% - 1.3rem)}
+  .heading {flex-wrap: wrap}
+  .console {grid-template-columns: 1fr}
+  .transport button, .transport a, .speed {font-size: .9rem}
+  .search {grid-template-columns: 1fr}
+  .route ul {padding-inline-start: 1.25rem}
+}
+
+.hero-actions {display: flex; flex-wrap: wrap; gap: .6rem}
+.listen-focus {background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 750}
+.listen-focus:hover:not(:disabled) {background: #ffe1a1; color: var(--ink); border-color: #ffe1a1}
+
+.question-glossary {margin-top: 1rem; padding: .2rem .75rem .65rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--paper)}
+.question-glossary summary {padding: .5rem 0; font-weight: 600}
+.question-glossary details + details {border-top: 1px solid var(--line)}
+.question-glossary p {margin: .25rem 0 .6rem}

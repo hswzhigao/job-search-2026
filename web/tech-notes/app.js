@@ -2,7 +2,15 @@
 (async () => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const API = '/api/tech-notes', KEY = 'tech-notes-mysql-drafts-v1';
+  const me = await fetch('/api/account/me', {cache:'no-store'});
+  if (me.status === 401) return location.replace('/account/');
+  if (!me.ok) throw new Error('账号读取失败');
+  const {id: account} = await me.json();
+  const API = '/api/workspace/notes/' + encodeURIComponent(account);
+  const KEY = 'tech-notes-mysql-drafts-v2:' + account;
+  window.workspaceListeningAccount = account;
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  const audio = import('/shared/background-audio.js?v=workspace-3').catch(() => null);
   let notes = new Map(), drafts = {}, selected = '', trash = false, preview = false;
   let loading = true, importing = false, toastTimer;
   const busy = new Set(), errors = {}, conflicts = {}, timers = new Map();
@@ -13,9 +21,9 @@
   function toast(s) { $('#toast').textContent=s; $('#toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),4000); }
   function persist() { try { localStorage.setItem(KEY,JSON.stringify(drafts)); return true; } catch { $('#notice').hidden=false; $('#notice').textContent='本机草稿备份失败。请保持此页打开，重试云端保存或导出备份。'; return false; } }
   async function request(path='', options={}) {
-    const controller = new AbortController(), timer = setTimeout(()=>controller.abort(),15000);
+    const controller = new AbortController(), timer = setTimeout(()=>controller.abort(),path === '/translate' ? 55000 : 15000);
     try {
-      const r = await fetch(API+path, {credentials:'same-origin',cache:'no-store',...options,headers:{'Content-Type':'application/json',...options.headers},signal:controller.signal});
+      const r = await fetch(API+path, {credentials:'same-origin',cache:'no-store',...options,headers:{'X-Account-Request':'1','Content-Type':'application/json',...options.headers},signal:controller.signal});
       let payload; try { payload=await r.json(); } catch { payload={}; }
       if (!r.ok) { const e=new Error(r.status===401?'登录已失效，请刷新并重新登录。':r.status===409?'云端已有更新，未覆盖。':`保存失败（${r.status}），草稿仍保留。`); e.status=r.status; e.current=payload.detail?.current; throw e; }
       return payload;
@@ -32,15 +40,23 @@
   }
   function status() {
     const n=current(); if (!n) return;
-    const message=conflicts[selected]?'版本冲突：草稿已保留':busy.has(selected)?'正在保存到 MySQL…':errors[selected]?'尚未同步 · 草稿在本机':drafts[selected]?'待保存到云端…':'✓ 已保存到 MySQL';
+    const message=conflicts[selected]?'版本冲突：草稿已保留':busy.has(selected)?'正在保存…':errors[selected]?'尚未同步 · 草稿在本机':drafts[selected]?'待保存到云端…':'✓ 已保存到云端';
     $('#save-state').textContent=message; $('#save-state').classList.toggle('error',!!errors[selected]||!!conflicts[selected]);
     $('#retry').hidden=!errors[selected]||!!conflicts[selected]; $('#conflict').hidden=!conflicts[selected];
     $('#chars').textContent=`${n.body.length.toLocaleString()} 字`;
     $('#dates').textContent=`创建：${date(n.createdAt)} · 云端更新：${date(notes.get(selected)?.updatedAt)}${n.deleted?' · 位于回收站，可恢复':''}`;
     $('#delete').textContent=n.deleted?'恢复笔记':'移到回收站';
+    $('#paste').disabled=!!n.deleted || preview;
+    $('#append').disabled=!!n.deleted;
     $('#title').readOnly=!!n.deleted; $('#body').readOnly=!!n.deleted; $('#bullet').disabled=!!n.deleted;
   }
   function editor(fill=true) {
+    if (fill || current()?.deleted) resetTranslation();
+    const review = $('#review-source');
+    const session = n => n?.body?.match(/(?:^|\n)回看逐题记录 https?:\/\/[^/]+\/mock-interview\/\?session=([a-f0-9-]{36})(?:\s|$)/)?.[1];
+    const source = session(current());
+    review.hidden = !source;
+    if (source) review.href = '/mock-interview/?session=' + source;
     const n=current(); $('#welcome').hidden=!!n; $('#editor').hidden=!n;
     if (!n) return;
     if (fill) { $('#title').value=n.title; $('#body').value=n.body; }
@@ -91,6 +107,11 @@
         else if(cloud && d.revision!==cloud.revision) conflicts[id]=cloud;
       }
       persist(); loading=false; $('#notice').hidden=true;
+      const requested = new URLSearchParams(location.search).get('id');
+      if (!selected && requested && notes.has(requested)) {
+        selected = requested;
+        trash = !!current(selected).deleted;
+      }
       if(!selected) selected=all().filter(n=>!n.deleted).sort((a,b)=>String(b.localUpdatedAt||b.updatedAt||'').localeCompare(String(a.localUpdatedAt||a.updatedAt||'')))[0]?.id||'';
       list(); editor();
       for(const id of Object.keys(drafts)) if(!conflicts[id]) void save(id);
@@ -100,13 +121,125 @@
     } finally { $('#refresh').disabled=false; }
   }
   function download(data,name) { const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000); }
+  const body = $('#body');
+  const translation = $('#translator');
+  let generation = 0;
+  function resetTranslation() {
+    generation++;
+    translation.hidden = true;
+    $('#open-translator').setAttribute('aria-expanded', 'false');
+    $('#translated').hidden = true;
+    $('#translation-status').textContent = '';
+    $('#result').value = '';
+    $('#translate').disabled = false;
+  }
+
+  function selectedText() {
+    if (preview) {
+      const selection = window.getSelection();
+      if ($('#preview').contains(selection.anchorNode) && $('#preview').contains(selection.focusNode)) {
+        return selection.toString() || body.value;
+      }
+      return body.value;
+    }
+    return body.value.slice(body.selectionStart, body.selectionEnd) || body.value;
+  }
+
+  async function copy(text, field) {
+    if (!text) return toast('暂无可复制的内容。');
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('已复制');
+    } catch {
+      if (field === body && preview) {
+        preview = false;
+        editor(false);
+      }
+      field.focus();
+      if (field.value === text) field.select();
+      toast('请用 Ctrl / ⌘ + C 或长按复制。');
+    }
+  }
+
+  function insert(text, start, end) {
+    if (body.readOnly || !text) return;
+    if (body.value.length + text.length - (end - start) > body.maxLength) {
+      return toast('追加后超出正文长度限制，请分段保存。');
+    }
+    preview = false;
+    body.setRangeText(text, start, end, 'end');
+    edit();
+    editor(false);
+    body.focus();
+  }
+
+  $('#copy').onclick = () => copy(selectedText(), body);
+  $('#copy-result').onclick = () => copy($('#result').value, $('#result'));
+  $('#paste').onclick = async () => {
+    const id = selected, snapshot = body.value;
+    const start = body.selectionStart, end = body.selectionEnd;
+    try {
+      const text = await navigator.clipboard.readText();
+      if (id !== selected || snapshot !== body.value || body.readOnly) return;
+      if (!text) return toast('剪贴板里没有文字。');
+      insert(text, start, end);
+    } catch {
+      body.focus();
+      toast('请用 Ctrl / ⌘ + V 或长按粘贴。');
+    }
+  };
+  $('#append').onclick = () => {
+    insert('\n\n' + $('#result').value, body.value.length, body.value.length);
+  };
+  $('#open-translator').onclick = async () => {
+    translation.hidden = !translation.hidden;
+    $('#open-translator').setAttribute('aria-expanded', String(!translation.hidden));
+    const picker = $('#provider');
+    if (translation.hidden || picker.length) return;
+    try {
+      const response = await fetch('/api/workspace/providers', {cache:'no-store'});
+      if (!response.ok) throw new Error();
+      const providers = await response.json();
+      picker.replaceChildren(...providers.map(p => new Option(p.model, p.name)));
+      if (!picker.length) toast('请先在模型配置中添加可用模型。');
+    } catch {
+      toast('模型列表读取失败，请重新打开翻译。');
+    }
+  };
+  $('#translate').onclick = async () => {
+    const text = selectedText();
+    const provider = $('#provider').value;
+    const target = $('#language').value;
+    if (!provider) return toast('请先选择翻译模型。');
+    if (!text.trim()) return toast('请先输入正文。');
+    if (Array.from(text).length > 12000) return toast('请选中不超过 12,000 字的内容。');
+    const attempt = ++generation;
+    const state = $('#translation-status');
+    $('#translate').disabled = true;
+    $('#translated').hidden = true;
+    state.textContent = '正在翻译…';
+    try {
+      const result = await request('/translate', {
+        method:'POST', body:JSON.stringify({text, target, provider}),
+      });
+      if (attempt !== generation) return;
+      $('#result').value = result.text;
+      $('#translated').hidden = false;
+      state.textContent = target + '译文';
+    } catch {
+      if (attempt === generation) state.textContent = '翻译失败，请检查模型配置或稍后重试。';
+    } finally {
+      if (attempt === generation) $('#translate').disabled = false;
+    }
+  };
   function listenNotes(items) {
+    if (!window.BackgroundAudio) return toast('播放组件暂不可用，请刷新重试。');
     const chapters=items.filter(n=>!n.deleted).map(n=>({label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+n.body}));
     void BackgroundAudio.play({title:items.length===1?(items[0].title||'技术笔记'):'我的技术名词笔记',chapters});
   }
   $('#listen-note').onclick=()=>{const n=current();if(n)listenNotes([n]);};
   $('#listen-all').onclick=()=>listenNotes(all());
-  BackgroundAudio.setReader(()=>{const n=current();return {title:n?.title||'技术笔记',chapters:n?[{label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+n.body}]:[]};});
+  audio.then(() => window.BackgroundAudio?.setReader(()=>{const n=current();return {title:n?.title||'技术笔记',chapters:n?[{label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+n.body}]:[]};}));
   $('#new').onclick=$('#first-note').onclick=newNote;
   $('#search').oninput=list; $('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)choose(b.dataset.id);};
   $('#title').oninput=$('#body').oninput=edit;
@@ -139,4 +272,8 @@
   window.addEventListener('online',()=>{for(const id of Object.keys(drafts))void save(id);});
   window.addEventListener('pagehide',persist);
   list();await refresh();
-})();
+})().catch(() => {
+  const notice = document.querySelector('#notice');
+  notice.hidden = false;
+  notice.textContent = '笔记加载失败，请刷新重试。';
+});

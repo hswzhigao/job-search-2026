@@ -64,10 +64,9 @@ class RoundSummary(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
-class TechNote(Base):
+class NoteFields:
     """个人技术名词笔记；revision 防止多设备相互覆盖，删除可恢复。"""
 
-    __tablename__ = "tech_note"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     title: Mapped[str] = mapped_column(String(200), default="")
     body: Mapped[str] = mapped_column(Text().with_variant(MEDIUMTEXT(), "mysql"), default="")
@@ -75,6 +74,15 @@ class TechNote(Base):
     deleted: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime)
     updated_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class TechNote(NoteFields, Base):
+    __tablename__ = "tech_note"
+
+
+class AccountNote(NoteFields, Base):
+    __tablename__ = "account_note"
+    owner_id: Mapped[str] = mapped_column(ForeignKey("user_account.id", ondelete="CASCADE"), primary_key=True)
 
 
 class InterviewSession(Base):
