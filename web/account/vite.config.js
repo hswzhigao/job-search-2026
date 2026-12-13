@@ -19,8 +19,8 @@ export default defineConfig(({command}) => ({
   plugins: [vue(), pdfAssets],
   build: {
     rollupOptions: {
-      input: {main:'index.html', navigation:'src/navigation.js'},
-      output: {entryFileNames: entry => entry.name === 'navigation' ? 'navigation.js' : 'assets/[name]-[hash].js'},
+      input: {main:'index.html', navigation:'src/navigation.js', practice:'src/practice.js'},
+      output: {entryFileNames: entry => ['navigation','practice'].includes(entry.name) ? entry.name + '.js' : 'assets/[name]-[hash].js'},
     },
   },
   server: {

@@ -43,7 +43,7 @@ await page.route('**/*',async route=>{
  if(key==='jd-match'){
    sent=req.postDataJSON();
    json={resume_revision:sent.resume_revision,score:81,role_fit:80,technical_fit:85,evidence_quality:70,summary:'方向匹配',
-   matched:[{requirement:'项目经验',evidence:'项目一',evidence_id:'S1'}],sources:[{id:'S1',text:'项目一'}],gaps:[],edits:['增加耗时证据'],interview_topics:['索引与分页']};
+   matched:[{requirement:'项目经验',evidence:'项目一',evidence_id:'S1'}],sources:[{id:'S1',text:'项目一'}],gaps:[{requirement:'RAG',next_step:'验证语义查询'}],edits:['增加耗时证据'],interview_topics:['索引与分页']};
  }
  if(key==='rewrite') json={draft:'项目一改写'};
  if(key==='interviews') json=[session];
@@ -105,6 +105,7 @@ await click('刷新模型列表');
 await click('分析匹配度');
 await page.waitForSelector('.match-result');
 assert.equal(sent.resume_revision,1);
+assert.equal(await page.locator('.match-result a[href*="project-"]').getAttribute('href'),'/ai-agent-sprint/#project-3');
 await click('[S1]');
 assert(await page.locator('details[open]').count());
 await page.fill('#match-jd',jd+'补充');

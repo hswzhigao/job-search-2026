@@ -42,7 +42,7 @@ def navigation(response: Response, user=Depends(workspace_account)):
         {"id":"library", "title":"PDF 学习资料库", "description":"上传个人 PDF，检索内容并跳到引用页。", "href":"/?view=library"},
         {"id":"knowledge", "title":"面试知识点", "description":"查阅技术讲解，选择音色并连续听学。", "href":"/daguan-second-round/"},
         {"id":"mock", "title":"AI 模拟面试", "description":"新建面试、语音提问，继续自己的面试记录。", "href":"/mock-interview/"},
-        {"id":"agent", "title":"Agent 七天训练", "description":"练习工具契约、混合检索、长任务恢复和灰度上线。", "href":"/ai-agent-sprint/", "total":7, "unit":"天"},
+        {"id":"agent", "title":"Java 转 AI · 21 天项目实战", "description":"从 FastAPI 到 RAG 和 Agent，动手验证后练追问。", "href":"/ai-agent-sprint/", "total":21, "unit":"项"},
         {"id":"java", "title":"Java 后端研修", "description":"12 课覆盖 JVM、Spring、数据库、消息与 AI 集成。", "href":"/java-learning/", "total":12, "unit":"课"},
         {"id":"account", "title":"账号设置", "description":"修改用户名、昵称和联系邮箱。", "href":"/account/?view=profile"},
     ]

@@ -77,6 +77,7 @@ const date = value => new Date(value).toLocaleDateString('zh-CN',{month:'short',
           <div><strong>{{ course.title }}</strong>
             <progress v-if="course.total" :max="course.total" :value="course.progress.completed" :aria-label="course.title+'进度'"/>
             <small v-else>{{ course.description }}</small>
+            <small v-if="course.id==='agent'">{{ course.progress.resume ? '接着上次的练习 →' : '从 FastAPI 开始，先跑一个实验 →' }}</small>
           </div>
           <small v-if="course.total">{{ course.progress.completed }}/{{ course.total }} {{ course.unit }}</small>
           <ChevronRight v-else :size="17"/>

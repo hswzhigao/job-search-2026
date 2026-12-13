@@ -29,7 +29,23 @@
 
 ### Java 后端转 AI Agent 开发
 
-把 API 设计、状态管理、超时和幂等经验用到 Agent 的工具调用与工作流上，重点补 RAG、上下文管理和效果评估。挑一个熟悉的业务场景，实现一个能检索、调用工具并在失败时结束或转人工的 Demo。面试前用一组样例对比检索结果，并演示一次工具超时后的处理过程。[开始 Agent 七天训练](https://jobsearch.hhao1121.cn/ai-agent-sprint/)
+把 API 设计、状态管理、超时和幂等经验用到 Agent 的工具调用与工作流上，重点补 RAG、上下文管理和效果评估。挑一个熟悉的业务场景，实现一个能检索、调用工具并在失败时结束或转人工的 Demo。面试前用一组样例对比检索结果，并演示一次工具超时后的处理过程。[开始 Java 转 AI · 21 天项目实战](https://jobsearch.hhao1121.cn/ai-agent-sprint/)
+
+建议按 7 个专题推进，每个专题分 3 次练习。先预测两种输入的差异，再对照项目源码补 Python 函数，最后闭卷回答追问。可按个人节奏中断和恢复。[旧版七天训练和原记录](https://jobsearch.hhao1121.cn/ai-agent-sprint/advanced.html) 仍可访问。
+
+| 阶段 | 项目练习 | 可演示成果 |
+| --- | --- | --- |
+| 第 1–6 天 | FastAPI 请求模型、递归切分 | 解释 422 与业务校验的区别，预测 420/421 字切分结果 |
+| 第 7–15 天 | 词项交集、BGE、RRF、Qdrant 过滤 | 对比术语与改写查询，解释无命中和跨账号隔离 |
+| 第 16–21 天 | LangGraph 引用校验、只读工具条件图 | 复现错误引用和超时，完成 FastAPI 端到端演示 |
+
+`POST /api/workspace/practice/run` 只接受预设专题和样例编号。服务器不运行学员输入的代码。网页提供本地练习文件，参考实现位于 [interview_lab.py](web/account/src/interview_lab.py)。本地测试登记只检查粘贴的 PASS 行。教学图使用模拟工具和固定候选，不能视为生产模型自主选工具。进度和复盘文字按账号留在当前浏览器，录音仅临时回听。主动请求点评时 `/api/workspace/practice/coach` 将本课事实和本轮文字交给所选模型。
+
+### 卡住时在练习页提问
+
+点「我卡住了」即可查看对应步骤的示范。实验、Python 实操、口述和项目题分别保留本页对话。配置模型后，可把脱敏报错或问题发给学习助教。请求由 `POST /api/workspace/practice/tutor` 处理，包含本步教材、用户输入和同一步最近三轮问答。切换专题不混用对话，刷新后对话清空。练习项目代码和完整测试仍在本地运行。
+
+JD 缺口按关键词关联到预设项目题，复测错题也能进入补练。简历未体现的能力可能已经会了，可先试着独立演示。项目记录由学员填写，保存在本机浏览器。素材草稿不自动写入简历，不代表能力认证。
 
 ### Java 后端转 FDE
 
@@ -60,7 +76,7 @@ FDE（Forward Deployed Engineer，前线部署工程师）通常围绕客户的�
 做一次基线自测，根据面试失分点选课，做实验并闭卷复答，再用陌生题检查能否迁移。
 
 - **Java 后端面试学习**覆盖 JVM、并发、Spring、MySQL、Redis、Kafka 和模型集成，包含可运行实验、闭卷题和逐题朗读。[Java 后端研修](https://jobsearch.hhao1121.cn/java-learning/)
-- **AI 应用和 Agent 面试训练**覆盖工具调用契约、混合检索、上下文、权限、长任务恢复、评估和灰度发布。[Agent 七天训练](https://jobsearch.hhao1121.cn/ai-agent-sprint/)
+- **AI 应用和 Agent 面试训练**覆盖项目对照实验、Python 编码、复盘追问与换题复测。[21 天项目实战](https://jobsearch.hhao1121.cn/ai-agent-sprint/)
 - **PDF 知识库与 RAG 问答**支持上传文字或扫描 PDF，按账号保存资料。选择某份 PDF 或搜索全部资料，问答结果可跳到原件对应页。[PDF 学习资料库](https://jobsearch.hhao1121.cn/?view=library)
 
 ## 技术栈与 OCR
@@ -208,7 +224,16 @@ flowchart TD
 ```mermaid
 flowchart TD
     Home["求职工作台"] --> Choose{"选择准备方向"}
-    Choose --> Agent["Agent 七天训练"]
+    Choose --> Agent["Java 转 AI · 21 天实战"]
+    Agent --> Experiment["固定样例对照实验"]
+    Agent --> Help["我卡住了 · 分步示范"]
+    Help -->|学员主动发送| Tutor["学习助教 · 当前步骤与最近三轮问答"]
+    Gap["JD 缺口或复测错题"] --> Project["专项项目练习"]
+    Project --> Proof["实测记录与面试追问"]
+    Proof --> Material["个人项目素材 · 手动核实"]
+    Experiment --> HandsOn["本地 Python 编码与测试"]
+    HandsOn --> Recall["闭卷口述与换题复测"]
+    Recall -->|可选文字点评| Coach["用户选择的模型"]
     Choose --> Java["Java 后端研修"]
     Agent --> Learn["学习机制与案例"]
     Java --> Learn
@@ -256,7 +281,8 @@ sequenceDiagram
 
 ## 个人模型、简历与听学
 
-- [个人模型与额度](https://jobsearch.hhao1121.cn/?view=model)支持 OpenAI 兼容的公网 HTTPS 地址、模型名称和加密保存的 API Key。个人模型默认排在本人模拟面试与简历改写的模型列表首位。连接测试只发测试文字。
+- [个人模型与额度](https://jobsearch.hhao1121.cn/?view=model)支持同一账号保存多个模型，预置 DeepSeek、OpenAI、OpenRouter，也可填写兼容 Chat Completions 的公网 HTTPS 基础地址。OpenRouter 填完整的厂商/模型 ID。个人列表与站点提供的模型分开展示，可逐条编辑、测试、删除及设为默认。密钥加密存储且不会回显，地址变化必须重新填写。测试只发送简短文字，可能产生费用。
+- `/api/workspace/models` 管理本人的配置，`/api/workspace/providers` 向各业务模块提供可选项，个人默认模型排在首位。旧配置保留原有标识，新配置独立分配标识。切换默认值不影响历史面试，删除仍被引用的配置会使相关面试无法继续调用它。
 - [简历管理](https://jobsearch.hhao1121.cn/?view=resumes)支持 PDF、图片和文本，保留原始上传文件与可编辑的文字版本。新账号默认存 20 份，可以在首页设置。模拟面试可以选用或保存简历正文。AI 改写依据 HR 指南、用户要求和参考模板生成草稿，确认并保存后可下载版本 PDF。中断后在 24 小时内重选同一份 PDF 可接着上传。
 - Agent、Java 课程支持选音色、生成连续音频、调节倍速和后台收听。Java 课程的知识点和自测题可以逐项播放。
 

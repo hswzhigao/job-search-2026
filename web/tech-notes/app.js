@@ -200,7 +200,7 @@
       const response = await fetch('/api/workspace/providers', {cache:'no-store'});
       if (!response.ok) throw new Error();
       const providers = await response.json();
-      picker.replaceChildren(...providers.map(p => new Option(p.model, p.name)));
+      picker.replaceChildren(...providers.map(p => new Option([p.label || p.name, p.model].join(' · '), p.name)));
       if (!picker.length) toast('请先在模型配置中添加可用模型。');
     } catch {
       toast('模型列表读取失败，请重新打开翻译。');

@@ -57,7 +57,7 @@ function updateProgress() {
   jump.href = next < 0 ? '#final' : `#day-${next + 1}`;
   jump.textContent = next < 0 ? '进入总验收' : `${complete || state.daily.some(hasEvidence) ? '继续' : '开始'}第 ${next + 1} 天`;
   try {
-    localStorage.setItem(`jobsearch:learning-progress:agent:${accountScope}`, JSON.stringify({completed: complete, resume: jump.hash}));
+    localStorage.setItem(`jobsearch:learning-progress:advanced:${accountScope}`, JSON.stringify({completed: complete, resume: jump.hash}));
   } catch {}
   $('#progress-caption').textContent = next < 0 ? '七天均通过。查看结业结果。' : `下一项待验收是第 ${next + 1} 天。`;
   state.daily.forEach((entry, i) => {

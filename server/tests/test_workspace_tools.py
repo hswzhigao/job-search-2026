@@ -92,3 +92,53 @@ def test_workspace_learning_audio_owner_and_voice(db, client, monkeypatch, tmp_p
         assert bob.get(endpoint+"/"+key+"/file").status_code == 404
         assert client.get("/api/listen/tracks/"+key).status_code == 404
         assert alice.post(endpoint,json={**payload,"voice":"xiaoxiao"}).json()["id"] != key
+
+def test_multiple_models_and_stable_selection(db, client, monkeypatch):
+    monkeypatch.setenv("MODEL_PROFILE_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    monkeypatch.setattr(model_profiles.socket, "getaddrinfo",
+                        lambda *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("8.8.8.8", 443))])
+    calls = []
+    def post(url, payload, headers, timeout):
+        calls.append((url, payload["model"], headers["Authorization"]))
+        return httpx.Response(200, request=httpx.Request("POST", url),
+                              json={"choices":[{"message":{"content":"OK"}}]})
+    monkeypatch.setattr(model_profiles, "post_to_personal_model", post)
+    path = ROOT + "/models"
+    assert client.get(path).status_code == 401
+    with account_client(db, "a") as a, account_client(db, "b") as b:
+        old = dict(base_url="https://api.deepseek.com", model="deepseek", api_key="original")
+        first = dict(base_url="https://api.openai.com/v1/", model="gpt-example", api_key="first-key")
+        second = dict(base_url="https://openrouter.ai/api/v1", model="openai/gpt-example", api_key="second-key")
+        assert a.put(ROOT+"/model", json=old).is_success
+        assert a.post(path, json={**first, "api_key":""}).status_code == 422
+        assert a.post(path, json=first).status_code == 201
+        assert a.post(path, json=first).status_code == 409
+        assert a.post(path, json=second).is_success
+        assert a.post(path, json={**second, "model":"another"}).is_success
+        response = a.get(path)
+        assert "first-key" not in response.text and "encrypted_key" not in response.text
+        assert db.query(model_profiles.AdditionalModel).first().encrypted_key not in ["first-key","second-key"]
+        rows = response.json()
+        assert len(rows)==4 and rows[0]["default"] and rows[0]["label"]=="DeepSeek"
+        name = next(r["name"] for r in rows if r["label"]=="OpenAI")
+        uri = path+"/"+name
+        assert b.get(path).json()==[]
+        assert b.post(uri+"/default").status_code == 404
+        assert b.post(uri+"/test").status_code == 404
+        assert b.put(uri, json=first).status_code == 404
+        assert b.delete(uri).status_code == 404
+        assert a.post(uri+"/default").json()[0]["name"]==name
+        assert a.get(ROOT+"/providers").json()[0]["name"]==name
+        assert a.post(path+"/personal-model/test").is_success
+        assert calls[-1][2]=="Bearer original"
+        assert a.put(uri, json={**second,"api_key":None, "model":"different"}).status_code==422
+        assert a.put(uri, json={**first, "api_key":"", "model":"changed"}).is_success
+        assert a.post(uri+"/test").is_success
+        assert calls[-1]==("https://api.openai.com/v1/chat/completions","changed","Bearer first-key")
+        assert a.delete(uri).json()[0]["name"]=="personal-model"
+        assert a.post(uri+"/test").status_code==404
+        assert a.get(ROOT+"/model").json()["model"]=="deepseek"
+        assert a.delete(path+"/personal-model").is_success
+        assert len(a.get(path).json())==2
+        assert len(b.get(ROOT+"/providers").json())==1
+        assert a.get(path).json()[0]["default"]

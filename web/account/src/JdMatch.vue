@@ -1,4 +1,5 @@
 <script setup>
+import {guides,projectFor} from './practice-help.js';
 import { loadBrief, storeBrief } from "../../shared/match-brief.js";
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { workspaceRequest } from './workspace-api.js';
@@ -236,7 +237,8 @@ function showSource(id) {
           <p v-else>当前简历缺少可对应的证据。</p>
         </section>
         <section><h3>岗位要求的缺口</h3>
-          <ul v-if="result.gaps.length"><li v-for="item in result.gaps" :key="item.requirement"><strong>{{ item.requirement }}</strong><p>{{ item.next_step }}</p></li></ul>
+          <ul v-if="result.gaps.length"><li v-for="item in result.gaps" :key="item.requirement"><strong>{{ item.requirement }}</strong><p>{{ item.next_step }}</p>
+            <a v-if="projectFor(item.requirement)" :href="'/ai-agent-sprint/#project-'+projectFor(item.requirement)">想补这项？练习「{{ guides[projectFor(item.requirement)-1].task }}」 →</a></li></ul>
           <p v-else>当前分析未发现明显缺口。</p>
         </section>
       </div>

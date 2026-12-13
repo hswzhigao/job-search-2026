@@ -15,7 +15,7 @@ export async function loadContext(home = false) {
 
 export function courseProgress(course) {
   if (!course.total) return null;
-  const key = `jobsearch:learning-progress:${course.id}:${context.value.user.id}`;
+  const key = `jobsearch:learning-progress:${course.id==='agent'?'agent-lab':course.id}:${context.value.user.id}`;
   try {
     const item = JSON.parse(localStorage.getItem(key));
     if (Number.isInteger(item?.completed) && item.completed >= 0 && item.completed <= course.total) {

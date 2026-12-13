@@ -12,6 +12,7 @@ from . import llm, schemas, sync as syncmod, tts as ttsmod
 from .accounts import router as accounts_router
 from .google_login import router as google_login_router
 from .workspace import router as workspace_router
+from .practice import router as practice_router
 from .accounts import workspace_account
 from .model_profiles import router as model_profiles_router
 from .resumes import router as resumes_router
@@ -61,6 +62,7 @@ app.include_router(listening.build_listening_router(require_token))
 app.include_router(listening.workspace_listening)
 app.include_router(build_interview_router(require_token))
 app.include_router(workspace_router)
+app.include_router(practice_router)
 app.include_router(model_profiles_router)
 app.include_router(resumes_router)
 app.include_router(resume_pdf_router)
