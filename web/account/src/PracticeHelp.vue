@@ -5,14 +5,14 @@ import {workspaceRequest} from './workspace-api.js';
 import {guides} from './practice-help.js';
 import {lessons} from './practice-lessons.js';
 
-const props=defineProps({number:Number, stage:Number, threads:Object, project:Boolean});
+const props=defineProps({number:Number, stage:Number, threads:Object, project:Boolean, quiz:Object});
 const emit=defineEmits(['openProject']);
 const guide=computed(()=>guides[props.number-1]);
 const lesson=computed(()=>lessons[props.number-1]);
 const mode=computed(()=>props.project ? 3 : props.stage);
 const day=computed(()=>(props.number-1)*3+props.stage+1);
 const step=computed(()=>['对照实验','Python 实操','面试追问','项目练习'][mode.value]);
-const key=computed(()=>props.number+'-'+mode.value);
+const key=computed(()=>props.quiz?.key || props.number+'-'+mode.value);
 const thread=computed(()=>props.threads[key.value]??={rounds:[], question:'', pending:false, error:''});
 const prompts=[
   ['我完全没懂，从 Java 类比讲起','我该先观察哪两个结果？'],
@@ -21,6 +21,7 @@ const prompts=[
   ['把第一步拆小一点','怎么证明项目是我做的？']
 ];
 const material=computed(()=>{
+  if(props.quiz) return props.quiz.material;
   const g=guide.value, l=lesson.value;
   return [l.topic,l.file,[
     [l.ask,...l.cases,l.why],
@@ -77,16 +78,21 @@ function clear(){
 </script>
 <template>
   <div class="tutor-bar">
-    <button class="lab-outline" @click="open"><MessageCircleQuestion :size="17"/>我卡住了</button>
-    <button class="lab-text" @click="emit('openProject')">{{ project?'返回当天练习':'练一道项目题' }} →</button>
+    <button class="lab-outline" @click="open"><MessageCircleQuestion :size="17"/>{{ quiz?'追问本题':'我卡住了' }}</button>
+    <button v-if="!quiz" class="lab-text" @click="emit('openProject')">{{ project?'返回当天练习':'练一道项目题' }} →</button>
   </div>
-  <dialog ref="dialog" class="tutor" aria-labelledby="tutor-label" @close="thread.error=''">
+  <dialog ref="dialog" class="tutor" :aria-labelledby="quiz ? 'quiz-label' : 'tutor-label'" @close="thread.error=''">
     <div class="tutor-head">
-      <div><strong id="tutor-label">跟着助教学 · {{ step }}</strong>
+      <div><strong :id="quiz ? 'quiz-label' : 'tutor-label'">跟着助教学 · {{ quiz?.topic || step }}</strong>
         <small>{{ project?'专题 '+number:'第 '+day+' 天' }} · {{ lesson.topic }} · {{ project?guide.task:lesson.title }}</small></div>
       <button class="lab-text" aria-label="关闭指导" @click="dialog.close()"><X :size="21"/></button>
     </div>
     <div class="tutor-content" ref="panel">
+      <template v-if="quiz">
+        <strong>{{ quiz.stem }}</strong>
+        <p>{{ quiz.reason }}</p>
+      </template>
+      <template v-else>
       <strong>先试这一步</strong>
       <p>{{ [guide.clue,guide.action,guide.opening,guide.build][mode] }}</p>
       <details>
@@ -101,6 +107,7 @@ function clear(){
         <p>NotImplementedError 是预留的练习。搜索 TODO {{ number }}，把整行 raise 换成自己的实现，保留缩进。AssertionError 表示某个输入没得到预期输出，先看报错最后一行。</p>
         <p>{{ guide.debug }}</p>
       </details>
+      </template>
       <div v-for="(turn,i) in thread.rounds" :key="i">
         <div class="tutor-question">{{ turn.question }}</div>
         <div class="tutor-reply">{{ turn.reply }}</div>
@@ -109,7 +116,7 @@ function clear(){
     </div>
     <form class="tutor-form" @submit.prevent="ask">
       <div v-if="!thread.rounds.length && !thread.question" class="tutor-prompts">
-        <button type="button" class="lab-text" :disabled="thread.pending" v-for="prompt in prompts[mode]" :key="prompt" @click="preset(prompt)">{{ prompt }}</button>
+        <button type="button" class="lab-text" :disabled="thread.pending" v-for="prompt in quiz ? ['用 Java 类比讲解这个考点','逐项解释选项，再给我一道变式题'] : prompts[mode]" :key="prompt" @click="preset(prompt)">{{ prompt }}</button>
       </div>
       <textarea ref="field" v-model="thread.question" aria-label="问学习助教" rows="2" maxlength="1800"
         :disabled="thread.pending" placeholder="直接说没懂的地方，或粘贴脱敏后的报错和几行代码。"/>

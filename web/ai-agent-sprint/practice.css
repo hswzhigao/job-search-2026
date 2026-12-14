@@ -129,3 +129,44 @@ body:has(.tutor[open]){overflow:hidden}
  .lab-shell .tutor-bar button{padding:7px;font-size:13px}
  .tutor-form{overflow:auto;flex-shrink:0;max-height:49dvh}
 }
+
+/* Daily questions share the lesson's typography and player. */
+.daily{margin:0 0 16px;border:1px solid #cce6df;background:#f4faf8;border-radius:14px}
+.daily-top,.daily-actions,.daily-row,.daily-top strong{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.daily-top,.daily-row{justify-content:space-between}
+.daily-top{padding:12px 15px;color:var(--brand)}
+.daily-actions button,.daily-row button{font-size:14px;padding:6px 10px}
+.daily-actions .lab-outline{background:white}
+.daily-body{border-top:1px solid #d7e8e2;border-radius:0 0 14px 14px;padding:16px;background:white;scroll-margin-top:75px}
+.daily-body:focus{outline:0}
+.daily-row,.daily-note{font-size:14px;color:var(--dim)}
+.daily-groups{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.daily-groups button{padding:5px 0;font-size:14px;color:var(--dim);border-bottom:2px solid var(--line);border-radius:0;flex-wrap:wrap}
+.daily-groups button.current{color:var(--brand);border-color:var(--brand)}
+.daily-map{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin:12px 0 18px}
+.daily-map button{border-radius:7px;background:#f2f5f5;font-size:13px;padding:6px 0;font-variant-numeric:tabular-nums}
+.daily-map button[aria-current]{outline:2px solid var(--brand);outline-offset:1px}
+.daily-body h3{margin:8px 0 16px;white-space:pre-wrap}
+.daily-options{display:grid;gap:9px}
+.daily-options button{font-weight:500;justify-content:start;text-align:left;padding:12px 14px;border-color:var(--line);gap:12px;white-space:pre-wrap}
+.daily-options button b{color:var(--brand)}
+.daily-options button small{margin-left:auto;flex:none}
+.daily-options button:not(:disabled):hover{background:#f2fbf7;border-color:var(--brand)}
+.daily-options button:disabled{opacity:1}
+.daily-body button.good{background:#e1f6ed;color:#05644e;border-color:#94d5be}
+.daily-body button.bad{background:#fff1ec;border-color:#f7baa6;color:#963e21}
+.daily-feedback{margin-top:18px;padding-top:15px;border-top:1px solid var(--line);font-size:15px}
+.daily-feedback :is(strong,b){color:var(--brand)}
+.daily-feedback .miss{color:#9c421f}
+.daily-feedback .lab-primary{margin-left:auto}
+.daily-end .daily-actions{margin-top:15px}
+.daily-note{display:block;margin-top:16px;font-size:12px}
+@media(max-width:680px){
+ .daily-body,.daily-top{padding:12px}
+ .daily-map{grid-template-columns:repeat(6,1fr);gap:7px}
+ .daily-groups button{font-size:12px;display:grid;gap:0}
+ .daily-options button{font-size:14px;gap:8px;padding:10px}
+ .daily-actions{gap:4px}
+ .daily-actions .lab-primary{margin-top:8px}
+ .daily-body .daily-row{font-size:13px;gap:2px}
+}

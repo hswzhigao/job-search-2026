@@ -6,6 +6,7 @@ import {workspaceRequest} from './workspace-api.js';
 import {attachWorkspaceListening} from '../../shared/workspace-listening.js';
 import PracticeHelp from './PracticeHelp.vue';
 import {guides} from './practice-help.js';
+import DailyQuiz from './DailyQuiz.vue';
 import CodeLab from './CodeLab.vue';
 import OralPractice from './OralPractice.vue';
 
@@ -19,6 +20,7 @@ const book = reactive(saved || {
   page:1, entries:lessons.map(()=>({stage:0, guess:null, rows:[null,null], fill:'', answer:'', response:''})),
   answers:[], last:null
 });
+book.daily ||= {first:{},latest:{},sessions:{}};
 const threads = reactive({});
 const project = ref(/^#project-[1-7]$/.test(location.hash));
 const evidence = computed(()=>entry.value?.evidence);
@@ -45,7 +47,7 @@ const finished = computed(()=>book.entries.filter(item=>item.done).length);
 const due = computed(()=>book.entries.findIndex(item=>item.done && Date.now()-item.done>=86400000 && !item.retested));
 const missing = computed(()=>book.entries.findIndex(item=>!item.done));
 const link = page=>page===8 ? '#review' : (project.value?'#project-':'#lab-')+page;
-const started = computed(()=>book.entries.some(e=>e.stage!==0 || e.guess!==null || e.fill || e.answer || e.tested || e.done || e.evidence) || book.answers.length);
+const started = computed(()=>book.entries.some(e=>e.stage!==0 || e.guess!==null || e.fill || e.answer || e.tested || e.done || e.evidence) || book.answers.length || Object.keys(book.daily.first).length);
 function save() {
   try {
     localStorage.setItem(key,JSON.stringify(book));
@@ -212,6 +214,7 @@ function retryOral(index) {
         <div class="lab-steps">
           <button v-for="(label,i) in steps" :key="label" :aria-current="i===entry.stage?'step':null" @click="step(i)">{{ marks(entry)[i]?"✓ ": "" }}{{ label }}</button>
         </div>
+        <DailyQuiz :key="(n-1)*3+entry.stage" :day="(n-1)*3+entry.stage+1" :record="book.daily" :threads="threads" :audio="audio"/>
         <PracticeHelp :number="n" :stage="entry.stage" :threads="threads" @open-project="go(n,true)"/>
         <section v-if="entry.stage===0">
           <h3>{{ lesson.ask }}</h3>
