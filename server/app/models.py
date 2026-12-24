@@ -101,6 +101,14 @@ class NoteAttachment(Base):
                                         deferred=True)
 
 
+class NoteAttachmentPart(Base):
+    __tablename__ = "account_note_attachment_part"
+    attachment_id: Mapped[str] = mapped_column(
+        ForeignKey("account_note_attachment.id", ondelete="CASCADE"), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary().with_variant(MEDIUMBLOB(), "mysql", "mariadb"))
+
+
 class InterviewSession(Base):
     __tablename__ = "interview_session"
 

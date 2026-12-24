@@ -62,7 +62,7 @@ def test_note_files_roundtrip_trash_and_isolation(client, db, monkeypatch):
         assert upload(b).status_code == 403
         assert upload(payload=b"").status_code == 422
         assert a.post(files, content=data, headers={"X-File-Name":"..%2Ffile"}).status_code == 422
-        monkeypatch.setattr(notes, "MAX_UPLOAD", len(data))
+        monkeypatch.setattr(notes, "MAX_ATTACHMENT", len(data))
         assert upload(payload=data+b"x").status_code == 413
         created = upload()
         assert created.status_code == 201
@@ -89,3 +89,39 @@ def test_note_files_roundtrip_trash_and_isolation(client, db, monkeypatch):
         assert a.delete(url).status_code == 204
         assert a.get(url).status_code == 404
         assert len(a.get(files).json()) == 1
+
+def test_note_file_parts_limits_and_previous_format(client, db, monkeypatch):
+    from app import notes
+    from app.models import NoteAttachmentPart
+
+    assert notes.MAX_ATTACHMENT == 100 * 1024 * 1024
+    with account_client(db, "learner") as user:
+        owner = user.get("/api/account/me").json()["id"]
+        path = f"/api/workspace/notes/{owner}/{uuid4()}"
+        assert user.put(path, json={"revision":0}).is_success
+        path += "/attachments"
+        headers = {"X-File-Name":"exercise.zip"}
+        def post(data):
+            return user.post(path, headers=headers, content=data)
+
+        data = bytes(range(255)) + b"\xff" * 14
+        old = post(data)
+        assert old.status_code == 201
+        # Exercise both the declared and streamed boundary without allocating 100 MB per test.
+        too_big = {**headers, "Content-Length":str(notes.MAX_ATTACHMENT + 1)}
+        assert user.post(path, headers=too_big, content=b"x").status_code == 413
+        monkeypatch.setattr(notes, "MAX_ATTACHMENT", len(data))
+        monkeypatch.setattr(notes, "PART_SIZE", 64)
+        assert post(data + b"x").status_code == 413
+        assert post(iter([data, b"x"])).status_code == 413
+        assert user.get(path + "/" + old.json()["id"]).content == data
+        result = post(data)
+        assert result.status_code == 201
+        url = path + "/" + result.json()["id"]
+        assert db.query(NoteAttachmentPart).count() == 5
+        download = user.get(url)
+        assert download.content == data
+        assert int(download.headers["content-length"]) == len(data)
+        assert user.delete(url).status_code == 204
+        assert db.query(NoteAttachmentPart).count() == 0
+        assert user.get(path).json() == [old.json()]

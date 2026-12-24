@@ -40,7 +40,12 @@ await page.route('**/*',async route=>{
      store.delete(id);
      return route.fulfill({status:204});
    }
-   if(id)return route.fulfill({body:store.get(id).body});
+   if(id)return route.fulfill({body:store.get(id).body,headers:{
+     'content-type':'application/octet-stream',
+     'x-content-type-options':'nosniff',
+     'content-security-policy':"default-src 'none'; sandbox",
+     'content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(store.get(id).info.name)
+   }});
    return route.fulfill({json:[...store.values()].map(f=>f.info)});
  }
  if(path.startsWith('/api/'))return route.fulfill({json:path.endsWith('/me')?me:{modules:[],user:me}});
@@ -54,6 +59,7 @@ await page.goto(url+'/tech-notes/');
 await page.waitForSelector('#first-note');
 await page.waitForFunction(()=>document.querySelector('#count').textContent.includes('0 条'));
 await page.click('#new');
+assert((await page.innerText('#file-hint')).includes('100 MB'));
 await page.fill('#title','检索实验');
 await page.fill('#body','观察分块效果');
 const chooser=page.waitForEvent('filechooser');
@@ -65,6 +71,20 @@ await (await chooser).setFiles([
 ]);
 await waitCount(2);
 assert((await page.innerText('#file-status')).includes('空文件'));
+// Supply a large File via the browser without copying 100 MB over the automation channel.
+await page.evaluate(()=>{
+  const add=document.querySelector('#file-add'),input=document.querySelector('#file-input');
+  input.click=()=>{};
+  add.click();
+  delete input.click;
+  const dt=new DataTransfer();
+  const mb=new Blob([new Uint8Array(1024*1024)]);
+  dt.items.add(new File([...Array(100).fill(mb),'x'],'over.txt'));
+  input.files=dt.files;
+  input.dispatchEvent(new Event('change'));
+});
+await page.getByText(/超过 100 MB。/).waitFor();
+assert.equal(await files.count(),2);
 await page.reload();
 await waitCount(2);
 assert.equal(await page.inputValue('#body'),'观察分块效果');
@@ -110,6 +130,114 @@ assert.equal(await files.count(),0);
 await page.locator('.note-item').filter({hasText:'检索实验'}).click();
 await waitCount(2);
 assert.equal(await files.filter({hasText:'slow.txt'}).count(),1);
+const viewer=page.locator('#file-viewer dialog[open]');
+const preview=async name=>{
+  await page.getByRole('button',{name:'预览 '+name,exact:true}).click();
+  await viewer.waitFor();
+};
+const close=async()=>{
+  await viewer.getByRole('button',{name:/关闭/}).click();
+  await viewer.waitFor({state:'detached'});
+};
+const addFiles=async data=>{
+  const picking=page.waitForEvent('filechooser');
+  await page.click('#file-add');
+  await (await picking).setFiles(data);
+};
+const makeFile=(name,buffer)=>({name,buffer,mimeType:'application/octet-stream'});
+const sheet=await browser.newPage();
+await sheet.setContent('<p>Example 1</p><p style="break-before:page">Example 2</p>');
+const pdf=await sheet.pdf();
+await sheet.close();
+const samples=[makeFile('sample.pdf',pdf),
+  makeFile('example.txt',Buffer.from('第一段\n第二段')),
+  makeFile('sample.md',Buffer.from('# 检索测试\n\n**正文**\n\n![测试](https://example.invalid/image.png)\n\n<img src=x onerror=alert(1)>')),
+  makeFile('broken.docx',Buffer.from('bad')),
+  makeFile('large.log',Buffer.from('a'.repeat(30000)+'末页内容')),
+];
+if(process.platform==='darwin'){
+  const {execFileSync}=require('node:child_process');
+  for(const type of ['doc','docx'])samples.push(makeFile('test.'+type,
+    execFileSync('textutil',['-convert',type,'-format','txt','-stdin','-stdout'],{input:'Word 预览测试\nJava to AI 123\n第二段示例'})));
+}
+await addFiles(samples);
+await page.getByRole('button',{name:'预览 sample.pdf',exact:true}).waitFor();
+await preview('example.txt');
+await viewer.locator('pre').waitFor();
+assert.equal(await viewer.locator('pre').innerText(),'第一段\n第二段');
+await close();
+await preview('large.log');
+await viewer.getByText('下一页').click();
+assert.equal(await viewer.locator('pre').innerText(),'末页内容');
+await close();
+await preview('sample.md');
+await viewer.locator('h1').waitFor();
+assert.equal(await viewer.locator('h1').innerText(),'检索测试');
+assert.equal(await viewer.locator('img').count(),0);
+await viewer.getByText('查看源码').click();
+assert((await viewer.locator('pre').innerText()).startsWith('# 检索测试'));
+await close();
+for(const file of samples.filter(f=>f.name.startsWith('test.'))){
+  await preview(file.name);
+  await viewer.getByText(/Java to AI 123/).first().waitFor();
+  assert((await viewer.innerText()).includes('第二段示例'));
+  await close();
+}
+await preview('broken.docx');
+await viewer.getByText(/未能读取正文/).waitFor();
+await close();
+await preview('sample.pdf');
+await viewer.getByLabel('PDF 第 1 页').waitFor();
+await viewer.getByLabel('下一页').click();
+await viewer.getByLabel('PDF 第 2 页').waitFor();
+await viewer.getByLabel('放大').click();
+await viewer.getByText('125%').waitFor();
+await close();
+console.log('text, restricted markdown, Word, malformed input, PDF pages and zoom OK');
+await page.click('#new');
+await page.fill('#title','粘贴图片测试');
+await page.fill('#body','前后');
+await page.evaluate(async()=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=64;canvas.height=32;
+  canvas.getContext('2d').fillRect(0,0,64,32);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve));
+  const data=new DataTransfer();
+  data.items.add(new File([blob],'pic.png',{type:'image/png'}));
+  const field=document.querySelector('#body');
+  field.setSelectionRange(1,1);
+  field.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,cancelable:true,bubbles:true}));
+});
+await waitCount(1);
+await page.waitForFunction(()=>document.querySelector('#file-list img')?.naturalWidth===64);
+assert.match(await page.inputValue('#body'),/^前!\[图片\]\(attachment:[a-zA-Z0-9-]+\)后$/);
+await page.waitForFunction(()=>document.querySelector('#save-state').textContent.includes('已保存'));
+await page.reload();
+await waitCount(1);
+await page.click('#preview-toggle');
+await page.waitForFunction(()=>document.querySelector('#preview img')?.naturalWidth===64);
+await page.locator('#preview img').click();
+await viewer.locator('img').waitFor();
+await viewer.getByText('原始大小').click();
+await page.evaluate(()=>{
+  // Exercise the reader's ClipboardItem and paste-button paths without changing the OS clipboard.
+  let saved=[];
+  Object.defineProperty(navigator,'clipboard',{value:{
+    write:async items=>{saved=items;},read:async()=>saved
+  },configurable:true});
+});
+await viewer.getByText('复制图片').click();
+await viewer.getByText('图片已复制').waitFor();
+await close();
+await page.click('#preview-toggle');
+page.once('dialog',d=>d.accept());
+await files.getByText('删除').click();
+await waitCount(0);
+assert.equal(await page.inputValue('#body'),'前后');
+await page.click('#paste-image');
+await waitCount(1);
+assert.match(await page.inputValue('#body'),/attachment:/);
+console.log('image paste, save, reload, inline preview, zoom and delete OK');
 assert.deepEqual(errors,[]);
 console.log('switch notes during upload OK');
 } finally {await browser.close();}

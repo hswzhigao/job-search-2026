@@ -1,17 +1,19 @@
 """技术笔记：文本按原样保存，所有修改以 revision 做原子条件更新。"""
 from datetime import datetime, timezone
+from tempfile import SpooledTemporaryFile
 from urllib.parse import quote, unquote
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select, update
+from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .db import get_db
-from .models import AccountNote, NoteAttachment, TechNote
-from .interview_materials import MAX_UPLOAD
+from .models import AccountNote, NoteAttachment, NoteAttachmentPart, TechNote
 from .accounts import workspace_account
 from .model_profiles import provider_config
 from . import llm
@@ -129,6 +131,8 @@ def build_notes_router(auth_dependency, *, personal=False):
 
 
 # Attachments belong to a saved personal note and do not participate in text revisions.
+MAX_ATTACHMENT = 100 * 1024 * 1024
+PART_SIZE = 4 * 1024 * 1024
 attachment_router = APIRouter(prefix="/{note_id}/attachments")
 
 
@@ -163,22 +167,37 @@ async def incoming_file(request: Request, _owner=Depends(note_owner)):
     if (not name or len(name) > 255 or name in (".", "..") or "/" in name or "\\" in name
             or any(ord(c) < 32 or ord(c) == 127 for c in name)):
         raise HTTPException(422, "请使用不含路径、最多 255 个字符的文件名。")
-    data = bytearray()
-    async for part in request.stream():
-        if len(data) + len(part) > MAX_UPLOAD:
-            raise HTTPException(413, "单个附件不能超过 10 MB。")
-        data.extend(part)
-    if not data:
-        raise HTTPException(422, "不能上传空文件。")
-    return name, bytes(data)
+    limit_error = "单个附件不能超过 100 MB。"
+    length = request.headers.get("content-length")
+    if length and length.isdecimal() and int(length) > MAX_ATTACHMENT:
+        raise HTTPException(413, limit_error)
+    size = 0
+    # Buffer the request before locking the note. Roll to a temporary file for big uploads.
+    with SpooledTemporaryFile(max_size=PART_SIZE) as data:
+        async for part in request.stream():
+            size += len(part)
+            if size > MAX_ATTACHMENT:
+                raise HTTPException(413, limit_error)
+            if part:
+                await run_in_threadpool(data.write, part)
+        if not size:
+            raise HTTPException(422, "不能上传空文件。")
+        await run_in_threadpool(data.seek, 0)
+        yield name, size, data
 
 
 @attachment_router.post("", status_code=201)
 def upload_attachment(upload=Depends(incoming_file), scope=Depends(attachment_scope), db: Session = Depends(get_db)):
-    name, data = upload
-    row = NoteAttachment(**scope, id=str(uuid4()), filename=name, size=len(data), data=data,
+    name, size, source = upload
+    # Existing attachments are inline. Empty data marks a new multipart record.
+    row = NoteAttachment(**scope, id=str(uuid4()), filename=name, size=size, data=source.read() if size <= PART_SIZE else b"",
                          created_at=datetime.now(timezone.utc).replace(tzinfo=None))
     db.add(row)
+    if size > PART_SIZE:
+        db.flush()
+        for position in range(0, size, PART_SIZE):
+            db.execute(insert(NoteAttachmentPart).values(
+                attachment_id=row.id, position=position, data=source.read(PART_SIZE)))
     db.commit()
     return file_info(row)
 
@@ -190,16 +209,32 @@ def owned_file(file_id: UUID, scope=Depends(attachment_scope), db: Session = Dep
     return row
 
 
+def part_stream(bind, attachment_id):
+    # Keep the cursor alive only for the lifetime of the response.
+    with Session(bind) as session:
+        query = (select(NoteAttachmentPart.data).filter_by(attachment_id=attachment_id)
+                 .order_by(NoteAttachmentPart.position).execution_options(yield_per=1))
+        yield from session.scalars(query)
+
+
 @attachment_router.get("/{file_id}")
-def download_attachment(row=Depends(owned_file)):
-    return Response(row.data, media_type="application/octet-stream", headers={
+def download_attachment(row=Depends(owned_file), db: Session = Depends(get_db)):
+    headers = {
         "Content-Disposition": "attachment; filename*=UTF-8''" + quote(row.filename, safe=""),
+        "Content-Length": str(row.size),
         "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
         "Content-Security-Policy": "default-src 'none'; sandbox",
-    })
+    }
+    if row.data:
+        return Response(row.data, media_type="application/octet-stream", headers=headers)
+    parts = part_stream(db.get_bind(), row.id)
+    db.rollback()  # release the metadata connection before streaming
+    return StreamingResponse(parts, media_type="application/octet-stream", headers=headers)
 
 
 @attachment_router.delete("/{file_id}", status_code=204)
 def remove_attachment(row=Depends(owned_file), db: Session = Depends(get_db)):
+    # Also clean up when SQLite foreign key enforcement is off.
+    db.execute(delete(NoteAttachmentPart).filter_by(attachment_id=row.id))
     db.delete(row)
     db.commit()

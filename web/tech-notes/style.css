@@ -14,13 +14,15 @@
 .file-bar{flex-wrap:wrap}
 #file-count{color:var(--green);font-size:13px}
 .note-files small{color:#54706a;font-size:12px}
-.note-files button{padding:6px 10px;font-size:13px;color:var(--green);background:white;white-space:nowrap}
+.note-files :is(button,a){padding:6px 10px;font-size:13px;color:var(--green);background:white;white-space:nowrap}
+.note-files a{text-decoration:none;border:1px solid var(--line);border-radius:6px;line-height:1.5}
+.note-files a:hover{border-color:var(--green)}
 #file-add{margin-left:auto;border-color:#a0c9be}
 #file-list{padding:0;margin:0;max-height:280px;overflow-y:auto}
 .note-files li{padding:10px 0 0;margin-top:10px;border-top:1px solid #dce7e4}
 .note-files li div{min-width:0;flex:1}
 .note-files li strong{display:block;font-weight:500;overflow-wrap:anywhere}
-.note-files li button+button{color:#a33c29}
+.note-files li a+button{color:#a33c29}
 #file-status{font-size:13px;color:var(--green);overflow-wrap:anywhere;white-space:pre-wrap}
 #file-status:not(:empty){margin-top:9px}
 #file-status.file-error{color:#a33c29}
@@ -28,8 +30,54 @@
  .note-files{padding:10px}
  .file-bar,.note-files li{gap:6px}
  .file-bar small{order:3;width:100%}
- .note-files li button{padding:7px 8px}
+ .note-files li :is(button,a){padding:7px 8px}
 }
 @media(max-width:700px){
  .editor-top #bg-launch{position:static;padding:5px 9px;font-size:10px;border-radius:6px;box-shadow:none}
+}
+
+/* Attachment thumbnails and the shared reader */
+.note-files .note-picture,.preview .note-picture{display:block;border:0;padding:0;background:transparent;cursor:zoom-in}
+.note-files .note-picture img{display:block;width:46px;height:46px;object-fit:cover;border-radius:6px}
+.preview .note-picture{max-width:100%;margin:12px 0}
+.preview .note-picture img{display:block;max-width:100%;max-height:65vh;object-fit:contain;border-radius:8px}
+body:has(#file-viewer dialog[open]){overflow:hidden}
+#file-viewer dialog{box-sizing:border-box;width:min(980px,96vw);height:90dvh;max-width:100vw;max-height:100dvh;margin:auto;border:0;padding:0;border-radius:16px;background:white;color:var(--ink)}
+#file-viewer dialog[open]{display:flex;flex-direction:column}
+#file-viewer dialog::backdrop{background:#0b2829a6}
+#file-viewer header,#file-viewer .preview-bar,.view-tools,.viewer-group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#file-viewer header{margin:0;max-width:none;padding:14px 20px}
+#file-viewer h2{font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+#file-viewer :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 10px;color:var(--green);background:white;font-size:14px;line-height:1.5;text-decoration:none}
+#file-viewer a{font-weight:600}
+#file-viewer svg{width:18px;height:18px}
+#file-viewer .preview-bar,.view-tools{background:#f3f8f7;color:#47635e;font-size:14px;padding:10px 20px}
+#file-viewer .preview-bar{justify-content:space-between}
+#file-viewer .viewer-group{gap:6px;font-variant-numeric:tabular-nums}
+#file-viewer :disabled{cursor:default}
+#file-viewer .pdf-sheet,.view-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+#file-viewer .pdf-sheet{background:#e5ecea;padding:14px;text-align:center}
+#file-viewer canvas{display:block;margin:auto;box-shadow:0 2px 10px #15333122}
+.view-content{padding:24px;overflow-wrap:anywhere}
+.view-content img{display:block;max-width:100%;max-height:100%;margin:auto;cursor:zoom-in}
+.view-content img.original{max-width:none;max-height:none;cursor:zoom-out}
+.view-content pre{margin:0;white-space:pre-wrap;tab-size:4;font:14px/1.85 ui-monospace,monospace}
+.note-markdown{max-width:760px;margin:auto;line-height:1.9}
+#file-viewer .note-markdown :is(h1,h2,h3){white-space:normal;font-weight:650;margin:1em 0 .5em;line-height:1.5}
+#file-viewer .note-markdown h1{font-size:24px}
+#file-viewer .note-markdown h2{font-size:20px}
+.note-markdown pre,.note-markdown code{padding:3px;background:#eef5f3;border-radius:5px}
+.note-markdown pre{padding:12px}
+.note-markdown blockquote{margin-left:0;border-left:4px solid var(--line);padding-left:14px;color:var(--muted)}
+.note-markdown table{border-collapse:collapse;display:block;overflow-x:auto}
+.note-markdown :is(td,th){padding:5px 10px;border:1px solid var(--line)}
+@media(max-width:700px){
+ .note-files li{flex-wrap:wrap}
+ .note-files li div{flex:1 1 100%}
+ .note-files li .note-picture+div{flex-basis:calc(100% - 56px)}
+ .note-files li :is(a,button:not(.note-picture)){padding:6px 10px}
+ #file-viewer dialog{width:100vw;height:100dvh;border-radius:0}
+ #file-viewer header,#file-viewer .preview-bar,.view-tools{padding:10px;gap:6px}
+ #file-viewer :is(button,a){padding:6px;font-size:13px}
+ .view-content{padding:14px}
 }

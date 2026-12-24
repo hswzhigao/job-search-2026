@@ -1,5 +1,5 @@
 'use strict';
-import {noteFiles} from './attachments.js?v=files1';
+import {noteFiles,withoutImages} from './attachments.js?v=preview1';
 (async () => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -37,7 +37,7 @@ import {noteFiles} from './attachments.js?v=files1';
     const rows=all().filter(n=>!!n.deleted===trash && (!q||(n.title+' '+n.body).toLowerCase().includes(q))).sort((a,b)=>String(b.localUpdatedAt||b.updatedAt||'').localeCompare(String(a.localUpdatedAt||a.updatedAt||''))||a.id.localeCompare(b.id));
     $('#count').textContent=loading?'正在读取…':`${rows.length} 条${trash?'已删除':'笔记'}`;
     $('#trash').classList.toggle('active',trash); $('#trash').setAttribute('aria-pressed',String(trash));
-    $('#list').innerHTML=rows.length?rows.map(n=>`<button class="note-item ${n.id===selected?'selected':''}" data-id="${esc(n.id)}"><strong>${esc(n.title||'未命名笔记')}${drafts[n.id]?'<span class="draft-tag">待同步</span>':''}</strong><span class="excerpt">${esc(n.body.replace(/\s+/g,' ').slice(0,70)||'还没有内容')}</span><span class="time">${esc(date(n.localUpdatedAt||n.updatedAt))}</span></button>`).join(''):`<p class="empty-list">${loading?'正在读取云端笔记…':q?'没有找到相关笔记':trash?'回收站是空的':'还没有笔记，点“新建笔记”开始。'}</p>`;
+    $('#list').innerHTML=rows.length?rows.map(n=>`<button class="note-item ${n.id===selected?'selected':''}" data-id="${esc(n.id)}"><strong>${esc(n.title||'未命名笔记')}${drafts[n.id]?'<span class="draft-tag">待同步</span>':''}</strong><span class="excerpt">${esc(withoutImages(n.body).replace(/\s+/g,' ').slice(0,70)||'还没有内容')}</span><span class="time">${esc(date(n.localUpdatedAt||n.updatedAt))}</span></button>`).join(''):`<p class="empty-list">${loading?'正在读取云端笔记…':q?'没有找到相关笔记':trash?'回收站是空的':'还没有笔记，点“新建笔记”开始。'}</p>`;
   }
   function status() {
     const n=current(); if (!n) return;
@@ -47,7 +47,7 @@ import {noteFiles} from './attachments.js?v=files1';
     $('#chars').textContent=`${n.body.length.toLocaleString()} 字`;
     $('#dates').textContent=`创建：${date(n.createdAt)} · 云端更新：${date(notes.get(selected)?.updatedAt)}${n.deleted?' · 位于回收站，可恢复':''}`;
     $('#delete').textContent=n.deleted?'恢复笔记':'移到回收站';
-    $('#paste').disabled=!!n.deleted || preview;
+    $('#paste-image').disabled=$('#paste').disabled=!!n.deleted || preview;
     $('#append').disabled=!!n.deleted;
     $('#title').readOnly=!!n.deleted; $('#body').readOnly=!!n.deleted; $('#bullet').disabled=!!n.deleted;
   }
@@ -56,7 +56,15 @@ import {noteFiles} from './attachments.js?v=files1';
     if (!notes.has(id) || conflicts[id] || current(id)?.deleted) {
       throw Error('请先保存笔记并解决同步冲突，再上传文件。');
     }
-  }, toast);
+  }, toast, insert, (id,marker)=>{
+    if(!current(id)?.body.includes(marker) || current(id).deleted) return;
+    const d=makeDraft(id);
+    d.body=d.body.replaceAll(marker,'');
+    d.localUpdatedAt=new Date().toISOString();
+    if(selected===id) body.value=d.body;
+    persist(); list(); schedule(id);
+    if(selected===id) editor(false);
+  });
   function editor(fill=true) {
     if (fill || current()?.deleted) resetTranslation();
     const review = $('#review-source');
@@ -69,7 +77,7 @@ import {noteFiles} from './attachments.js?v=files1';
     $('#welcome').hidden=!!n; $('#editor').hidden=!n;
     if (!n) return;
     if (fill) { $('#title').value=n.title; $('#body').value=n.body; }
-    $('#body').hidden=preview; $('#preview').hidden=!preview; $('#preview').textContent=n.body||'这条笔记还没有内容。';
+    $('#body').hidden=preview; $('#preview').hidden=!preview; files.read(n.body);
     $('#preview-toggle').textContent=preview?'继续编辑':'阅读预览'; $('#preview-toggle').setAttribute('aria-pressed',String(preview));
     status();
   }
@@ -223,7 +231,7 @@ import {noteFiles} from './attachments.js?v=files1';
     }
   };
   $('#translate').onclick = async () => {
-    const text = selectedText();
+    const text = withoutImages(selectedText());
     const provider = $('#provider').value;
     const target = $('#language').value;
     if (!provider) return toast('请先选择翻译模型。');
@@ -250,7 +258,7 @@ import {noteFiles} from './attachments.js?v=files1';
   };
   function listenNotes(items) {
     if (!window.BackgroundAudio) return toast('播放组件暂不可用，请刷新重试。');
-    const chapters=items.filter(n=>!n.deleted).map(n=>({label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+n.body}));
+    const chapters=items.filter(n=>!n.deleted).map(n=>({label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+withoutImages(n.body)}));
     void BackgroundAudio.play({title:items.length===1?(items[0].title||'技术笔记'):'我的技术名词笔记',chapters});
   }
   $('#listen-note').onclick=()=>{const n=current();if(n)listenNotes([n]);};
@@ -259,7 +267,7 @@ import {noteFiles} from './attachments.js?v=files1';
     const launcher=$('#bg-launch');
     if (launcher) $('#listen-all').after(launcher);
   });
-  audio.then(() => window.BackgroundAudio?.setReader(()=>{const n=current();return {title:n?.title||'技术笔记',chapters:n?[{label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+n.body}]:[]};}));
+  audio.then(() => window.BackgroundAudio?.setReader(()=>{const n=current();return {title:n?.title||'技术笔记',chapters:n?[{label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+withoutImages(n.body)}]:[]};}));
   $('#new').onclick=$('#first-note').onclick=newNote;
   $('#search').oninput=list; $('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)choose(b.dataset.id);};
   $('#title').oninput=$('#body').oninput=edit;

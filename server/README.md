@@ -73,9 +73,15 @@ ssh -i ~/.ssh/mingren_lighthouse_ed25519 ubuntu@hhao1121.cn 'sudo systemctl rest
 
 在现有站点静态目录部署 `web/mock-interview/`，继续沿用站点 Basic Auth。会话数据在该私人站点的 API 令牌使用者之间共享。JD、简历和作答存入数据库，面试上下文由所选 LLM 处理。面试朗读复用 `/api/tts`，使用 `cache: false` 直接返回音频。
 
-## 技术名词笔记（2026-11-17）
+## 工作台学习笔记
 
-页面 `/tech-notes/`，接口 `GET /api/tech-notes?include_deleted=true`、`GET/PUT /api/tech-notes/{UUID}`。PUT 传 `revision`、`title`、`body`、`deleted`；`revision=0` 创建，其余修改要求当前版本相符。冲突返回 409 和当前记录。删除为软删除，恢复也走版本检查。
+`/tech-notes/` 使用登录会话访问 `/api/workspace/notes/{account_id}`。正文写入 `account_note`，按账号和笔记 ID 隔离，修改时检查版本号。附件接口校验当前账号、笔记归属及附件 ID。移入回收站后仍可查看和下载附件，恢复后才能增删。
+
+单个附件上限为 100 MB。超过 4 MB 的新附件分块存入 `account_note_attachment_part`，下载时按顺序返回。部署时按 [Nginx 示例](nginx-workspace.conf.example) 单独配置附件上传路径的请求体上限。[笔记模块说明](../web/tech-notes/README.md) 介绍了图片引用、预览组件和备份范围。
+
+## 旧版共享笔记接口（2026-11-17）
+
+旧版接口 `GET /api/tech-notes?include_deleted=true`、`GET/PUT /api/tech-notes/{UUID}`。PUT 传 `revision`、`title`、`body`、`deleted`；`revision=0` 创建，其余修改要求当前版本相符。冲突返回 409 和当前记录。删除为软删除，恢复也走版本检查。
 
 新增 `tech_note` 表，MySQL 正文为 MEDIUMTEXT，支持多行与 emoji；UTC 时间、版本与软删除一同保存。接口继续校验 X-Token、拒绝跨站 Origin，响应不缓存。通过 `nginx-tech-notes.conf.example` 中的专用 Basic Auth 代理，浏览器沿用站点登录，不需要填第二个令牌。代理覆盖客户端的 X-Token，并从 root-only snippet 注入后端令牌；轮换 APP_TOKEN 时须同步 snippet 并 reload nginx。原 `/api/` 的认证规则保持原样。
 

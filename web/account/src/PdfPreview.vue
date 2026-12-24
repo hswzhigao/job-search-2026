@@ -4,7 +4,7 @@ import {ChevronLeft, ChevronRight, Minus, Plus, Download, X, ExternalLink} from 
 import {getDocument, GlobalWorkerOptions} from 'pdfjs-dist';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker&url';
 GlobalWorkerOptions.workerSrc = worker;
-const props = defineProps({original:String, versionUrl:String, version:Number, title:String});
+const props = defineProps({original:String, versionUrl:String, version:Number, title:String, attachment:Boolean});
 const emit = defineEmits(['close']);
 const useOriginal = ref(!!props.original && props.version === 1);
 const url = computed(() => useOriginal.value ? props.original : props.versionUrl);
@@ -33,7 +33,7 @@ async function draw() {
     await drawing.promise;
     if (serial === job) sheet.value.scrollTo(0,0);
   } catch {
-    if (serial === job) problem.value = '此页无法显示，请在新标签页查看或下载 PDF。';
+    if (serial === job) problem.value = props.attachment ? '此页无法显示，请下载原件查看。' : '此页无法显示，请在新标签页查看或下载 PDF。';
   } finally {
     if (serial === job) busy.value = false;
   }
@@ -59,7 +59,7 @@ async function load() {
     await draw();
   } catch {
     if (task !== loading) return;
-    problem.value = '无法打开文件，请在新标签页查看或直接下载。';
+    problem.value = props.attachment ? '无法读取 PDF，请检查文件是否损坏或加密。' : '无法打开文件，请在新标签页查看或直接下载。';
     busy.value = false;
   }
 }
@@ -81,11 +81,11 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <dialog class="studio preview-modal" ref="dialog" aria-label="简历 PDF 预览" @close="emit('close')">
+  <dialog class="studio preview-modal" ref="dialog" :aria-label="attachment?'附件 PDF 预览':'简历 PDF 预览'" @close="emit('close')">
     <header>
       <h2 :title="title">{{ title }}</h2>
-      <a class="plain" :href="url" target="_blank" rel="noopener" aria-label="新标签页打开" title="新标签页打开"><ExternalLink/></a>
-      <a class="solid" :href="url + '&download=true'" download><Download/>下载 PDF</a>
+      <a v-if="!attachment" class="plain" :href="url" target="_blank" rel="noopener" aria-label="新标签页打开" title="新标签页打开"><ExternalLink/></a>
+      <a class="solid" :href="attachment ? url : url + '&download=true'" download><Download/>下载 PDF</a>
       <button class="plain" aria-label="关闭预览" @click="dialog.close()"><X/></button>
     </header>
     <div class="preview-bar">
@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
         <button :aria-pressed="useOriginal" @click="useOriginal=true">上传原件</button>
         <button :aria-pressed="!useOriginal" @click="useOriginal=false">排版预览 v{{ version }}</button>
       </div>
-      <strong v-else>已保存版本 v{{ version }}</strong>
+      <strong v-else-if="!attachment">已保存版本 v{{ version }}</strong>
       <div class="viewer-group">
         <button class="plain" :disabled="page<=1" aria-label="上一页" @click="page--"><ChevronLeft/></button>
         <span>{{ count ? page + ' / ' + count : '—' }}</span>
