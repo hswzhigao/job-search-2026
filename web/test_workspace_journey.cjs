@@ -151,7 +151,7 @@ await page.click('[data-session]');
 await click('保存复盘到我的笔记');
 await click('打开笔记');
 await page.waitForSelector('#review-source');
-assert((await page.inputValue('#body')).includes('复习事务'));
+assert((await page.innerText('#body .cm-content')).includes('复习事务'));
 assert(!note.body.includes(jd));
 await page.click('#review-source');
 await click('保存复盘到我的笔记');

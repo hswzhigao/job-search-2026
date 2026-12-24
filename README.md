@@ -96,7 +96,7 @@ FDE（Forward Deployed Engineer，前线部署工程师）通常围绕客户的�
 | 检索与编排 | BGE、FastEmbed、Qdrant、RRF、LangGraph | PDF 问答引用原件页码，JD 匹配按简历版本检索并核对引用 |
 | 模型 | HTTPX、OpenAI 兼容 Chat Completions | 处理面试提问、点评、复盘和结构化参考回答。个人 API Key 由服务端使用 Fernet 加密保存 |
 | PDF 与附件 | PDF.js、ReportLab、Tesseract、Poppler | 原件预览、版本导出、截图 OCR、PDF 文本层与扫描页转图 |
-| [学习笔记](web/tech-notes/README.md) | Vue 3、Web Worker、@mdgate/doc、@mdgate/docx、markdown-it | 在浏览器解析 Word 和 Markdown。图片以附件保存，正文只记录引用 |
+| [学习笔记](web/tech-notes/README.md) | Vue 3、CodeMirror 6、Web Worker、@mdgate/doc、@mdgate/docx、markdown-it | 在浏览器解析 Word 和 Markdown。图片以附件保存，正文只记录引用 |
 | 语音 | Web Speech API、Edge TTS、FFmpeg、HTML Audio | 浏览器转写成可编辑文字，服务端合成并合并连续 MP3；合成失败时可回退到浏览器朗读 |
 
 ### 附件识别链路
@@ -290,7 +290,7 @@ sequenceDiagram
 
 - [个人模型与额度](https://jobsearch.hhao1121.cn/?view=model)支持同一账号保存多个模型，预置 DeepSeek、OpenAI、OpenRouter，也可填写兼容 Chat Completions 的公网 HTTPS 基础地址。OpenRouter 填完整的厂商/模型 ID。个人列表与站点提供的模型分开展示，可逐条编辑、测试、删除及设为默认。密钥加密存储且不会回显，地址变化必须重新填写。测试只发送简短文字，可能产生费用。
 - `/api/workspace/models` 管理本人的配置，`/api/workspace/providers` 向各业务模块提供可选项，个人默认模型排在首位。旧配置保留原有标识，新配置独立分配标识。切换默认值不影响历史面试，删除仍被引用的配置会使相关面试无法继续调用它。
-- [学习笔记](https://jobsearch.hhao1121.cn/tech-notes/)支持在正文粘贴截图、图文阅读、上传多个附件、下载原件和单独删除。可在浏览器预览 PDF、Word 正文、TXT、Markdown 和图片。每份最多 100 MB，回收站保留附件。JSON 导出只备份笔记文字。
+- [学习笔记](https://jobsearch.hhao1121.cn/tech-notes/)支持在编辑时直接粘贴、查看和放大图片，可上传多个附件。在附件列表或预览窗口确认「删除原件」后，服务器会删除该附件及其全部分块。可在浏览器预览 PDF、Word 正文、TXT、Markdown 和图片。每份最多 100 MB，回收站保留附件。JSON 导出只备份笔记文字。
 - [简历管理](https://jobsearch.hhao1121.cn/?view=resumes)支持 PDF、图片和文本，保留原始上传文件与可编辑的文字版本。新账号默认存 20 份，可以在首页设置。模拟面试可以选用或保存简历正文。AI 改写依据 HR 指南、用户要求和参考模板生成草稿，确认并保存后可下载版本 PDF。中断后在 24 小时内重选同一份 PDF 可接着上传。
 - Agent、Java 课程支持选音色、生成连续音频、调节倍速和后台收听。Java 课程的知识点和自测题可以逐项播放。
 

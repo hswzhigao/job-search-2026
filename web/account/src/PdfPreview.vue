@@ -4,7 +4,7 @@ import {ChevronLeft, ChevronRight, Minus, Plus, Download, X, ExternalLink} from 
 import {getDocument, GlobalWorkerOptions} from 'pdfjs-dist';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker&url';
 GlobalWorkerOptions.workerSrc = worker;
-const props = defineProps({original:String, versionUrl:String, version:Number, title:String, attachment:Boolean});
+const props = defineProps({original:String, versionUrl:String, version:Number, title:String, attachment:Boolean, deleteOriginal:Function});
 const emit = defineEmits(['close']);
 const useOriginal = ref(!!props.original && props.version === 1);
 const url = computed(() => useOriginal.value ? props.original : props.versionUrl);
@@ -85,6 +85,7 @@ onBeforeUnmount(() => {
     <header>
       <h2 :title="title">{{ title }}</h2>
       <a v-if="!attachment" class="plain" :href="url" target="_blank" rel="noopener" aria-label="新标签页打开" title="新标签页打开"><ExternalLink/></a>
+      <button v-if="attachment && deleteOriginal" class="delete-original" @click="deleteOriginal()">删除原件</button>
       <a class="solid" :href="attachment ? url : url + '&download=true'" download><Download/>下载 PDF</a>
       <button class="plain" aria-label="关闭预览" @click="dialog.close()"><X/></button>
     </header>

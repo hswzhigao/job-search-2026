@@ -10,7 +10,7 @@ const kind=file=>Object.keys(types).find(k=>types[k].test(file.name));
 const reference=id=>'![图片](attachment:'+id+')';
 const pattern=/!\[图片\]\(attachment:([a-zA-Z0-9-]+)\)/g;
 export const withoutImages=text=>text.replace(pattern,'[图片]');
-export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
+export function noteFiles(api, body, ensureSaved, toast, insertAt, onRemove) {
   const add = document.querySelector('#file-add');
   const input = document.querySelector('#file-input');
   const list = document.querySelector('#file-list');
@@ -20,7 +20,6 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
   const pending = new Map();
   let active, pickerId, generation = 0, viewer;
   let images = new Map();
-  const body=document.querySelector('#body');
   const reading=document.querySelector('#preview');
   const host=document.querySelector('#file-viewer');
 
@@ -33,8 +32,9 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
     close();
     const task=viewer=new AbortController();
     try {
-      const {openPreview}=await import('/account/note-preview.js?v=1');
-      if(!task.signal.aborted) await openPreview(host,file,fileUrl(id,file.id),kind(file),task.signal,close);
+      const {openPreview}=await import('/account/note-preview.js?v=2');
+      if(!task.signal.aborted) await openPreview(host,file,fileUrl(id,file.id),kind(file),task.signal,close,
+        active.deleted ? undefined : ()=>remove(id,file));
     } catch {
       if(!task.signal.aborted) {close();toast('无法打开预览，请刷新或下载原件。');}
     }
@@ -46,7 +46,21 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
     button.className='note-picture';
     button.setAttribute('aria-label','查看图片 '+file.name);
     const img=document.createElement('img');
-    img.alt=file.name;
+    img.alt='笔记图片';
+    img.draggable=false;
+    // Some browsers cannot display the original octet-stream download directly.
+    img.onerror=async()=>{
+      img.onerror=null;
+      try {
+        const response=await fetch(fileUrl(id,file.id),{cache:'no-store',credentials:'same-origin'});
+        if(!response.ok) throw Error();
+        const type=file.name.split('.').pop().toLowerCase().replace(/^jpg$/,'jpeg');
+        const blob=new Blob([await response.arrayBuffer()],{type:'image/'+type});
+        const src=URL.createObjectURL(blob);
+        try {img.src=src;await img.decode();}
+        finally {URL.revokeObjectURL(src);}
+      } catch {button.textContent='图片加载失败，点击重试';}
+    };
     img.loading='lazy';
     img.src=fileUrl(id,file.id);
     button.append(img);
@@ -54,6 +68,16 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
     return button;
   }
 
+  function updatePictures(loading=false){
+    body.displayImages(pattern,key=>{
+      const file=images.get(key);
+      if(file) return picture(active.id,file);
+      const message=document.createElement('span');
+      message.className='picture-status';
+      message.textContent=loading?'图片加载中…':'图片不可用';
+      return message;
+    });
+  }
   function read(text){
     reading.replaceChildren();
     if(reading.hidden) return;
@@ -65,16 +89,16 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
     }
     reading.append(text.slice(offset)||(!text?'这条笔记还没有内容。':''));
   }
-  function cursor() {
-    return {snapshot:body.value,start:body.selectionStart,end:body.selectionEnd};
-  }
   function insertPictures(id,files,at){
-    if(active?.id!==id || active.deleted || !reading.hidden || body.value!==at.snapshot){
-      return toast('图片已存入原笔记附件，可点「插入」加入正文。');
+    if(active?.id!==id || active.deleted || !body.release(at)){
+      toast('图片已存入原笔记附件，可点「插入」加入正文。');
+      return false;
     }
-    insertAt(files.map(file=>reference(file.id)).join('\n'),at.start,at.end);
+    for(const file of files) images.set(file.id,file);
+    const moved=body.selectionStart!==at.start || body.selectionEnd!==at.end;
+    insertAt(files.map(file=>reference(file.id)).join('\n'),at.start,at.end,moved);
+    return true;
   }
-
 
   function size(bytes) {
     if (bytes < 1024) return bytes + ' B';
@@ -121,8 +145,9 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
     if (waiting) notice(pending.get(active.id));
   }
 
-  function render(id, files) {
+  function render(id, files, loading=false) {
     images=new Map(files.filter(f=>kind(f)==='image').map(f=>[f.id,f]));
+    updatePictures(loading);
     read(body.value);
     list.replaceChildren();
     count.textContent=files.length ? String(files.length) : '';
@@ -151,7 +176,7 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
       link.textContent='下载';
       link.setAttribute('aria-label','下载 '+file.name);
       row.append(link);
-      if (!active.deleted) button('删除',()=>remove(id,file));
+      if (!active.deleted) button('删除原件',()=>remove(id,file));
       list.append(row);
     }
     actions();
@@ -179,7 +204,7 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
     add.hidden=active.deleted;
     hint.textContent=active.deleted?'恢复笔记后可以增删附件':'可多选 · 单个不超过 100 MB · 支持 PDF、Word、文本和图片预览';
     notice();
-    render(note.id,[]);
+    render(note.id,[],!!note.revision);
     if (note.revision && !pending.has(note.id)) void load(note.id);
   }
 
@@ -217,8 +242,8 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
         uploaded.push(await send(id,file,label));
       } catch (error) { errors.push(file.name+' · '+error.message); }
     }
-    if(at && uploaded.length) insertPictures(id,uploaded,at);
-    const message=at && uploaded.length ? '图片已上传，点「阅读预览」查看图文。'
+    const inserted=at && uploaded.length && insertPictures(id,uploaded,at);
+    const message=inserted ? '已插入图片，点击图片可放大。'
       : '已上传 '+uploaded.length+' / '+files.length+' 个文件';
     await finish(id,[message,...errors].join('\n'),!!errors.length);
   }
@@ -256,13 +281,17 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
   }
 
   async function remove(id,file) {
+    if(active?.id!==id || active.deleted || pending.has(id)) return;
     const used=body.value.includes(reference(file.id));
-    if (!window.confirm('永久删除附件「'+file.name+'」？删除后无法恢复。'+(used?'正文中的对应图片引用也会移除。':''))) return;
-    progress(id,'正在删除附件…');
+    if (!window.confirm('从服务器永久删除「'+file.name+'」的原件？此操作无法撤销。'+
+        (used?'正文中所有引用这张图片的位置也会移除。':''))) return;
+    close();
+    progress(id,'正在删除服务器原件…');
     try {
       await request(id,file.id,{method:'DELETE'});
-      onRemove(id,reference(file.id));
-      await finish(id,'已删除附件 '+file.name);
+      const synced=await onRemove(id,reference(file.id));
+      await finish(id,synced===false ? '服务器原件已删除，正文更改尚未同步，请检查保存状态。'
+        : '已从服务器删除原件 '+file.name,synced===false);
     } catch (error) { await finish(id,error.message,true); }
   }
 
@@ -286,15 +315,18 @@ export function noteFiles(api, ensureSaved, toast, insertAt, onRemove) {
     if(!files.length) return toast('未读取到图片，请复制截图或选择图片上传。');
     void upload(id,files,at);
   }
-  body.addEventListener('paste',event=>{
+  body.onPaste(event=>{
     if(body.readOnly || !event.clipboardData) return;
     const images=Array.from(event.clipboardData.files).filter(f=>f.type.startsWith('image/'));
     if(!images.length) return;
     event.preventDefault();
-    pasteImages(active.id,images,cursor());
+    event.stopImmediatePropagation();
+    if(!pending.has(active.id)) pasteImages(active.id,images,body.mark());
+    else toast('请等当前上传完成后再粘贴。');
   });
   document.querySelector('#paste-image').onclick=async()=>{
-    const id=active.id,at=cursor();
+    if(pending.has(active.id)) return toast('请等当前上传完成后再粘贴。');
+    const id=active.id,at=body.mark();
     try {
       const items=await navigator.clipboard.read();
       const images=[];

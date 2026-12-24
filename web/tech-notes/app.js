@@ -1,5 +1,6 @@
 'use strict';
-import {noteFiles,withoutImages} from './attachments.js?v=preview1';
+import {createEditor} from '/account/note-editor.js?v=1';
+import {noteFiles,withoutImages} from './attachments.js?v=inline2';
 (async () => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -49,21 +50,24 @@ import {noteFiles,withoutImages} from './attachments.js?v=preview1';
     $('#delete').textContent=n.deleted?'恢复笔记':'移到回收站';
     $('#paste-image').disabled=$('#paste').disabled=!!n.deleted || preview;
     $('#append').disabled=!!n.deleted;
-    $('#title').readOnly=!!n.deleted; $('#body').readOnly=!!n.deleted; $('#bullet').disabled=!!n.deleted;
+    $('#title').readOnly=!!n.deleted; body.readOnly=!!n.deleted; $('#bullet').disabled=!!n.deleted;
   }
-  const files=noteFiles(API, async id=>{
+  const body=createEditor($('#body'),edit,toast);
+  const files=noteFiles(API, body, async id=>{
     if (!notes.has(id)) await save(id);
     if (!notes.has(id) || conflicts[id] || current(id)?.deleted) {
       throw Error('请先保存笔记并解决同步冲突，再上传文件。');
     }
-  }, toast, insert, (id,marker)=>{
+  }, toast, insert, async (id,marker)=>{
     if(!current(id)?.body.includes(marker) || current(id).deleted) return;
     const d=makeDraft(id);
     d.body=d.body.replaceAll(marker,'');
     d.localUpdatedAt=new Date().toISOString();
-    if(selected===id) body.value=d.body;
-    persist(); list(); schedule(id);
+    if(selected===id) body.load(d);
+    persist(); list();
     if(selected===id) editor(false);
+    if(busy.has(id)) await busy.get(id);
+    if(drafts[id]) return save(id);
   });
   function editor(fill=true) {
     if (fill || current()?.deleted) resetTranslation();
@@ -73,10 +77,11 @@ import {noteFiles,withoutImages} from './attachments.js?v=preview1';
     review.hidden = !source;
     if (source) review.href = '/mock-interview/?session=' + source;
     const n=current();
+    if(fill) body.load(n);
     files.show(n,fill);
     $('#welcome').hidden=!!n; $('#editor').hidden=!n;
     if (!n) return;
-    if (fill) { $('#title').value=n.title; $('#body').value=n.body; }
+    if (fill) $('#title').value=n.title;
     $('#body').hidden=preview; $('#preview').hidden=!preview; files.read(n.body);
     $('#preview-toggle').textContent=preview?'继续编辑':'阅读预览'; $('#preview-toggle').setAttribute('aria-pressed',String(preview));
     status();
@@ -87,7 +92,7 @@ import {noteFiles,withoutImages} from './attachments.js?v=preview1';
     return drafts[id];
   }
   function schedule(id) { clearTimeout(timers.get(id)); timers.set(id,setTimeout(()=>void save(id),900)); }
-  function edit() { const d=makeDraft(); d.title=$('#title').value; d.body=$('#body').value; d.localUpdatedAt=new Date().toISOString(); delete errors[selected]; persist(); list(); status(); schedule(selected); }
+  function edit() { const d=makeDraft(); d.title=$('#title').value; d.body=body.value; d.localUpdatedAt=new Date().toISOString(); delete errors[selected]; persist(); list(); status(); schedule(selected); }
   function save(id) {
     if (busy.has(id)) return busy.get(id);
     if (!drafts[id] || conflicts[id]) return Promise.resolve(false);
@@ -145,7 +150,6 @@ import {noteFiles,withoutImages} from './attachments.js?v=preview1';
     } finally { $('#refresh').disabled=false; }
   }
   function download(data,name) { const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})); const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000); }
-  const body = $('#body');
   const translation = $('#translator');
   let generation = 0;
   function resetTranslation() {
@@ -185,16 +189,15 @@ import {noteFiles,withoutImages} from './attachments.js?v=preview1';
     }
   }
 
-  function insert(text, start, end) {
+  function insert(text, start, end, keepCursor=false) {
     if (body.readOnly || !text) return;
     if (body.value.length + text.length - (end - start) > body.maxLength) {
       return toast('追加后超出正文长度限制，请分段保存。');
     }
     preview = false;
-    body.setRangeText(text, start, end, 'end');
-    edit();
     editor(false);
-    body.focus();
+    body.replace(text,start,end,keepCursor);
+    if(!keepCursor) body.focus();
   }
 
   $('#copy').onclick = () => copy(selectedText(), body);
@@ -270,10 +273,12 @@ import {noteFiles,withoutImages} from './attachments.js?v=preview1';
   audio.then(() => window.BackgroundAudio?.setReader(()=>{const n=current();return {title:n?.title||'技术笔记',chapters:n?[{label:n.title||'未命名笔记',text:(n.title||'未命名笔记')+'。\n'+withoutImages(n.body)}]:[]};}));
   $('#new').onclick=$('#first-note').onclick=newNote;
   $('#search').oninput=list; $('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)choose(b.dataset.id);};
-  $('#title').oninput=$('#body').oninput=edit;
+  $('#title').oninput=edit;
   $('#preview-toggle').onclick=()=>{preview=!preview;editor(false);};
-  $('#bullet').onclick=()=>{const el=$('#body');if(preview){preview=false;editor(false);}el.focus();const start=el.value.lastIndexOf('\n',el.selectionStart-1)+1;el.setRangeText('- ',start,start,'end');edit();};
-  $('#body').onkeydown=e=>{if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();const el=e.target;el.setRangeText('  ',el.selectionStart,el.selectionEnd,'end');edit();}};
+  $('#bullet').onclick=()=>{
+    const start=body.value.slice(0,body.selectionStart).lastIndexOf('\n')+1;
+    insert('- ',start,start);
+  };
   document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(selected)void save(selected);}});
   $('#retry').onclick=()=>void save(selected);
   $('#refresh').onclick=async()=>{if(busy.size){toast('正在保存，请稍后刷新。');return;}for(const id of Object.keys(drafts)) await save(id); await refresh();};

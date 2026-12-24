@@ -92,7 +92,7 @@ def test_note_files_roundtrip_trash_and_isolation(client, db, monkeypatch):
 
 def test_note_file_parts_limits_and_previous_format(client, db, monkeypatch):
     from app import notes
-    from app.models import NoteAttachmentPart
+    from app.models import NoteAttachment, NoteAttachmentPart
 
     assert notes.MAX_ATTACHMENT == 100 * 1024 * 1024
     with account_client(db, "learner") as user:
@@ -124,4 +124,7 @@ def test_note_file_parts_limits_and_previous_format(client, db, monkeypatch):
         assert int(download.headers["content-length"]) == len(data)
         assert user.delete(url).status_code == 204
         assert db.query(NoteAttachmentPart).count() == 0
+        assert db.get(NoteAttachment, result.json()["id"]) is None
+        assert user.get(url).status_code == 404
+        assert user.get(path + "/" + old.json()["id"]).content == data
         assert user.get(path).json() == [old.json()]

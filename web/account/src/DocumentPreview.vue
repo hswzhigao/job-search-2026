@@ -1,7 +1,7 @@
 <script setup>
 import {ref,computed,onMounted,onBeforeUnmount} from 'vue';
 import DocumentWorker from './note-document.worker.js?worker';
-const props=defineProps({file:Object,url:String,kind:String});
+const props=defineProps({file:Object,url:String,kind:String,deleteOriginal:Function});
 defineEmits(['close']);
 const dialog=ref(), content=ref(), loading=ref(true), error=ref('');
 const text=ref(''), html=ref(''), source=ref(false), page=ref(1);
@@ -71,6 +71,7 @@ onBeforeUnmount(()=>{
   <dialog class="note-view" ref="dialog" aria-label="附件预览" @close="$emit('close')">
     <header>
       <h2 :title="file.name">{{file.name}}</h2>
+      <button v-if="deleteOriginal" class="delete-original" @click="deleteOriginal()">删除原件</button>
       <a :href="url" download>下载原件</a>
       <button autofocus @click="dialog.close()">关闭</button>
     </header>

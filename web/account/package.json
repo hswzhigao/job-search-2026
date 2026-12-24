@@ -8,6 +8,9 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
     "@lucide/vue": "^1.91.0",
     "@mdgate/doc": "0.6.26",
     "@mdgate/docx": "0.6.26",

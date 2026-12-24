@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>我的学习笔记</title><link rel="stylesheet" href="style.css?v=preview1"><link rel="stylesheet" href="/shared/academy.css">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>我的学习笔记</title><link rel="stylesheet" href="style.css?v=inline2"><link rel="stylesheet" href="/shared/academy.css">
   <link rel="stylesheet" href="/account/portal.css">
   <script type="module" src="/account/navigation.js"></script>
 </head>
@@ -23,7 +23,7 @@
   <div id="file-status" role="status" aria-live="polite"></div>
   <ul id="file-list" aria-label="已上传的文件"></ul>
 </section>
-<div class="body-label"><label class="field-label" for="body">正文</label><button id="bullet" title="在当前行插入条目符号">＋ 条目</button></div>
+<div class="body-label"><span class="field-label">正文</span><button id="bullet" title="在当前行插入条目符号">＋ 条目</button></div>
 <div class="note-tools">
   <button id="copy">复制选区或全文</button><button id="paste">粘贴纯文本</button><button id="paste-image">粘贴图片</button>
   <button id="open-translator" aria-expanded="false">翻译</button>
@@ -41,9 +41,9 @@
     <button id="copy-result">复制译文</button><button id="append">追加到正文</button>
   </div>
 </section>
-<textarea id="body" maxlength="200000" placeholder="用自己的话记录就好。&#10;&#10;它是什么：&#10;&#10;一个例子：&#10;&#10;我还不懂的地方："></textarea><article id="preview" class="preview" hidden></article>
+<div id="body"></div><article id="preview" class="preview" hidden></article>
 <div class="editor-bottom"><span>Ctrl / ⌘ + V 粘贴图片 · 自动保存</span><span id="chars">0 字</span></div><p id="dates" class="dates"></p></div></section></div>
 <p class="footer-note">笔记按账号保存，仅当前用户可见。</p>
 </main><div id="file-viewer" data-no-audio></div><div id="toast" role="status" aria-live="polite"></div>
 <link rel="stylesheet" href="/shared/background-audio.css">
-<script type="module" src="app.js?v=preview1"></script></body></html>
+<script type="module" src="app.js?v=inline2"></script></body></html>

@@ -20,8 +20,8 @@ export default defineConfig(({command}) => ({
   build: {
     rollupOptions: {
       preserveEntrySignatures:'exports-only',
-      input: {'note-preview':'src/note-preview.js', main:'index.html', navigation:'src/navigation.js', practice:'src/practice.js'},
-      output: {entryFileNames: entry => ['navigation','practice','note-preview'].includes(entry.name) ? entry.name + '.js' : 'assets/[name]-[hash].js'},
+      input: {'note-editor':'src/note-editor.js', 'note-preview':'src/note-preview.js', main:'index.html', navigation:'src/navigation.js', practice:'src/practice.js'},
+      output: {entryFileNames: entry => ['navigation','practice','note-preview','note-editor'].includes(entry.name) ? entry.name + '.js' : 'assets/[name]-[hash].js'},
     },
   },
   server: {
