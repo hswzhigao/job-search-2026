@@ -1,6 +1,6 @@
 'use strict';
-import {createEditor} from '/account/note-editor.js?v=1';
-import {noteFiles,withoutImages} from './attachments.js?v=inline2';
+import {createEditor} from '/account/note-editor.js?v=2';
+import {noteFiles,withoutImages} from './attachments.js?v=inline3';
 (async () => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
