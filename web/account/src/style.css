@@ -1,6 +1,25 @@
 * {box-sizing:border-box}
 body {margin:0; min-height:100vh; line-height:1.55}
 button,input {font:inherit}
+.js-bar .js-inner:has(.js-source) {gap:clamp(10px,2vw,28px)}
+.js-bar .js-source {
+  margin-left:auto; gap:4px; padding:8px 12px; border:1px solid #dce6e4;
+  border-radius:10px; color:#174b45; font-size:14px; font-weight:600
+}
+.js-source small {font:inherit; color:inherit}
+.js-bar .js-source:hover {background:#eef8f5}
+.js-bar .js-source + .js-user {margin-left:0}
+@media(max-width:1150px) {
+  .js-source + .js-user span {display:none}
+}
+@media(max-width:480px) {
+  .js-source small {display:none}
+  .js-bar .js-source {padding:8px; font-size:13px}
+}
+@media(max-width:360px) {
+  .js-bar .js-source {border:none; padding:8px 0}
+  .js-source + .js-user > button svg {display:none}
+}
 .account-shell {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); width:min(920px,calc(100% - 2rem)); margin:clamp(1.2rem,5vw,4.5rem) auto; border:1px solid var(--academy-line); border-radius:18px; overflow:hidden; box-shadow:0 14px 42px #183c701b}
 .account-intro {padding:clamp(1.5rem,5vw,3.6rem); background:radial-gradient(ellipse at 94% 4%,#3a65b4,transparent 70%),#142953; color:white}
 .account-intro h1 {margin:.45rem 0 .7rem; font-size:clamp(2rem,4vw,3.3rem); line-height:1.16}

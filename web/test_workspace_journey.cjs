@@ -65,6 +65,16 @@ await page.route('**/*',async route=>{
 });
 
 const click=text=>page.getByText(text,{exact:false}).first().click();
+await page.goto(base+'/');
+await page.waitForSelector('.desk');
+const source=page.getByRole('link',{name:/GitHub 源码/});
+assert.equal(await source.getAttribute('href'),'https://github.com/hswzhigao/job-search-2026');
+assert.equal(await source.getAttribute('target'),'_blank');
+for (const width of [320,390,961,1366]) {
+  await page.setViewportSize({width,height:920});
+  assert(await source.isVisible());
+  assert(await page.locator('.js-bar').evaluate(bar=>bar.scrollWidth<=bar.clientWidth));
+}
 await page.goto(base+'/account/?view=profile');
 await page.fill('#nickname','小方');
 await page.fill('#profile-name','qa_demo');

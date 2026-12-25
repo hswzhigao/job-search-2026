@@ -36,20 +36,21 @@ async function logout() {
   <div ref="bar" class="js-bar" @keydown.esc="close">
     <div class="js-inner">
       <a href="/" class="js-brand"><i><Send :size="21"/></i>求职研习</a>
-      <template v-if="context">
-        <nav aria-label="主导航" :class="{expanded:mobile}">
-          <a href="/" :aria-current="active==='home' ? 'page' : null">工作台</a>
-          <template v-for="(label,id) in primary" :key="id">
-            <a v-if="modules[id]" :href="modules[id].href" :aria-current="active===id ? 'page' : null">{{ label }}</a>
-          </template>
-          <div v-if="courses.length" class="js-menu">
-            <button :aria-expanded="panel==='courses'" :class="{here:courses.some(c=>c.id===active)}"
-              @click="panel=panel==='courses'?'':'courses'">学习中心 <ChevronDown :size="15"/></button>
-            <div v-if="panel==='courses'" class="js-pop">
-              <a v-for="item in courses" :key="item.id" :href="item.href">{{ item.title }}</a>
-            </div>
+      <nav v-if="context" aria-label="主导航" :class="{expanded:mobile}">
+        <a href="/" :aria-current="active==='home' ? 'page' : null">工作台</a>
+        <template v-for="(label,id) in primary" :key="id">
+          <a v-if="modules[id]" :href="modules[id].href" :aria-current="active===id ? 'page' : null">{{ label }}</a>
+        </template>
+        <div v-if="courses.length" class="js-menu">
+          <button :aria-expanded="panel==='courses'" :class="{here:courses.some(c=>c.id===active)}"
+            @click="panel=panel==='courses'?'':'courses'">学习中心 <ChevronDown :size="15"/></button>
+          <div v-if="panel==='courses'" class="js-pop">
+            <a v-for="item in courses" :key="item.id" :href="item.href">{{ item.title }}</a>
           </div>
-        </nav>
+        </div>
+      </nav>
+      <slot/>
+      <template v-if="context">
         <div class="js-menu js-user">
           <button :aria-expanded="panel==='user'" aria-label="账号菜单" @click="mobile=false;panel=panel==='user'?'':'user'">
             <b>{{ name.slice(0,1).toUpperCase() }}</b><span>{{ name }}</span><ChevronDown :size="15"/>

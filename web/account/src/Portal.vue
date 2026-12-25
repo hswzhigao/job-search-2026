@@ -1,5 +1,6 @@
 <script setup>
 import {defineAsyncComponent, onMounted, ref} from 'vue';
+import {ArrowUpRight} from '@lucide/vue';
 import Navigation from './Navigation.vue';
 import {context, modules, loadContext} from './portal.js';
 
@@ -26,7 +27,13 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <Navigation :active="view"/>
+  <Navigation :active="view">
+    <a v-if="view === 'home' || (accountPage && !context)" class="js-source"
+       href="https://github.com/hswzhigao/job-search-2026" target="_blank" rel="noopener noreferrer"
+       aria-label="GitHub 源码（新标签页打开）">
+      <span>GitHub<small> 源码</small></span><ArrowUpRight :size="16" aria-hidden="true"/>
+    </a>
+  </Navigation>
   <p v-if="error" role="alert" class="workspace-shell">{{ error }} <a href="/">重新加载</a></p>
   <component v-else-if="accountPage || (context && (view === 'home' || modules[view]))"
     :is="views[view]" v-bind="['match','resumes'].includes(view) ? {accountId:context.user.id} : {}"/>
