@@ -1,4 +1,7 @@
-import {units} from './quiz-bank.js';
+import days from './quiz-bank.json' with { type: 'json' };
+
+// Each day has four topics, each with one question per group. Keep IDs stable across saved sessions.
+const units = days.flat();
 
 export const groups = ['基础辨析','代码与推演','场景排障'];
 export const perDay = groups.length * 4;

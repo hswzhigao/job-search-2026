@@ -7,39 +7,12 @@
   <title>Java 后端研修 · 面试学习中心</title>
   <link rel="stylesheet" href="../shared/academy.css?v=learning-2">
   <link rel="stylesheet" href="./style.css?v=3">
-  <script src="./courses.js" defer></script>
-  <script type="module" src="./app.js?v=workspace-3"></script>
   <link rel="stylesheet" href="/account/portal.css">
   <script type="module" src="/account/navigation.js"></script>
+  <script type="module" src="/account/course.js?v=1"></script>
 </head>
 <body class="academy">
 <div data-portal="java"><a href="/">求职研习</a></div>
-<main class="java-shell">
-    <section class="java-hero" aria-labelledby="page-title">
-      <div>
-        <p class="kicker">Java 后端与 AI 应用</p>
-        <h1 id="page-title">Java 后端研修</h1>
-        <p>沿着招聘与审批服务的一条业务链路，练习从语言机制到线上故障定位。每课先理解原理，再做实验、留证据，最后闭卷答一道追问。</p>
-        <div class="actions"><a class="primary" href="#collections" id="continue">开始集合与对象契约</a></div>
-      </div>
-      <div class="progress-box">
-        <span>课程验收</span>
-        <p><strong id="passed">0</strong> / 12 课</p>
-        <progress id="progress" max="12" value="0" aria-label="通过课数"></progress>
-        <small>答对自测并提交实验记录后通过。</small>
-      </div>
-    </section>
-    <section class="tracks" id="tracks" aria-label="三条学习路径"></section>
-    <div class="java-workspace">
-      <aside class="java-card catalog" aria-labelledby="catalog-title">
-        <h2 id="catalog-title">课程目录</h2>
-        <label for="find">搜索课题</label>
-        <input id="find" type="search" placeholder="例如：事务、Kafka" autocomplete="off">
-        <nav id="catalog" aria-label="Java 课程"></nav>
-        <p id="save-note" class="muted">自测和记录保存在当前浏览器。</p>
-      </aside>
-      <section class="java-card" id="chapter" aria-label="当前 Java 课程" tabindex="-1"></section>
-    </div>
-  </main>
+<div id="course" data-course="java"><p role="status">正在加载课程…</p></div>
 </body>
 </html>

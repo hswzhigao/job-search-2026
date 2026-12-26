@@ -2,16 +2,31 @@
 
 工作台使用站内会话，登录后访问 [工作台](https://jobsearch.hhao1121.cn/)。工作台和模拟面试分别打包，共用 `shared/workspace-api.js`、`shared/match-brief.js` 和导航。发布时先部署后端，再部署两套构建资源与个人笔记，最后切换页面入口。主流程和数据边界见[系统架构](../README.md#系统架构)。
 
-在仓库根目录执行以下回归。前两步要求已安装对应项目依赖，最后一步需要可用的 Playwright 和 Chrome。脚本在浏览器内拦截请求，使用虚构的简历、评分和笔记，不调用真实模型。
+在仓库根目录执行以下回归。前两步要求已安装对应项目依赖，浏览器测试需要可用的 Playwright 和 Chrome。脚本在浏览器内拦截请求，使用虚构的简历、评分和笔记，不调用真实模型。
 
 ```bash
 npm --prefix web/account run build
 npm --prefix web/mock-interview run build
 node --test web/account/test-resume-check.mjs
+node web/account/test-quiz.mjs
+node web/test_courses.cjs
+node web/test_practice.cjs
 node web/test_workspace_journey.cjs
 ```
 
 预览依赖 `web/account/dist/pdfjs/` 的字体、CMap、解码器与许可文件。部署时保留该目录及 `assets/` 里的 PDF Worker。原件与生成版均通过同源账号接口读取，预览不依赖外部文档服务。
+
+## Vue 课程与题库
+
+| 页面 | Vue 入口 | 课程数据 |
+| --- | --- | --- |
+| Java 后端研修 | [JavaCourse.vue](account/src/courses/JavaCourse.vue) | [课程与学习路径](java-learning/courses.json) |
+| 高级 Agent 七天训练 | [AgentCourse.vue](account/src/courses/AgentCourse.vue) | [训练计划](ai-agent-sprint/plan.json)、[讲义](ai-agent-sprint/guide.json)、[工程推演](ai-agent-sprint/engineering.json) |
+| Java 转 AI · 21 天项目实战 | [Practice.vue](account/src/Practice.vue) | [实验](account/src/practice-lessons.json)、[每日题库](account/src/quiz-bank.json) |
+
+前两页通过 [course.js](account/src/course.js) 按需加载当前课程。浏览器仍使用原来的课程地址、章节锚点和按账号区分的本地记录。每日题库按天分组，每天四个考点，每个考点依次为辨析、推演和排障。题目和课程的顺序关联历史答题记录，调整顺序时需迁移旧记录。
+
+修改课程或 JSON 后，运行 `npm --prefix web/account run build`。先发布 `web/account/dist/` 到 `/account/`，保留 `assets/` 和 `course.js`、`navigation.js`、`practice.js`。再更新 `/java-learning/index.html` 和 `/ai-agent-sprint/advanced.html`，保留原样式、Java 实验文件和共享音频样式。无需单独请求 JSON。仅在 `web/` 开启静态服务时，需将 `/account/` 映射到构建目录才能使用课程。
 
 ## 归档题库与历史部署记录
 

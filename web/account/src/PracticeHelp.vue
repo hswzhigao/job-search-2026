@@ -3,7 +3,7 @@ import {computed, nextTick, ref, watch} from 'vue';
 import {MessageCircleQuestion, X} from '@lucide/vue';
 import {workspaceRequest} from './workspace-api.js';
 import {guides} from './practice-help.js';
-import {lessons} from './practice-lessons.js';
+import lessons from './practice-lessons.json';
 
 const props=defineProps({number:Number, stage:Number, threads:Object, project:Boolean, quiz:Object});
 const emit=defineEmits(['openProject']);

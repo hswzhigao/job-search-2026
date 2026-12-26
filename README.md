@@ -41,7 +41,7 @@
 
 ### 每日练习与错题订正
 
-每天 12 道单选题，21 天共 [252 道题、84 个考点](web/account/src/quiz-bank.js)。每个考点分别练基础辨析、代码与推演、场景排障。可以先做一组 4 题，点题号回看或切换组别。选择后显示答案、理由、解题提示和知识点，可听讲解或带着本题和自己的选项追问助教。基础解析无需配置模型。
+每天 12 道单选题，21 天共 [252 道题、84 个考点](web/account/src/quiz-bank.json)。每个考点分别练基础辨析、代码与推演、场景排障。可以先做一组 4 题，点题号回看或切换组别。选择后显示答案、理由、解题提示和知识点，可听讲解或带着本题和自己的选项追问助教。基础解析无需配置模型。
 
 当天错题可以单独重做。从第 2 天起，可从第 1 天到当天抽 12 题混练，优先抽各天未订正的题。每日练习、混练共用每题的首次作答记录和最新订正状态。成绩按账号保存在当前浏览器，独立于项目实操进度和最后的换题复测。
 
@@ -89,7 +89,7 @@ FDE（Forward Deployed Engineer，前线部署工程师）通常围绕客户的�
 
 | 层 | 技术 | 负责的工作 |
 | --- | --- | --- |
-| 前端 | Vue 3、Composition API、Vite | 登录、个人工作台、模拟面试及附件编辑。课程和播客由静态网页提供 |
+| 前端 | Vue 3、Composition API、Vite | 登录、工作台、模拟面试、附件编辑、Java 研修和 Agent 训练。播客和部分专题保留静态页面 |
 | 网关 | Nginx、HTTPS | 页面会话校验、静态资源和 API 反向代理 |
 | API 与存储 | Python、FastAPI、Pydantic、SQLAlchemy、MySQL | 账号资料、会话所有权、输入校验和版本冲突检测 |
 | 登录 | Argon2id、Google OpenID Connect、会话 Cookie | 本站密码与图片验证码登录，Google 首次授权自动建站内账号 |
@@ -112,7 +112,11 @@ flowchart LR
     B["求职者"] --> N["Nginx · HTTPS 与受保护页面鉴权"]
     N --> A["Vue 3 工作台 · 简历、JD、资料库、账号与模型"]
     N --> I["Vue 3 模拟面试"]
-    N --> W["课程与个人笔记"]
+    N --> W["Vue 3 · Java 研修与 Agent 训练"]
+    N --> Notes["个人笔记"]
+    Notes --> Nav
+    W --> Courses["JSON 课文、实验和题库"]
+    W --> Progress[("浏览器本地进度 · 按账号区分")]
     A --> Nav["共享导航与同源 API"]
     I --> Nav
     W --> Nav
@@ -306,7 +310,8 @@ sequenceDiagram
 | --- | --- |
 | [docs/architecture/](docs/architecture/) | 账号、简历、模型与 Agent 协作设计 |
 | [web/account/](web/account/) | Vue 3 登录、账号资料和工作台 |
-| [web/](web/) | 课程、专题和静态交互 |
+| [web/account/src/courses/](web/account/src/courses/) | Java 后端研修、七天进阶训练的 Vue 组件、计时与验收 |
+| [web/](web/) | 课程入口、专题、播客和静态交互 |
 | [web/java-ai-review/](web/java-ai-review/) · [web/java-podcast/](web/java-podcast/) | Java 题库、术语、播客和讲义 |
 | [web/mock-interview/](web/mock-interview/) · [server/](server/) | 模拟面试界面、模型接口、数据存储和测试 |
 | `self-test/` | 课程题库与逐题讲解 |

@@ -1,7 +1,7 @@
 <script setup>
 import {computed, nextTick, onMounted, reactive, ref, watch} from 'vue';
 import {ArrowRight, Check, Play, RotateCcw, Volume2, FlaskConical} from '@lucide/vue';
-import {lessons} from './practice-lessons.js';
+import lessons from './practice-lessons.json';
 import {workspaceRequest} from './workspace-api.js';
 import {attachWorkspaceListening} from '../../shared/workspace-listening.js';
 import PracticeHelp from './PracticeHelp.vue';
