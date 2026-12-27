@@ -26,7 +26,8 @@ from sqlalchemy import DateTime, ForeignKey, String, delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from .accounts import ProfileEdits
+from .activity import record
+from .accounts import ProfileEdits, email_in_use
 from .accounts import LOOPBACK, UserAccount, add_session, respond, utcnow
 from .db import Base, get_db
 
@@ -241,7 +242,11 @@ def username_base(profile):
     return username
 
 
-def get_or_create_user(db, profile):
+class EmailConflict(Exception):
+    pass
+
+
+def get_or_create_user(db, profile, request=None):
     identity = (GOOGLE_ISSUER, profile.subject)
     base = username_base(profile)
     for attempt in range(5):
@@ -259,7 +264,12 @@ def get_or_create_user(db, profile):
             user.username = username
         if profile.display_name and not (edits and edits.display_name):
             user.display_name = profile.display_name
-        if profile.email and not (edits and edits.email):
+        sync_email = profile.email and not (edits and edits.email)
+        # A previously linked subject keeps access, even if its current address
+        # belongs to another local account. Never move that address or merge users.
+        if linked and sync_email and email_in_use(db, profile.email, user.id):
+            sync_email = False
+        if sync_email:
             user.email = profile.email
             user.email_verified = profile.email_verified
         try:
@@ -267,9 +277,17 @@ def get_or_create_user(db, profile):
             if linked is None:
                 db.add(ExternalIdentity(issuer=GOOGLE_ISSUER, subject=profile.subject, user_id=user.id))
                 db.flush()
+            if request is not None:
+                record(db, request, user, "register" if linked is None else "login", "Google")
             return user
         except IntegrityError:
             db.rollback()
+            # A concurrent callback for the same subject may already have created its binding.
+            winner = db.get(ExternalIdentity, identity)
+            if sync_email and email_in_use(db, profile.email, winner.user_id if winner else None):
+                if winner and attempt < 4:
+                    continue
+                raise EmailConflict from None
             if attempt == 4:
                 raise
 
@@ -297,7 +315,10 @@ def google_callback(request: Request, state: str = "", code: str = "", error: st
     except (ValueError, TypeError, AttributeError):
         return finish(request, "invalid")
 
-    user = get_or_create_user(db, profile)
+    try:
+        user = get_or_create_user(db, profile, request)
+    except EmailConflict:
+        return finish(request, "email_taken")
     token = add_session(db, user, request)
     db.commit()
     response = finish(request)

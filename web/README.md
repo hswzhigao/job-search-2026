@@ -9,6 +9,7 @@ npm --prefix web/account run build
 npm --prefix web/mock-interview run build
 node --test web/account/test-resume-check.mjs
 node web/account/test-quiz.mjs
+node web/test_access.cjs
 node web/test_courses.cjs
 node web/test_practice.cjs
 node web/test_workspace_journey.cjs

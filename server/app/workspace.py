@@ -2,11 +2,12 @@
 
 import os
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .accounts import public_user, workspace_account
+from .activity import PAGES, is_admin, record
 from .db import get_db
 from .interview import scoped_interviews, session_fields
 from .models import InterviewSession
@@ -32,7 +33,15 @@ def verify_ai_learning(user=Depends(workspace_account)):
 
 
 @router.get("/navigation")
-def navigation(response: Response, user=Depends(workspace_account)):
+def navigation(request: Request, response: Response, user=Depends(workspace_account), db: Session=Depends(get_db)):
+    page = request.headers.get("x-workspace-page")
+    if page and page != "admin":
+        record(db, request, user, "visit", page if page in PAGES else "workspace")
+        db.commit()
+    return workspace_modules(response, user)
+
+
+def workspace_modules(response, user):
     response.headers["Cache-Control"] = "no-store"
     modules = [
         {"id":"resumes", "title":"简历管理", "description":"上传、编辑和改写简历，保留版本并在面试中复用。", "href":"/?view=resumes"},
@@ -46,6 +55,8 @@ def navigation(response: Response, user=Depends(workspace_account)):
         {"id":"java", "title":"Java 后端研修", "description":"12 课覆盖 JVM、Spring、数据库、消息与 AI 集成。", "href":"/java-learning/", "total":12, "unit":"课"},
         {"id":"account", "title":"账号设置", "description":"修改用户名、昵称和联系邮箱。", "href":"/account/?view=profile"},
     ]
+    if is_admin(user):
+        modules.append({"id":"admin", "title":"访问统计", "description":"查看访问、登录与注册记录。", "href":"/?view=admin"})
     if can_read_ai_learning(user):
         modules.append({"id":"ai-application", "title":"AI 应用逐题讲解",
                         "description":"31 道题的原理、口语回答和追问，可逐题听学。",
@@ -54,7 +65,10 @@ def navigation(response: Response, user=Depends(workspace_account)):
 
 
 @router.get("/home")
-def workspace_home(response: Response, user=Depends(workspace_account), db: Session = Depends(get_db)):
+def workspace_home(request: Request, response: Response, user=Depends(workspace_account), db: Session = Depends(get_db)):
+    if request.headers.get("x-workspace-page") == "home":
+        record(db, request, user, "visit", "home")
+        db.commit()
     resumes = db.scalars(select(Resume).where(Resume.user_id == user.id)
                          .order_by(Resume.updated_at.desc(), Resume.id.desc()).limit(5))
     recent_resumes = [resume_summary(row) for row in resumes]
@@ -64,5 +78,5 @@ def workspace_home(response: Response, user=Depends(workspace_account), db: Sess
         InterviewSession.created_at.desc(), InterviewSession.id.desc(),
     ).limit(6))
     count = db.scalar(scoped_interviews(select(func.count()).select_from(InterviewSession), user))
-    return {**navigation(response, user), "recent_resumes": recent_resumes, "interview_count": count,
+    return {**workspace_modules(response, user), "recent_resumes": recent_resumes, "interview_count": count,
             "recent_interviews":[session_fields(row) for row in recent]}

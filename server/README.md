@@ -113,15 +113,27 @@ Nginx 为 `/api/listen` 配置与 `/api/tech-notes` 同样的 Basic Auth，覆�
 
 模拟面试使用 `/api/workspace/interviews`。新面试在创建事务中记录账号所有权，后端按账号过滤列表、详情和操作。旧面试和私人资料保留在原有鉴权保护的归档入口，在线迁移时须先把原首页和模拟面试页面分别归档到 `/legacy-home.html` 和 `/legacy-mock-interview/`。
 
+### 访问统计
+
+- 在服务端配置 `WORKSPACE_SUPERADMIN_ID` 为经核对的一个 `user_account.id`，重启服务。留空即关闭，修改注册名和联系邮箱不授予权限。不要在源码中保存管理员个人信息。
+- 管理员从账号菜单进入 `/?view=admin`。只读接口 `GET /api/workspace/admin/activity` 校验本站会话和管理员 ID，按北京时间统计。注册后自动登录只记录注册，新增账号数按用户表统计。注册账号页展示账号名、登录方式、注册时间和最近活动，不含邮箱及用户正文。
+- 由页面初始化请求发送 `X-Workspace-Page` 标记。服务端只记录预设页面类别、会话账号、时间、IP、粗略设备类型；页面标记和浏览器特征只作统计。访客关闭脚本、重复刷新和自动请求都会影响计数。独立 IP 不等于人数，不按 IP 反推身份。
+- 本机 Nginx 直连 Uvicorn 时，在 `/api/account/`、`/auth/google/`、`/api/workspace/` 均设置 `proxy_set_header X-Forwarded-For $remote_addr;`，由代理覆盖外部同名头。应用仅监听回环，保持 Uvicorn 只信任回环代理。上游另有 CDN 时需按其可信来源校正地址。
+- 明细表 `site_activity` 在启动时创建。在与服务相同的环境下从 `server/` 每日调度下列命令，清理 30 天前的记录。Nginx 独立日志按其轮转配置保留。
+
+```bash
+python -c 'from app.db import SessionLocal; from app.accounts import UserAccount; from app.activity import purge; purge(SessionLocal())'
+```
+
 ### Google 登录
 
-升级已有账号数据库时，在发布新代码前从 `server/` 使用生产环境数据库配置运行以下迁移。迁移只添加可空的 `display_name`、`email` 和默认未验证的 `email_verified`。新库由服务启动时创建。
+升级已有账号数据库时，在发布新代码前从 `server/` 使用生产环境数据库配置运行以下迁移。迁移补齐资料字段，将邮箱去除首尾空格并转小写，空值转为 NULL，建立唯一索引。发现重复时中止，需核对归属后再运行。新库由服务启动时创建。
 
 ```bash
 python -m app.account_profile_migration
 ```
 
-Google 已验证邮箱的前缀归一化为站内用户名，冲突追加后缀。既有 Google 账号下次授权会补齐资料，并可将早期自动分配的用户名替换为该前缀。后续邮箱变更只更新邮箱资料，既有站内用户名和账号 ID 保持稳定。`GET /api/account/me` 通过会话返回本人的邮箱与验证状态。
+本地注册要求联系邮箱。账号资料可以修改或清空联系邮箱，手动填写的邮箱为未验证，不作为登录凭据。首次 Google 登录与已有邮箱冲突会提示改用原账号，不按邮箱自动合并。已绑定的 Google 身份如遇新邮箱冲突，保留原联系方式。Google 已验证邮箱的前缀归一化为站内用户名，冲突追加后缀。既有 Google 账号下次授权会补齐资料，并可将早期自动分配的用户名替换为该前缀。后续邮箱变更只更新邮箱资料，既有站内用户名和账号 ID 保持稳定。`GET /api/account/me` 通过会话返回本人的邮箱与验证状态。
 
 在 Google Auth Platform 创建 **Web application** 客户端，登记精确回调 `https://jobsearch.hhao1121.cn/auth/google/callback`。服务端读取 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` 与 `GOOGLE_REDIRECT_URI`，申请 `openid email profile`。测试模式需在 Google 控制台添加测试账号。Nginx 将 `/auth/google/` 代理给 FastAPI，并关闭这段路径的查询访问日志。[Google Web OAuth 指南](https://developers.google.com/identity/protocols/oauth2/web-server)
 

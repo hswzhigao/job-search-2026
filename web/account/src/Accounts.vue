@@ -53,6 +53,7 @@ const mode = ref('login');
 const busy = ref(true);
 const user = ref(null);
 const username = ref('');
+const signupEmail = ref('');
 const password = ref('');
 const confirmation = ref('');
 const message = ref('');
@@ -73,7 +74,7 @@ function status(text = '', failed = false) {
 async function call(action, body) {
   const response = await fetch('/api/account/' + action, {
     method:body === undefined ? 'GET' : 'POST',
-    ...(body === undefined ? {} : {
+    ...(body === undefined ? {headers:{'X-Workspace-Page':'account'}} : {
       headers:{'Content-Type':'application/json','X-Account-Request':'1'},
       body:JSON.stringify(body),
     }),
@@ -135,6 +136,7 @@ async function submit() {
   try {
     user.value = await call(mode.value, {
       username:username.value.trim(), password:password.value,
+      ...(register.value ? {email:signupEmail.value.trim()} : {}),
       captcha_id:captchaId.value, captcha_code:captchaAnswer.value.trim(),
     });
     clearCaptcha();
@@ -154,6 +156,7 @@ onMounted(async () => {
   const googleStatus = url.searchParams.get('google');
   if (googleStatus) {
     const messages = new Map([
+      ['email_taken', '该邮箱已有本站账号，请使用原登录方式。系统不会自动合并账号。'],
       ['cancelled', 'Google 登录已取消。'],
       ['invalid', '这次 Google 登录已失效，请重新开始。'],
       ['unavailable', 'Google 登录服务暂时无法连接，请稍后重试或使用本站账号。'],
@@ -171,15 +174,16 @@ onMounted(async () => {
       window.addEventListener('beforeunload',confirmLeave);
       window.addEventListener('workspace:beforelogout',confirmLeave);
       window.addEventListener('workspace:logout',unprotect);
-      await loadContext();
+      await loadContext('profile');
     }
   }
   catch (e) {
     if (e.status !== 401) status(e.message, true);
   } finally {
     checking.value = false;
-    if (!user.value) await refreshCaptcha();
     busy.value = false;
+    // Allow choosing registration while the image loads. Submit still requires the challenge.
+    if (!user.value) await refreshCaptcha();
   }
 });
 onUnmounted(unprotect);
@@ -227,7 +231,7 @@ onUnmounted(clearCaptcha);
             <div>
               <div class="mail-field"><Mail/><input id="contact" type="email" v-model.trim="profile.email" maxlength="254" autocomplete="email"
                 :aria-invalid="!!problems.email" aria-describedby="email-tip" placeholder="name@example.com" :disabled="busy"></div>
-              <small id="email-tip" :class="{invalid:problems.email}">{{ problems.email || ((profile.email ? (user.email_verified && user.email === profile.email ? '已验证。' : '未验证。') : '') + '修改联系邮箱不会更换 Google 登录账号。') }}</small>
+              <small id="email-tip" :class="{invalid:problems.email}">{{ problems.email || ((profile.email ? (user.email_verified && user.email === profile.email ? '已验证。' : '未验证。') : '') + '一个邮箱只能绑定一个账号。修改联系邮箱不会更换 Google 登录账号。') }}</small>
             </div>
           </div>
           <footer class="studio-actions">
@@ -256,6 +260,12 @@ onUnmounted(clearCaptcha);
             pattern="[A-Za-z0-9_\-]{3,32}" maxlength="32" autocapitalize="none" spellcheck="false" required
             :aria-describedby="register ? 'username-hint' : undefined" :disabled="busy">
           <small v-if="register" id="username-hint">3–32 个英文字母、数字、下划线或短横线。</small>
+          <template v-if="register">
+            <label for="signup-email">联系邮箱</label>
+            <input id="signup-email" v-model.trim="signupEmail" name="email" type="email" maxlength="254"
+              autocomplete="email" placeholder="name@example.com" :disabled="busy" required>
+            <small>同一邮箱只能绑定一个账号。已有账号请用原方式登录。</small>
+          </template>
           <label for="password">密码</label>
           <input :key="mode" id="password" v-model="password" name="password" type="password"
             :autocomplete="register ? 'new-password' : 'current-password'" :minlength="register ? 6 : 1"
@@ -280,6 +290,7 @@ onUnmounted(clearCaptcha);
           <button class="primary" type="submit" :disabled="busy || !captchaId">{{ register ? '注册并登录' : '登录' }}</button>
         </form>
         <a class="google-login" href="/auth/google/start">使用 Google 登录</a>
+      <small class="privacy-note">为统计访问和保障账号安全，本站记录访问时间、页面、IP 和设备类型。登录后关联账号，访问明细保留 30 天，仅管理员可见。</small>
       <p v-if="message" class="status" :data-error="error" role="status">{{ message }}</p>
     </div>
   </section>

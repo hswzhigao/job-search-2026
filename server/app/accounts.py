@@ -18,8 +18,9 @@ from PIL import Image, ImageDraw, ImageFont
 from pydantic import BaseModel, StringConstraints
 from sqlalchemy import DateTime, ForeignKey, String, delete, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Mapped, Session, mapped_column
+from sqlalchemy.orm import Mapped, Session, mapped_column, validates
 
+from .activity import record
 from .config import settings
 from .db import Base, get_db
 
@@ -43,10 +44,26 @@ class UserAccount(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     username: Mapped[str] = mapped_column(String(32), unique=True)
     display_name: Mapped[str | None] = mapped_column(String(120))
-    email: Mapped[str | None] = mapped_column(String(254))
+    email: Mapped[str | None] = mapped_column(String(254), unique=True)
     email_verified: Mapped[bool] = mapped_column(default=False, server_default="0")
     password_hash: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    @validates("email")
+    def normalize_email(self, _, value):
+        return (value or "").strip().lower() or None
+
+
+def email_in_use(db, email, exclude=None):
+    if not email:
+        return False
+    query = select(UserAccount.id).where(UserAccount.email == email.strip().lower())
+    if exclude:
+        query = query.where(UserAccount.id != exclude)
+    return db.scalar(query) is not None
+
+
+EMAIL_TAKEN = "该邮箱已被使用，请使用原账号登录或更换邮箱。"
 
 
 class ProfileEdits(Base):
@@ -84,6 +101,8 @@ class Credentials(BaseModel):
 
 
 class Registration(Credentials):
+    email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=254,
+                                           pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
     password: Annotated[str, StringConstraints(min_length=6, max_length=128)]
 
 
@@ -97,7 +116,7 @@ class AccountRoute(APIRoute):
             except RequestValidationError:
                 if request.url.path.endswith("/profile"):
                     raise HTTPException(422, "请检查用户名、昵称长度和邮箱格式。") from None
-                raise HTTPException(422, "请检查用户名、密码和图片验证码的格式。", headers={"Cache-Control": "no-store"}) from None
+                raise HTTPException(422, "请检查用户名、注册邮箱、密码和图片验证码的格式。", headers={"Cache-Control": "no-store"}) from None
 
         return without_invalid_input
 
@@ -221,16 +240,19 @@ def register(body: Registration, request: Request, response: Response, db: Sessi
         password_hash = PASSWORDS.hash(body.password)
     finally:
         HASH_SLOTS.release()
-    user = UserAccount(id=str(uuid4()), username=username, password_hash=password_hash)
+    user = UserAccount(id=str(uuid4()), username=username, email=body.email, password_hash=password_hash)
     db.add(user)
     try:
         db.flush()
+        record(db, request, user, "register", "账号密码")
         token = add_session(db, user, request)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
         if db.scalar(select(UserAccount.id).where(UserAccount.username == username)):
             raise HTTPException(409, "这个用户名已被使用，请换一个。") from exc
+        if email_in_use(db, body.email):
+            raise HTTPException(409, EMAIL_TAKEN) from None
         raise
     return respond(response, user, request, token)
 
@@ -252,6 +274,7 @@ def login(body: Credentials, request: Request, response: Response, db: Session =
         HASH_SLOTS.release()
     if not valid or not password_hash or user.password_hash != password_hash:
         raise invalid_credentials()
+    record(db, request, user, "login", "账号密码")
     token = add_session(db, user, request)
     db.commit()
     return respond(response, user, request, token)
@@ -288,6 +311,8 @@ def update_profile(body: ProfileInput, response: Response, user=Depends(workspac
                    db: Session = Depends(get_db)):
     if body.account_id != user.id:
         raise HTTPException(409, "登录账号已切换，请刷新。")
+    if email_in_use(db, body.email, user.id):
+        raise HTTPException(409, EMAIL_TAKEN)
     edits = db.get(ProfileEdits, user.id) or ProfileEdits(user_id=user.id)
     if user.username != body.username.lower():
         user.username = body.username.lower()
@@ -295,7 +320,7 @@ def update_profile(body: ProfileInput, response: Response, user=Depends(workspac
     if user.display_name != (body.display_name or None):
         user.display_name = body.display_name or None
         edits.display_name = True
-    if user.email != (body.email or None):
+    if user.email != (body.email.lower() or None):
         user.email = body.email or None
         user.email_verified = False
         edits.email = True
@@ -304,13 +329,22 @@ def update_profile(body: ProfileInput, response: Response, user=Depends(workspac
         db.commit()
     except IntegrityError:
         db.rollback()
+        if email_in_use(db, body.email, body.account_id):
+            raise HTTPException(409, EMAIL_TAKEN) from None
         raise HTTPException(409, "用户名已被使用，请换一个或刷新后重试。") from None
     response.headers["Cache-Control"] = "no-store"
     return account_profile(user)
 
 
 @router.get("/me")
-def current_user(response: Response, user: UserAccount = Depends(require_account)):
+def current_user(request: Request, response: Response, db: Session = Depends(get_db)):
+    try:
+        user = require_account(request, db)
+    except HTTPException as exc:
+        if exc.status_code == 401 and request.headers.get("x-workspace-page") == "account":
+            record(db, request, None, "visit", "account")
+            db.commit()
+        raise
     response.headers["Cache-Control"] = "no-store"
     return account_profile(user)
 

@@ -60,7 +60,7 @@ def test_google_state_is_browser_bound_and_identity_survives_relogin(client, mon
         original = owner.get("/api/account/me").json()
         assert original["username"] == "example-person"
         assert original["display_name"] == "李同学"
-        assert original["email"] == "Example.Person@example.com"
+        assert original["email"] == "example.person@example.com"
         assert original["email_verified"] is True
         assert "email" not in owner.get("/api/workspace/home").json()["user"]
         assert owner.get("/api/interviews").status_code == 401
@@ -135,14 +135,16 @@ def test_google_profile_repairs_legacy_username_and_respects_collisions(client, 
     db.add(ExternalIdentity(issuer=GOOGLE_ISSUER, subject="old-google", user_id=legacy.id))
     db.commit()
 
-    profile = GoogleProfile("old-google", "同学", "applicant@example.com", True)
+    profile = GoogleProfile("old-google", "同学", "applicant@other.org", True)
     user = google_login.get_or_create_user(db, profile)
     db.commit()
     assert user.id == legacy.id
     assert user.username.startswith("applicant-")
-    assert user.email == local.email
+    assert user.email == "applicant@other.org"
     assert db.get(UserAccount, local.id).username == "applicant"
 
+    conflict = google_login.get_or_create_user(db, GoogleProfile("old-google", "同学", "APPLICANT@example.com", True))
+    assert conflict.id == legacy.id and conflict.email == "applicant@other.org"
     updated = google_login.get_or_create_user(db, GoogleProfile("old-google"))
     assert updated.username == user.username
     assert updated.email == profile.email

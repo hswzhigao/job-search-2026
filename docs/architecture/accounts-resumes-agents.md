@@ -50,8 +50,12 @@ flowchart LR
 ### Google 注册与登录
 
 - Google OIDC 走 FastAPI 授权码流程，申请 `openid email profile`，验证一次性 `state`、浏览器绑定、PKCE、`nonce`、签发方、受众及有效期。`account_external_identity` 以 `issuer + sub` 绑定内部 `user_id`。首次登录优先用已验证邮箱前缀生成站内用户名，重名时追加后缀。旧的自动生成用户名在有效资料到来时更新，账号 ID 保持稳定。[Google OIDC](https://developers.google.com/identity/openid-connect/openid-connect)
-- `user_account` 保存 `username`、`display_name`、`email`、`email_verified` 与创建时间。账号设置只向本人返回邮箱。资料缺失时保留已有值，邮箱变化仍通过 `issuer + sub` 找回账号。已有数据库通过独立迁移添加这三个资料字段。
+- `user_account` 保存 `username`、`display_name`、`email`、`email_verified` 与创建时间。账号设置只向本人返回邮箱。资料缺失时保留已有值，邮箱变化仍通过 `issuer + sub` 找回账号。已有数据库通过独立迁移添加资料字段和邮箱唯一索引。注册、绑定和修改统一对邮箱去除首尾空格并转小写，冲突时不自动合并账号。
 - 浏览器持有本站 `HttpOnly`、`Secure`、`SameSite=Lax` Cookie，`user_login_session` 保存会话摘要和到期时间，退出吊销会话。写操作还校验同源请求。设备管理、自助删除账号与 Google Drive/Docs 文件授权属于后续能力。
+
+### 访问统计权限
+
+`WORKSPACE_SUPERADMIN_ID` 对应唯一的站内账号 ID，默认关闭。导航与后台接口分别检查权限。访问事件通过已认证会话关联账号，未登录访问不关联用户。只读统计接口提供分页的账号名单和访问事件，不开放其他账号的业务内容。统计明细每天清理，保留最近 30 天。
 
 ### 所有权与迁移
 

@@ -8,7 +8,7 @@ from app.accounts import AccountCaptcha, UserAccount, UserSession, utcnow
 
 SITE = "https://testserver"
 WEB = {"Origin": SITE, "X-Account-Request": "1"}
-BODY = {"username": "Applicant-1", "password": "Ab1234"}
+BODY = {"email":"candidate@example.org", "username": "Applicant-1", "password": "Ab1234"}
 CODE = "ADV27"
 
 
@@ -34,7 +34,7 @@ def test_registration_login_logout_and_separate_accounts(client, db, monkeypatch
         token = first.cookies["__Host-jobsearch_session"]
         assert first.get("/api/account/me").json() == created.json()
 
-        another = second.post("/api/account/register", json={**BODY, **challenge(second), "username": "Applicant-2"}, headers=WEB)
+        another = second.post("/api/account/register", json={**BODY, **challenge(second), "username": "Applicant-2", "email":"other@example.org"}, headers=WEB)
         assert another.status_code == 201
         assert second.get("/api/account/me").json()["id"] != created.json()["id"]
         assert first.get("/api/interviews").status_code == 401

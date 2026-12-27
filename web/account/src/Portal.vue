@@ -5,6 +5,7 @@ import Navigation from './Navigation.vue';
 import {context, modules, loadContext} from './portal.js';
 
 const views = {
+  admin:defineAsyncComponent(() => import('./AccessDashboard.vue')),
   home:defineAsyncComponent(() => import('./Workspace.vue')),
   model:defineAsyncComponent(() => import('./ModelSettings.vue')),
   resumes:defineAsyncComponent(() => import('./ResumeLibrary.vue')),
@@ -19,7 +20,7 @@ const error = ref('');
 onMounted(async () => {
   if (accountPage) return;
   try {
-    await loadContext(view === 'home');
+    await loadContext(view);
     document.title = (modules.value[view]?.title || '工作台') + ' · 求职研习';
   } catch (e) {
     error.value = e.message;

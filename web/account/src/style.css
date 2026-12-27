@@ -177,3 +177,4 @@ body.academy .account-shell {border-radius:22px;box-shadow:0 16px 50px #2141390b
 .seeker-list span {overflow-wrap:anywhere}
 .seeker-list small {display:block}
 .seeker-list button {flex:none}
+.account-card .privacy-note {display:block; margin-top:1rem; color:#536766; font-size:12px; line-height:1.65}

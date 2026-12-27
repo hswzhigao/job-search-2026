@@ -9,8 +9,8 @@ export const courses = computed(() =>
   ['agent', 'java', 'ai-application', 'knowledge', 'library'].map(id => modules.value[id]).filter(Boolean)
 );
 
-export async function loadContext(home = false) {
-  context.value = await workspaceRequest(home ? '/home' : '/navigation');
+export async function loadContext(page = 'workspace') {
+  context.value = await workspaceRequest(page === 'home' ? '/home' : '/navigation', 'GET', undefined, {'X-Workspace-Page':page});
 }
 
 export function courseProgress(course) {

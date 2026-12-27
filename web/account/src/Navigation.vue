@@ -1,7 +1,7 @@
 <script setup>
 import { clearBriefs } from '../../shared/match-brief.js';
 import {ref, onMounted, onUnmounted, computed} from 'vue';
-import {Send, ChevronDown, Menu, X, Settings2, UserRound, LogOut} from '@lucide/vue';
+import {Send, ChevronDown, Menu, X, ChartColumn, Settings2, UserRound, LogOut} from '@lucide/vue';
 import {modules, context, courses} from './portal.js';
 
 const props = defineProps({active:String});
@@ -56,6 +56,7 @@ async function logout() {
             <b>{{ name.slice(0,1).toUpperCase() }}</b><span>{{ name }}</span><ChevronDown :size="15"/>
           </button>
           <div v-if="panel==='user'" class="js-pop">
+            <a v-if="modules.admin" :href="modules.admin.href"><ChartColumn :size="17"/>访问统计</a>
             <a v-if="modules.account" :href="modules.account.href"><UserRound :size="17"/>账号设置</a>
             <a v-if="modules.model" :href="modules.model.href"><Settings2 :size="17"/>模型与额度</a>
             <button @click="logout"><LogOut :size="17"/>退出登录</button>

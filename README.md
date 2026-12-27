@@ -200,11 +200,15 @@ flowchart TD
     Verify --> Lookup["以 issuer + sub 查找绑定账号"]
     Lookup --> Profile["创建或更新用户资料 · 保持内部用户 ID"]
     Password --> Cookie["签发本站会话 Cookie"]
+    Home --> Role{"内部 ID 是否为超级管理员？"}
+    Role -->|是| Stats["只读访问统计 · 注册账号与登录记录"]
     Profile --> Cookie
     Cookie --> Home
 ```
 
 Google 登录优先用已验证邮箱的 `@` 前缀生成站内用户名。重名时添加后缀，邮箱前缀不可用时生成兜底用户名。姓名或昵称、邮箱和邮箱验证状态保存在用户表，登录后可在账号设置查看。面试数据继续关联内部用户 ID。Google 账号用签发方和 `sub` 识别，邮箱变更后的登录仍关联同一账号。[Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+
+本地注册需填写邮箱，个人资料和 Google 登录使用相同的邮箱唯一约束。发生冲突时不会自动合并账号。超级管理员通过账号菜单进入“访问统计”，按北京时间查看访问、注册与成功登录记录。统计仅展示账号与访问元数据，简历、笔记和模拟面试仍按账号隔离。[配置与迁移](server/README.md#访问统计)
 
 ## 学习流程
 

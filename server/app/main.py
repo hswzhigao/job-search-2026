@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import llm, schemas, sync as syncmod, tts as ttsmod
+from .admin import router as admin_router
 from .accounts import router as accounts_router
 from .google_login import router as google_login_router
 from .workspace import router as workspace_router
@@ -55,6 +56,7 @@ def require_token(x_token: str = Header(default="")):
 
 
 app.include_router(accounts_router)
+app.include_router(admin_router)
 app.include_router(google_login_router)
 app.include_router(build_notes_router(require_token))
 app.include_router(build_notes_router(note_owner, personal=True))
