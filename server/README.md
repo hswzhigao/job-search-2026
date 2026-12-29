@@ -146,7 +146,9 @@ python -m app.account_profile_migration
 
 `GET/PUT/DELETE /api/workspace/model` 管理当前账号的 OpenAI 兼容模型，`POST /api/workspace/model/test` 只发送连接测试文字。部署时设置单独的 Fernet 密钥 `MODEL_PROFILE_ENCRYPTION_KEY`，同一部署的各实例使用同一密钥。迁移或恢复数据库时同时保留该密钥。地址使用公网 HTTPS 443，禁止重定向，按解析 IP 建连并按原始域名校验 TLS。
 
-`/api/workspace/resumes` 管理当前账号的资料、原始文件、文字版本和改写草稿。`/api/workspace/resume-quota` 管理额度。选用简历时，模拟面试保存当时的文字快照。个人模型和简历新增表由服务启动创建。
+`/api/workspace/resumes` 管理当前账号的资料、原始文件和文字版本。`/api/workspace/resume-quota` 管理额度。选用简历时，模拟面试保存当时的文字快照。个人模型和简历新增表由服务启动创建。
+
+`POST /api/workspace/resumes/{id}/rewrite` 传入 `review: true` 后返回 `edits` 和过滤数量 `skipped`。每条包含原文、替换文本、理由及在去除首尾空白的正文中的 Python 字符偏移。客户端按唯一原文定位。服务端过滤重复定位、重叠和部分数字变化，无法验证全部事实。空建议返回空列表，格式错误或全部建议校验失败返回 502。生成不写库，用户确认后沿用带 revision 的 PUT 保存。省略 review 时兼容旧客户端的全文草稿响应。
 
 `/api/workspace/listen/tracks` 生成账号专属的连续 MP3。任务和音频读取均校验归属。Edge TTS、FFmpeg 和原生播放器组成播放链路。安装站点的 Nginx 工作台配置后，课程可加载共享播放器，旧的站主音频入口保持独立。
 

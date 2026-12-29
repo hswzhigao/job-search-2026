@@ -142,3 +142,26 @@ def test_multiple_models_and_stable_selection(db, client, monkeypatch):
         assert len(a.get(path).json())==2
         assert len(b.get(ROOT+"/providers").json())==1
         assert a.get(path).json()[0]["default"]
+
+
+def test_review_filters_unanchored_overlapping_and_numeric_changes():
+    import json
+    pairs = [("负责维护", "维护"), ("维护", "维护服务"), ("不存在", "新增"),
+             ("参与", "协助"), ("处理5人", "处理8人"), ("排查超时问题", "排查超时")]
+    result = resumes.review_edits("参与参与 负责维护 处理5人 排查超时问题", json.dumps({
+        "edits": [dict(before=a, after=b, reason="精简") for a, b in pairs]
+    }))
+    assert [e["after"] for e in result["edits"]] == ["维护", "排查超时"]
+    assert result["skipped"] == 4
+
+
+def test_review_is_read_only(db, client, monkeypatch):
+    with account_client(db, "writer") as user:
+        row = user.post(ROOT+"/resumes", json={"title":"测试", "text":"负责维护"}).json()
+        url = ROOT+"/resumes/"+row["id"]
+        body = dict(provider="mock", revision=1, text="负责维护", instruction="精简", review=True)
+        monkeypatch.setattr(resumes.llm, "chat", lambda *_: "invalid")
+        assert user.post(url+"/rewrite", json=body).status_code == 502
+        monkeypatch.setattr(resumes.llm, "chat", lambda *_: '{"edits":[]}')
+        assert user.post(url+"/rewrite", json=body).json() == {"edits": [], "skipped": 0}
+        assert user.get(url).json()["revision"] == 1

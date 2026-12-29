@@ -18,7 +18,32 @@ const providers = ref([]);
 const record = ref(null);
 const form = reactive({title:'',text:''});
 const rewrite = reactive({instruction:'',template:'',provider:''});
-const candidate = ref('');
+const goals = [
+  ['综合优化','优先改进最影响阅读的内容，写清做了什么、如何做、有什么依据。'],
+  ['突出项目贡献','聚焦项目经历，区分个人动作与团队成果，保留技术取舍和验证方式。'],
+  ['精简表达','删去重复措辞、空泛评价和无意义的开场，保留事实与限定条件。'],
+  ['匹配岗位','针对给定岗位，用简历中已有的经历回应岗位要求，避免堆砌关键词。'],
+];
+const goal = ref(0);
+const candidate = ref(null);
+const generating = ref(false);
+const reviewPanel = ref(null);
+const selected = computed(() => candidate.value?.edits.filter(e => e.use) || []);
+const stale = computed(() => candidate.value && candidate.value.source !== form.text);
+const preview = computed(() => {
+  if (!candidate.value) return '';
+  let cursor = 0, output = '';
+  for (const edit of selected.value) {
+    output += candidate.value.source.slice(cursor,edit.start) + edit.after;
+    cursor = edit.end;
+  }
+  return output + candidate.value.source.slice(cursor);
+});
+const invalid = computed(() => stale.value || !selected.value.length || preview.value.length > 30000
+  || selected.value.some(e => !e.after.trim()) || preview.value === form.text);
+function discard() {
+  if (window.confirm('丢弃本轮建议和手动调整？正文会保留。')) candidate.value = null;
+}
 const busy = ref(false);
 const ready = ref(false);
 const failure = ref(false);
@@ -45,12 +70,12 @@ function closeMore(event) {
 onMounted(() => document.addEventListener('click',closeMore));
 onBeforeUnmount(() => document.removeEventListener('click',closeMore));
 function useChecks(issues) {
-  const request = '请核对以下问题，仅按原文事实修改，不虚构成果、数字或经历。无法确认的内容请标为待核实。\n' + issues.join('\n');
+  const request = '请核对以下问题，仅按原文事实修改，不虚构成果、数字或经历。无法确认的内容只在理由中说明。\n' + issues.join('\n');
   const next = [rewrite.instruction,request].filter(Boolean).join('\n\n');
   panel.value = 'ai';
   if (!rewrite.instruction.includes(request)) {
-    if (next.length <= 5000) rewrite.instruction = next;
-    else window.alert('修改要求已接近 5000 字，请精简后再带入建议。');
+    if (next.length <= 4900) rewrite.instruction = next;
+    else window.alert('修改要求已接近 4900 字，请精简后再带入建议。');
   }
   nextTick(() => suggestions.value?.querySelector('textarea')?.focus());
 }
@@ -59,7 +84,7 @@ function focusText() {
   nextTick(() => editor.value?.querySelector('textarea')?.focus());
 }
 const changed = computed(() => form.title !== (record.value?.selected.title || '') || form.text !== (record.value?.text || ''));
-const dirty = computed(() => changed.value || !!candidate.value);
+const dirty = computed(() => changed.value || !!candidate.value?.edits.length);
 const matchLink = computed(() => '/?view=match&resume=' + encodeURIComponent(record.value.id)
   + '&revision=' + record.value.selected.revision + (brief.value ? '&brief=' + encodeURIComponent(brief.value.token) : ''));
 function protect(event) {
@@ -102,14 +127,15 @@ function rememberSelection() {
   history.replaceState(null,'','/?' + query);
 }
 function resetInstructions() {
+  goal.value = 0;
   brief.value = null;
   rewrite.instruction = rewrite.template = '';
 }
 function useCandidate() {
-  if (changed.value && !window.confirm('载入 AI 草稿将替换编辑区的正文，继续吗？')) return;
+  if (invalid.value) return;
   panel.value = 'edit';
-  form.text = candidate.value;
-  candidate.value = '';
+  form.text = preview.value;
+  candidate.value = null;
   editor.value?.scrollIntoView({block:'start'});
 }
 const pdfVersion = computed(() => record.value
@@ -156,14 +182,14 @@ async function open(id, revision) {
   rememberSelection();
   form.title = record.value.selected.title;
   form.text = record.value.text;
-  candidate.value = '';
+  candidate.value = null;
 }
 function draft() {
   record.value = null;
   panel.value = 'edit';
   resetInstructions();
   rememberSelection();
-  candidate.value = '';
+  candidate.value = null;
   form.title = form.text = '';
 }
 async function reloadProviders() {
@@ -188,9 +214,10 @@ onMounted(() => run(async () => {
       return;
     }
     brief.value = data;
+    goal.value = 3;
     rememberSelection();
     if (providers.value.some(item => item.name === data.provider)) rewrite.provider = data.provider;
-    rewrite.instruction = '请根据以下建议调整简历，仅使用已有事实，缺少数据请标注待核实。\n' + data.edits.join('\n');
+    rewrite.instruction = '请根据以下建议调整简历，仅使用已有事实，缺少数据请在理由中说明。\n' + data.edits.join('\n');
     if (params.get('from') === 'match') {
       panel.value = 'ai';
       await nextTick();
@@ -198,12 +225,13 @@ onMounted(() => run(async () => {
     }
   }
 }));
-function save() {
-  if (candidate.value && !window.confirm('本次只保存编辑区的正文，未载入的 AI 草稿会被丢弃，继续吗？')) return;
+function save(fromReview = false) {
+  if (fromReview && (invalid.value || !form.title.trim())) return;
+  if (!fromReview && candidate.value?.edits.length && !window.confirm('本次只保存编辑区的正文，未载入的 AI 草稿会被丢弃，继续吗？')) return;
   return run(async () => {
     const current = record.value;
     const result = await (current
-      ? workspaceRequest('/resumes/' + current.id,'PUT',{...form,revision:current.revision})
+      ? workspaceRequest('/resumes/' + current.id,'PUT',{...form,text:fromReview ? preview.value : form.text,revision:current.revision})
       : workspaceRequest('/resumes','POST',form));
     search.value = '';
     await open(result.id, result.revision);
@@ -235,16 +263,30 @@ function remove() {
   if (!record.value || !window.confirm('删除这份简历及其所有版本？已开始的面试仍保留当时的材料。')) return;
   return run(async () => {await workspaceRequest('/resumes/' + record.value.id,'DELETE');draft();await loadList();}, '简历已删除。');
 }
-function generate() {
-  if (candidate.value && !window.confirm('重新生成后会替换待确认的草稿，继续吗？')) return;
-  return run(async () => {
+async function generate() {
+  if (lock.value || !form.text.trim()) return;
+  if (candidate.value?.edits.length && !window.confirm('新建议会替换本轮建议和手动调整，继续吗？')) return;
+  generating.value = true;
+  await run(async () => {
+    const source = form.text;
     const result = await workspaceRequest('/resumes/' + record.value.id + '/rewrite','POST',{
-      ...rewrite,text:form.text,revision:record.value.revision,
+      ...rewrite,review:true,text:source,revision:record.value.revision,
+      instruction:[goals[goal.value][1],rewrite.instruction].filter(Boolean).join('\n'),
     });
-    candidate.value = result.draft;
+    // Server offsets count Unicode code points. Locate unique fragments in JS UTF-16 instead.
+    let cursor = 0;
+    if (!Array.isArray(result.edits)) throw new Error("暂时无法逐条审阅，请刷新后重试。");
+    const edits = result.edits.map(edit => {
+      const start = source.indexOf(edit.before);
+      if (start < cursor) throw new Error('正文定位失败，请重新生成。');
+      cursor = start + edit.before.length;
+      return {...edit,start,end:cursor,use:true};
+    });
+    candidate.value = {source,edits,skipped:result.skipped,goal:goals[goal.value][0]};
     await nextTick();
-    suggestions.value?.querySelector('[readonly]')?.focus();
+    reviewPanel.value?.focus();
   });
+  generating.value = false;
 }
 async function readTemplate(event) {
   const file = event.target.files[0];
@@ -330,9 +372,9 @@ function fileVersion() {
         <button v-if="record && hidden" class="plain restore" @click="toggleCheck"><Activity/>显示简历体检</button>
         <div class="cv-tabs" v-if="record">
           <button :aria-pressed="panel==='edit'" @click="panel='edit'"><PenLine/>编辑正文</button>
-          <button :aria-pressed="panel==='ai'" @click="panel='ai'"><Sparkles/>AI 改写{{ candidate ? ' · 有草稿' : '' }}</button>
+          <button :aria-pressed="panel==='ai'" @click="panel='ai'"><Sparkles/>AI 改写{{ candidate?.edits.length ? ' · 有草稿' : '' }}</button>
         </div>
-        <form v-show="panel==='edit'" @submit.prevent="save">
+        <form v-show="panel==='edit'" @submit.prevent="save()">
           <fieldset :disabled="lock">
             <label>简历名称<input v-model.trim="form.title" maxlength="120" placeholder="例如：Java 后端工程师" required></label>
             <label>简历正文<textarea v-model="form.text" rows="13" maxlength="30000" placeholder="粘贴简历内容，或从上方上传文件…" required></textarea></label>
@@ -347,28 +389,80 @@ function fileVersion() {
           <p v-if="brief" class="status">已带入 v{{ brief.revision }} 的 JD 匹配建议，可在下方调整。</p>
           <p v-if="!providers.length">暂无可用模型。<a href="/?view=model" target="_blank" rel="noopener">配置模型 ↗</a> <button type="button" :disabled="busy" @click="run(reloadProviders)">刷新模型列表</button></p>
           <fieldset :disabled="lock || !providers.length">
+            <div class="intent">
+              <h2>这次想改进什么？</h2>
+              <div class="choices"><button v-for="([name],i) in goals" :key="name" type="button" :aria-pressed="goal===i" @click="goal=i">{{ name }}</button></div>
+              <small>{{ goals[goal][1] }}</small>
+            </div>
+            <label>{{ goal===3 ? '目标岗位或 JD' : '补充要求（选填）' }}
+              <textarea v-model.trim="rewrite.instruction" rows="3" maxlength="4900" :required="goal===3" :placeholder="goal===3 ? '粘贴职位要求，或输入岗位名称' : '例如，重点修改支付项目，保留原有技术细节'"></textarea>
+            </label>
             <label>改写模型<select v-model="rewrite.provider" required>
               <option v-for="item in providers" :key="item.name" :value="item.name">{{ item.label || item.name }} · {{ item.model }}</option>
             </select></label>
-            <label>本次修改要求<textarea v-model.trim="rewrite.instruction" rows="4" maxlength="5000" required placeholder="例如，突出项目中的个人贡献和交付结果"></textarea></label>
-            <details class="reference"><summary>添加参考模板（选填）</summary>
-              <textarea aria-label="参考模板" v-model.trim="rewrite.template" rows="4" maxlength="10000" placeholder="粘贴栏目或版式要求"></textarea>
+            <small v-if="rewrite.instruction.length>4900" class="invalid">请将要求精简到 4900 字以内。</small>
+            <details class="reference"><summary>参考写作风格（选填）</summary>
+              <textarea aria-label="参考模板" v-model.trim="rewrite.template" rows="4" maxlength="10000" placeholder="粘贴写作示例，仅参考表达风格"></textarea>
               <label class="file-pick"><Paperclip/>上传模板<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md" @change="readTemplate"></label>
             </details>
-            <footer class="studio-actions"><small>正文、要求与模板将发送给所选模型。</small>
-              <button class="solid" :disabled="!form.text.trim()"><Sparkles/>{{ busy ? '正在处理…' : '生成草稿' }}</button>
+            <footer class="studio-actions"><small>当前正文、要求和参考内容将发送给所选模型。</small>
+              <button class="solid" :disabled="!form.text.trim() || (goal===3 && !rewrite.instruction) || rewrite.instruction.length>4900"><Sparkles/>{{ generating ? '正在分析…' : candidate ? '重新生成' : '生成修改建议' }}</button>
             </footer>
           </fieldset>
-          <template v-if="candidate">
-            <label>待确认草稿<textarea :value="candidate" rows="12" readonly></textarea></label>
-            <footer class="studio-actions">
-              <button type="button" :disabled="lock" @click="candidate=''">丢弃草稿</button>
-              <button type="button" class="solid" :disabled="lock" @click="useCandidate">载入编辑区</button>
-            </footer>
-          </template>
+          <section v-if="candidate" ref="reviewPanel" class="review" tabindex="-1" aria-label="审阅修改">
+            <h2>{{ candidate.goal }} · {{ candidate.edits.length }} 条建议</h2>
+            <div v-if="stale" class="studio-actions">
+              <small>正文已变动，请重新生成，避免覆盖刚才的编辑。</small>
+              <button type="button" :disabled="lock" @click="discard">丢弃旧建议</button>
+            </div>
+            <small v-else-if="!candidate.edits.length">模型没有提出修改。可以补充目标岗位或指定一段经历再试。</small>
+            <template v-else>
+              <small>取消勾选即可保留原文。可直接编辑建议，请核对职责、技术与成果。{{ candidate.skipped ? '已过滤 '+candidate.skipped+' 条未通过检查的建议。' : '' }}</small>
+              <fieldset :disabled="lock">
+                <div class="studio-actions">
+                  <span>已选 {{ selected.length }} / {{ candidate.edits.length }}</span>
+                  <button type="button" class="plain" @click="candidate.edits.forEach(e=>e.use=true)">全选</button>
+                  <button type="button" class="plain" @click="candidate.edits.forEach(e=>e.use=false)">全部取消</button>
+                </div>
+                <article v-for="(edit,i) in candidate.edits" :key="edit.start" :class="{accepted:edit.use}">
+                  <label class="accept"><input type="checkbox" v-model="edit.use">采纳建议 {{ i+1 }}</label>
+                  <small>{{ edit.reason }}</small>
+                  <div class="comparison">
+                    <div>原文<p>{{ edit.before }}</p></div>
+                    <label>改写后<textarea v-model="edit.after" :disabled="!edit.use" :rows="Math.min(10,Math.max(3,Math.ceil(edit.after.length/19)))"></textarea></label>
+                  </div>
+                </article>
+                <details class="reference"><summary>预览合并后的全文 · {{ preview.length }} 字</summary><pre>{{ preview }}</pre></details>
+                <small v-if="preview.length>30000 || selected.some(e=>!e.after.trim())" class="invalid">改文不能为空，全文最多 30,000 字。</small>
+                <small v-if="!form.title.trim()">请先到编辑区填写简历名称。</small>
+                <small>保存将包含编辑区已有修改，保留所有历史版本。</small>
+                <footer class="studio-actions">
+                  <button type="button" class="plain" @click="discard">丢弃建议</button>
+                  <button type="button" :disabled="invalid" @click="useCandidate">带回编辑区</button>
+                  <button type="button" class="solid" :disabled="invalid || !form.title.trim()" @click="save(true)"><Check/>保存为 v{{ record.revision+1 }}</button>
+                </footer>
+              </fieldset>
+            </template>
+          </section>
         </form>
       </section>
     </div>
     <PdfPreview v-if="pdfPreview && record" :title="record.selected.title" :original="originalPdf" :version-url="pdfVersion" :version="record.selected.revision" @close="pdfPreview=false"/>
   </main>
 </template>
+
+<style scoped>
+.intent,.review,.review article {display:grid;gap:12px;min-width:0}
+.choices {display:flex;flex-wrap:wrap;gap:8px}
+.choices [aria-pressed=true] {background:#e3f5ef;border-color:var(--teal);color:var(--teal)}
+.review {margin-top:24px;border-top:1px solid var(--edge);padding-top:22px;scroll-margin:24px;outline:none}
+.review article {border:1px solid var(--edge);padding:16px;border-radius:12px;overflow-wrap:anywhere;gap:8px}
+.review article.accepted {border-color:#a3cfc3}
+.review .accept {display:flex!important;align-items:center;color:var(--teal);cursor:pointer}
+.review .accept input {width:17px;height:17px;accent-color:var(--teal)}
+.comparison {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;color:var(--muted);font-size:13px}
+.comparison p,.review pre {white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:14px;line-height:1.85;font-weight:400;background:#f4f7f7;padding:11px 14px;border-radius:9px;margin-top:7px}
+.comparison label {align-content:start}
+.accepted textarea {background:#f4fcf9;border-color:#b5dcd0}
+@media(max-width:760px){.comparison {grid-template-columns:minmax(0,1fr)}}
+</style>
