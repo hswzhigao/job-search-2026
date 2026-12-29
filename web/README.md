@@ -143,3 +143,9 @@ location /prep/ {
 ## 模拟面试 Vue 前端
 
 `mock-interview/` 使用 Vue 3 与 Vite。运行开发服务器或发布静态构建产物的方法见[模拟面试前端说明](mock-interview/README.md)。
+
+## 公开作品页
+
+将 `web/portfolio/` 中的 index.html、site.css 和 demo.js 发布到站点根目录下的 portfolio 子目录。同步 `server/nginx-workspace.conf.example` 的公开路径和根路径分流，先执行 `nginx -t` 再重载。原工作台登录校验成功后仍返回账号前端。只有根路径校验返回 401 且未指定 view 时才展示作品，带 view 的访问仍跳转登录。/about/ 始终显示公开作品，/demo/ 和 /architecture/ 定位到对应段落。/workspace/ 跳转到 /?view=home。勿将本地简历文件、账号数据或私有附件放入公开目录。
+
+发布后运行 `python3 web/check_portfolio.py https://jobsearch.hhao1121.cn` 验证匿名访问和登录边界。

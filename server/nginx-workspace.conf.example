@@ -21,10 +21,35 @@ location = /index.html {
     return 302 /;
 }
 
+# Only guest requests to the root fall back to the public portfolio.
+location @guest_home {
+    auth_basic off;
+    if ($arg_view != "") { return 302 /account/; }
+    add_header Cache-Control "private, no-store" always;
+    try_files /portfolio/index.html =404;
+}
+
+location ~ ^/(about|demo|architecture)/$ {
+    auth_basic off;
+    add_header Cache-Control "no-cache" always;
+    try_files /portfolio/index.html =404;
+}
+
+location ~ ^/portfolio/(site[.]css|demo[.]js)$ {
+    auth_basic off;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri =404;
+}
+
+location = /workspace/ {
+    auth_basic off;
+    return 302 /?view=home;
+}
+
 location = / {
     auth_basic off;
     auth_request /_workspace_session;
-    error_page 401 = @workspace_login;
+    error_page 401 = @guest_home;
     add_header Cache-Control "private, no-store" always;
     add_header X-Robots-Tag "noindex, nofollow" always;
     try_files /account/index.html =404;

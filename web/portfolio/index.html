@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#122d34">
+<title>廖志高 · AI 应用与资深后端工程师｜求职研习</title>
+<meta name="description" content="上海 · 12 年后端与企业系统交付经验。体验廖志高开发的求职研习，查看简历证据检索、企业招聘与支付一致性案例。">
+<link rel="stylesheet" href="/portfolio/site.css">
+<script defer src="/portfolio/demo.js"></script>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="brand" href="/about/"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#123a3c"/><path d="M6 17 29 7 19 30 16 20Z" fill="#bdfa79"/><path d="m16 20 13-13" stroke="#123a3c" stroke-width="2"/></svg>求职研习</a>
+<a href="#cases">项目经历</a><a href="#engineering">技术架构</a><a href="#contact">联系我</a>
+<a class="login" href="/workspace/">进入工作台 <span>↗</span></a>
+</nav></header>
+<main>
+<div class="wrap hero" id="about">
+<section class="intro">
+<div class="available"><i></i>上海 · 正在寻找新机会</div>
+<h1>廖志高</h1>
+<h2>AI 应用开发 <em>/</em> 资深后端</h2>
+<p>12 年后端与企业系统交付经验。我用 Java 构建过招聘 SaaS 和企业即时通讯系统，也主导过大模型 API 平台的支付改造。</p>
+<p>在个人作品「求职研习」里，我用 Python 和 Vue 把简历检索、岗位匹配与模拟面试串起来，让招聘要求与简历原文逐条对照。</p>
+<div class="actions"><a href="#cases" class="primary">查看项目经历 ↓</a><button id="print">打印 / 保存简历</button></div>
+</section>
+<section id="demo" aria-label="求职研习交互演示">
+<div class="product"><b>求职研习</b><span>交互演示 · 虚构样本</span></div>
+<div class="switches" role="group" aria-label="选择演示步骤">
+<button aria-pressed="true">岗位匹配</button><button aria-pressed="false">简历改写</button><button aria-pressed="false">模拟面试</button>
+</div>
+<div class="sheet">
+<section>
+<div class="meta">01 / 03　岗位匹配</div>
+<h3>这份简历能证明什么？</h3>
+<p>切换岗位要求，查看对应的简历证据。</p>
+<div class="options"><button aria-pressed="true">消息幂等</button><button aria-pressed="false">缓存优化</button><button aria-pressed="false">团队管理</button></div>
+<div class="excerpt">负责订单服务。<mark>用订单号去重，避免 Kafka 重试时重复发券。</mark><mark>对 Redis 热点数据做预热，减少缓存失效时的数据库请求。</mark></div>
+<div class="finding" role="status"></div>
+</section>
+<section hidden>
+<div class="meta">02 / 03　简历改写</div>
+<h3>把具体做法写在前面</h3>
+<p>合并两句重复的背景描述，保留去重依据和业务结果。</p>
+<div class="excerpt">原文 · 负责订单服务。用订单号去重，避免 Kafka 重试时重复发券。</div>
+<label><input type="checkbox" checked> 采纳精简建议</label>
+<div id="merged" class="finding" role="status"></div>
+</section>
+<section hidden>
+<div class="meta">03 / 03　模拟面试</div>
+<h3>两个消费者同时收到同一订单，怎么防止重复发券？</h3>
+<p>选择一个回答，看看面试官如何追问。</p>
+<div class="answers"><button>先查有没有发过，再写入记录</button><button>给发券记录加业务唯一约束</button></div>
+<div id="follow" class="finding" role="status" hidden></div>
+</section>
+</div>
+<div class="bottom"><small>预设内容 · 无需登录</small><button id="next">下一步 · 简历改写 →</button></div>
+</section>
+</div>
+<section class="wrap block" id="cases">
+<div class="chapter">01　/　工作经历</div>
+<h2>我解决过的工程问题</h2>
+<article><div><b>上海法至科技</b><small>2025.04 — 2026.11 · 全栈工程师</small></div>
+<div><h3>招聘系统里，AI 评分晚到不能覆盖面试进度</h3>
+<p>招聘人员推进候选人流程时，后台可能还在生成评分。我把异步任务改为只更新 AI 相关字段，避免旧数据覆盖新的流程状态。还把查询和解析能力封装成 CLI，让 Agent 可以先预演操作，生产写入前再确认。</p>
+<h3>大模型 API 平台，充值回调丢了怎么办？</h3>
+<p>我主导 Go 平台的商业化改造。支付成功后，渠道回调与主动查单都可能触发入账。我将两条路径接到同一套处理逻辑，分别校验支付和订单状态，避免补偿任务重复加款。</p></div></article>
+<article><div><b>上海连尚网络</b><small>2018.08 — 2025.04 · Java 开发</small></div>
+<div><h3>多端登录时，主持人退出一台设备就算离会吗？</h3>
+<p>我修复了多端登录时主持人离会的误判，按在线连接判断会议状态，并完善会后缓存清理。此外，从零建设离线推送和机器人开放平台，用 Kafka 分发通知、Redis 去重，统一推送接口和限流策略。</p></div></article>
+<article><div><b>上海视畅信息科技</b><small>2015.01 — 2018.05 · Java 开发与实施</small></div>
+<div><h3>把接口交付到客户现场</h3><p>参与广电与 IPTV 系统对接，在客户现场工作半年多，和客户研发负责人一起推进接口联调、上线与使用培训。</p></div></article>
+<p class="education">长春大学 · 软件工程本科　 /　 上海市中级职称 · 计算机应用与智能技术</p>
+</section>
+<section id="engineering"><div class="wrap block">
+<div class="chapter">02　/　个人作品 · 求职研习</div>
+<h2>岗位匹配，如何让结论有据可查？</h2>
+<p>我用 Vue 3 和 FastAPI 开发了这个工作台。下面是一次岗位匹配请求经过的三个步骤，点击每一步可以直接查看实现。</p>
+<div class="flow">
+<a href="https://github.com/hswzhigao/job-search-2026/blob/main/server/app/evidence_retrieval.py"><span>01　检索 ↗</span><h3>找到候选证据</h3><p>对选中的简历版本分段，结合关键词和 BGE 语义召回，用 RRF 合并两路排名。</p></a>
+<a href="https://github.com/hswzhigao/job-search-2026/blob/main/server/app/resume_match.py#L73"><span>02　评分 ↗</span><h3>约束模型输出</h3><p>用 LangGraph 串联流程，把岗位要求和候选片段交给模型，通过 Pydantic 检查返回结构。</p></a>
+<a href="https://github.com/hswzhigao/job-search-2026/blob/main/server/app/resume_match.py#L83"><span>03　校验 ↗</span><h3>回到原文核对</h3><p>在召回片段中逐条查找引用，过滤找不到原文的匹配项。引用存在，仍需人工判断它是否足以支持结论。</p></a>
+</div>
+<div class="links"><a href="https://github.com/hswzhigao/job-search-2026">GitHub 项目源码 ↗</a><a href="https://github.com/hswzhigao/job-search-2026/blob/main/server/scripts/evaluate_resume_retrieval.py">检索评测脚本 ↗</a><a href="#demo">返回交互演示 ↑</a></div>
+</div></section>
+</main>
+<footer id="contact" class="wrap block">
+<div class="chapter">03　/　联系我</div>
+<h2>在上海寻找 AI 应用或后端工程师？</h2>
+<p>欢迎通过收到简历的招聘平台联系我，也可以在 GitHub 留下公开的职位链接。我愿意结合实际业务，聊聊模型接入、系统可靠性和项目交付。</p>
+<div class="actions"><a class="primary" href="https://github.com/hswzhigao/job-search-2026/issues/new?title=职位交流&amp;body=公开职位链接：">GitHub 公开留言 ↗</a><button id="copy">复制作品链接</button></div>
+<small>留言公开可见，请勿填写手机号或其他私人信息。</small>
+</footer>
+<p class="print">作品与联系方式　https://jobsearch.hhao1121.cn/about/　 ·　GitHub @hswzhigao</p>
+</body></html>

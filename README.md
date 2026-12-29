@@ -4,7 +4,9 @@
 
 [在线体验](https://jobsearch.hhao1121.cn/) · [简历管理](https://jobsearch.hhao1121.cn/?view=resumes) · [JD 匹配分析](https://jobsearch.hhao1121.cn/?view=match) · [AI 模拟面试](https://jobsearch.hhao1121.cn/mock-interview/)
 
-进入工作台和课程前需要登录。
+[作者与项目经历](https://jobsearch.hhao1121.cn/about/) · [免登录交互演示](https://jobsearch.hhao1121.cn/demo/) · [技术架构与源码](https://jobsearch.hhao1121.cn/architecture/)
+
+访客打开首页即可查看作品。演示使用虚构样本和预设分支，不请求模型或读取账号数据。登录后首页仍为工作台，个人简历、面试与课程需要登录。
 
 ## 目录
 
