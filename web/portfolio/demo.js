@@ -47,7 +47,8 @@ choose(all('.answers button'), index => {
 one('#print').onclick = () => window.print();
 one('#copy').onclick = async event => {
   const button = event.currentTarget;
-  const url = location.origin + '/about/';
+  const role = new URL(location.href).searchParams.get('role');
+  const url = location.origin + '/about/' + (roles.some(b => b.dataset.key === role) ? '?role=' + role : '');
   try {
     await navigator.clipboard.writeText(url);
     button.textContent = '作品链接已复制';
@@ -57,3 +58,26 @@ one('#copy').onclick = async event => {
 };
 const entry = {'/demo/':'demo','/architecture/':'engineering'}[location.pathname];
 if (entry && !location.hash) document.getElementById(entry).scrollIntoView();
+
+const roles = all('.rolebar button');
+const route = new URL(location.href);
+const initial = roles.findIndex(button => button.dataset.key === route.searchParams.get('role'));
+const summaries = [
+  '我在连尚网络和原团队独立后的法至科技连续工作了 8 年多。用 Java 和 Spring Boot 建设企业 IM 与多租户招聘系统，处理过 设备事件乱序、JVM 内存泄漏和异步任务覆盖业务状态等问题。',
+  '我在企业招聘系统里做过简历初筛、异步评分和 Agent 工具。个人作品「求职研习」用 Python、FastAPI 和 LangGraph 组织检索、评分与引用校验，下面可以体验并查看源码。',
+  '我负责过多租户招聘系统的 Java 后端和 React 前端，也主导过 Go 与 Next.js 模型平台的商业化改造，从支付、钱包到数据迁移和发布。这里可以直接体验我用 Vue 和 FastAPI 开发的求职工作台。',
+];
+function showCase(index) {
+  one('.intro p').textContent = summaries[index];
+  all('.story').forEach((item,i) => item.hidden = i !== index);
+  roles.forEach((button,i) => button.setAttribute('aria-pressed', String(i === index)));
+  one('.intro h2').textContent = ['Java 高级后端工程师','AI 应用开发工程师','全栈开发工程师'][index];
+}
+if (initial >= 0) showCase(initial);
+roles.forEach((button,index) => button.onclick = () => {
+  showCase(index);
+  const url = new URL(location.href);
+  url.searchParams.set('role',button.dataset.key);
+  history.replaceState(null,'',url);
+});
+one('.story:last-child a').onclick = () => step(1);

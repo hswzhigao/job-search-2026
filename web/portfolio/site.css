@@ -110,3 +110,25 @@ article small,.education,.flow p{font-size:9pt}
 .flow a{padding:0}
 .print{border-top:1px solid;padding-top:8px}
 }
+
+/* 按投递方向展示不同的工程案例 */
+.spot{background:#153638;color:white;border-radius:20px;padding:28px 32px;min-width:0}
+.rolebar,.path{display:flex;align-items:center;gap:8px}
+.rolebar{border-bottom:1px solid #ffffff30;margin-bottom:26px}
+.rolebar button{flex:1;color:#bed4d2;border-bottom:3px solid transparent;padding:0 0 12px;font-size:15px}
+.rolebar [aria-pressed=true]{color:var(--lime);border-color:currentColor;font-weight:bold}
+.story small{color:#bdd5cd}
+.story h3{font-size:clamp(24px,2.25vw,32px);line-height:1.45;margin:8px 0 20px;text-wrap:balance}
+.path{color:#b0d3be;justify-content:space-between;font-size:14px}
+.path span{background:#ffffff0f;border:1px solid #ffffff2e;border-radius:8px;color:#f0fffa;padding:8px 0;text-align:center;flex:1}
+.path span:last-child{color:var(--lime)}
+.story p{color:#dfefea;font-size:15px;min-height:81px}
+.story a{display:inline-block;margin-top:16px;color:var(--lime);font-size:14px}
+.showcase{display:grid;grid-template-columns:1fr 1.12fr;align-items:center;gap:7%;border-top:1px solid var(--line);padding:64px 0}
+.explain h2{margin-top:15px;text-wrap:balance}
+#demo{background:#e3eeea;color:var(--ink);box-shadow:none}
+.product span,.bottom small,.bottom button,.bottom button:hover,.switches button{color:#285952}
+.switches [aria-pressed=true]{background:#123a3c;color:white}
+@media(max-width:940px){.showcase{grid-template-columns:1fr;max-width:700px;gap:28px;padding:36px 0}}
+@media(max-width:560px){.spot{padding:20px 16px}.path{font-size:12px;gap:3px}.rolebar button{font-size:14px}.path span{flex:auto;padding:6px 2px}.story h3{font-size:22px}.rolebar{margin-bottom:18px}}
+@media print{.showcase,.spot{display:none}.block{padding:5px 0}article{padding:5px 0}}
